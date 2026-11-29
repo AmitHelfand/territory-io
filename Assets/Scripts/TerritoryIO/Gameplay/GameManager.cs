@@ -55,6 +55,13 @@ namespace TerritoryIO.Gameplay
         /// <summary>Coins earned in the round that just ended (shown on the end panel).</summary>
         public int CoinsThisRound { get; private set; }
         public int LifePrice => Settings.lifePrice;
+        /// <summary>An ad is playing: the game is on hold.</summary>
+        public bool InAd { get; private set; }
+        /// <summary>Out of lives and an ad may still give one more life this level.</summary>
+        public bool CanWatchAdForLife => State == GameState.GameOver && Settings.offerAdForLife && adLivesUsed < Settings.adLivesPerLevel;
+        /// <summary>The sword and rocket lying on the map (null if none).</summary>
+        public Pickup Sword => sword;
+        public Pickup Nitro => nitro;
         public bool CanBuyLife => InGame && State != GameState.Victory && Lives < Settings.maxLives;
 
         /// <summary>Grid cells per world unit (GameSettings.resolution). All "units" settings are multiplied by it.</summary>
@@ -80,6 +87,9 @@ namespace TerritoryIO.Gameplay
         private Pickup crown;
         private float nextCrownTime;
         private bool startedFromMenu;
+        private Pickup sword, nitro;
+        private float nextSwordTime, nextNitroTime;
+        private int adLivesUsed;
 
         private static readonly string[] BotNames =
         {
@@ -233,6 +243,9 @@ namespace TerritoryIO.Gameplay
             hud = null;
             Grid = null;
             RemoveCrown();
+            RemovePrize(ref sword);
+            RemovePrize(ref nitro);
+            InAd = false;
             if (cameraFollow != null) cameraFollow.Target = null;
             if (run != null) Destroy(run);
             run = null;
@@ -309,6 +322,11 @@ namespace TerritoryIO.Gameplay
             News = null;
             Lives = Mathf.Max(1, run.livesPerLevel);
             CoinsThisRound = 0;
+            adLivesUsed = 0;
+            RemovePrize(ref sword);
+            RemovePrize(ref nitro);
+            nextSwordTime = run.swordInterval;
+            nextNitroTime = run.nitroInterval;
             foreach (Player p in players) SpawnPlayer(p, true);
             if (Level != null) SetNews($"Level {LevelIndex + 1}: {Level.Name}");
 
@@ -383,7 +401,7 @@ namespace TerritoryIO.Gameplay
         /// <summary>Settings that may be changed while playing.</summary>
         private void ApplyLiveSettings(Player p)
         {
-            p.Speed = (p.IsHuman ? run.humanSpeed : run.botSpeed) * Res;
+            p.Speed = (p.IsHuman ? run.humanSpeed : run.botSpeed) * Res * (p.HasNitro ? run.nitroSpeedMultiplier : 1f);
             p.TurnRate = p.IsHuman ? run.humanTurnRate : run.botTurnRate;
         }
 
@@ -391,7 +409,7 @@ namespace TerritoryIO.Gameplay
 
         private void Update()
         {
-            if (!InGame) return;
+            if (!InGame || InAd) return; // an ad is on screen: everything waits
 
             if (InputUtil.BackPressed())
             {
@@ -420,6 +438,7 @@ namespace TerritoryIO.Gameplay
                     if (p.Alive) p.UpdateVisual();
 
                 UpdateCrown(dt);
+                UpdatePrizes(dt);
 
                 if (Human.Alive)
                     Human.BestPercent = Mathf.Max(Human.BestPercent, Grid.AreaPercent(Human.Id));
@@ -468,6 +487,14 @@ namespace TerritoryIO.Gameplay
                 return;
             }
             p.Cell = cell;
+
+            // Nitro: the first enemy you touch (its land, its trail or its head) loses everything to you.
+            if (p.HasNitro)
+            {
+                Player target = NitroTarget(p, cell);
+                if (target != null) NitroStrike(p, target);
+                if (!p.Alive) return;
+            }
 
             // Trails
             int trailOwner = Grid.GetTrail(cell.x, cell.y);
@@ -917,6 +944,134 @@ namespace TerritoryIO.Gameplay
             int m = 2 * Res;
             return Grid.IsPlayable(c.x - m, c.y) && Grid.IsPlayable(c.x + m, c.y) &&
                    Grid.IsPlayable(c.x, c.y - m) && Grid.IsPlayable(c.x, c.y + m);
+        }
+
+        // ------------------------------------------------------------------ sword and nitro prizes, ads
+
+        /// <summary>Spawns, expires and hands out the sword and the rocket (you only: bots ignore them).</summary>
+        private void UpdatePrizes(float dt)
+        {
+            float headSize = run.headSize * Res;
+            if (Human.Alive) Human.TickNitro(dt, headSize);
+
+            UpdatePrize(ref sword, ref nextSwordTime, run.enableSword, run.swordInterval, dt,
+                () => SpawnPrize(PickupKind.Sword, SpriteFactory.Sword, run.swordSize, run.swordLifetime, "A sword appeared!"));
+            UpdatePrize(ref nitro, ref nextNitroTime, run.enableNitro, run.nitroInterval, dt,
+                () => SpawnPrize(PickupKind.Nitro, SpriteFactory.Rocket, run.nitroSize, run.nitroLifetime, "NITRO rocket appeared!"));
+        }
+
+        private void UpdatePrize(ref Pickup prize, ref float nextTime, bool enabled, float interval, float dt, System.Func<Pickup> spawn)
+        {
+            if (!enabled)
+            {
+                RemovePrize(ref prize);
+                return;
+            }
+            if (prize == null)
+            {
+                if (RoundTime >= nextTime)
+                {
+                    prize = spawn();
+                    nextTime = RoundTime + Mathf.Max(1f, interval);
+                }
+                return;
+            }
+            if (!prize.Tick(dt))
+            {
+                RemovePrize(ref prize);
+                return;
+            }
+
+            float r = run.crownPickupRadius * Res;
+            if (!Human.Alive || (Human.Position - prize.Position).sqrMagnitude > r * r) return;
+            PickupKind kind = prize.Kind;
+            RemovePrize(ref prize);
+            if (kind == PickupKind.Sword) GrabSword();
+            else if (kind == PickupKind.Nitro) GrabNitro();
+        }
+
+        private Pickup SpawnPrize(PickupKind kind, Sprite sprite, float size, float lifetime, string news)
+        {
+            Vector2Int cell = FindFreeCrownCell();
+            var prize = new GameObject(kind.ToString()).AddComponent<Pickup>();
+            prize.Setup(kind, sprite, SpriteFactory.Arrow, Player.CellCenter(cell), size * Res, lifetime, run.crownBlinkTime);
+            SetNews(news);
+            return prize;
+        }
+
+        private static void RemovePrize(ref Pickup prize)
+        {
+            if (prize != null) Destroy(prize.gameObject);
+            prize = null;
+        }
+
+        private void GrabSword()
+        {
+            AddCoins(run.coinsPerSword);
+            SetNews($"SWORD!  +{run.coinsPerSword} coins");
+        }
+
+        /// <summary>The rocket: the game holds for an ad (timer at the bottom), then nitro starts.</summary>
+        private void GrabNitro()
+        {
+            ShowAd("Nitro", run.nitroAdSeconds, false, watched =>
+            {
+                if (!Human.Alive || State != GameState.Playing) return;
+                Human.SetNitro(run.nitroDuration);
+                ApplyLiveSettings(Human);
+                SetNews("NITRO!  Touch ANY enemy to take ALL its land!");
+            });
+        }
+
+        /// <summary>Out of lives panel: watch an ad, get one more life (keeping your land).</summary>
+        public void WatchAdForLife()
+        {
+            if (!CanWatchAdForLife || InAd) return;
+            ShowAd("ExtraLife", run.adForLifeSeconds, true, watched =>
+            {
+                if (!watched || State != GameState.GameOver) return;
+                adLivesUsed++;
+                AddLife();
+                SetNews("+1 life!  Thanks for watching");
+            });
+        }
+
+        /// <summary>Puts the game on hold while the ad service shows an ad, then calls onDone(watched to the end).</summary>
+        private void ShowAd(string placement, float seconds, bool skippable, System.Action<bool> onDone)
+        {
+            InAd = true;
+            Time.timeScale = 0f;
+            Ads.Service.ShowRewarded(placement, seconds, skippable, watched =>
+            {
+                if (!InAd) return; // the game was closed meanwhile
+                InAd = false;
+                Time.timeScale = Paused ? 0f : 1f;
+                onDone(watched);
+            });
+        }
+
+        /// <summary>The enemy whose land, trail or head is at this cell, or null.</summary>
+        private Player NitroTarget(Player p, Vector2Int cell)
+        {
+            int owner = Grid.GetOwner(cell.x, cell.y);
+            if (owner != 0 && owner != p.Id && players[owner - 1].Alive) return players[owner - 1];
+            int trail = Grid.GetTrail(cell.x, cell.y);
+            if (trail != 0 && trail != p.Id && players[trail - 1].Alive) return players[trail - 1];
+            float touch = 0.5f * Res;
+            foreach (Player q in players)
+                if (q != p && q.Alive && (q.Position - p.Position).sqrMagnitude <= touch * touch) return q;
+            return null;
+        }
+
+        /// <summary>Nitro hit: the enemy dies and ALL its land becomes yours (even far away: you then have 2 bases).</summary>
+        private void NitroStrike(Player p, Player victim)
+        {
+            p.SetNitro(0f);
+            ApplyLiveSettings(p);
+            Grid.TransferOwner(victim.Id, p.Id); // first take the land, then the kill (which would clear it)
+            Kill(victim, p, $"{p.DisplayName} hit you with nitro");
+            SetNews($"NITRO HIT!  {victim.DisplayName}'s land is yours!");
+            CheckVictory(p);
         }
 
         private IEnumerator RespawnLater(Player p)

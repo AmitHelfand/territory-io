@@ -324,3 +324,28 @@ angle offset.
 - Settings (section Minimap): `showMinimap`, `minimapSize`, `minimapCorner`, `minimapOpacity`,
   `minimapUpdatesPerSecond` are live; `minimapDetail` applies at Play. Start screen Settings has
   Minimap Default/On/Off (`PlayerOptions.minimap`), which overrides `showMinimap`.
+
+## v0.8 changes (2026-11-29): zoom, levels, lives, coins, sword, nitro, ads
+
+- **Zoom / sharpness:** `cameraSize` 16 → 24; `resolution` 6 → 8; `renderScale` 1.5 on PC, new
+  `mobileRenderScale` (1) on phones (`DisplaySetup.Apply`). Graphics presets set both.
+- **Enemies:** `botCount` 9 → 6. `PlayerOptions.version` (2) migrates saved start-screen options once.
+- **Levels** (`Gameplay/Levels.cs`): 8 outlines simplified from public-domain Natural Earth data (largest
+  landmass only, so every part is reachable), scaled to `Size` units on the long side.
+  `MapShapes.BuildLevel` fills the outline with a scanline (even-odd) fill plus a 3-unit wall margin.
+  Finish a level = own `winPercent` (50%) → +`coinsPerLevel`, next level unlocked (`Progress`).
+  Start screen: level chooser (unlocked levels), coins; Settings → Map has "Levels" as first choice.
+- **Lives:** `livesPerLevel` (3). The human's land is never cleared or stolen on death; respawn after
+  `humanRespawnDelay` in the cell of its land furthest from the border (BFS distance), or on new start land
+  if it has none. Last life lost → `GameState.GameOver` = everything frozen, land kept, panel: watch ad /
+  buy life / restart level / menu. High score is recorded on restart / menu (or victory).
+- **Coins** (`Progress`, PlayerPrefs): kill +3, level +5, sword +2. **+1 LIFE** costs `lifePrice` (10), up to `maxLives`.
+- **Sword** (`PickupKind.Sword`): every `swordInterval` (20 s), human only, +2 coins.
+- **Nitro** (`PickupKind.Nitro`, rocket): every `nitroInterval` (45 s), human only. Grab → game holds for a
+  `nitroAdSeconds` (10 s) ad with a countdown at the bottom → `nitroDuration` (12 s) at `nitroSpeedMultiplier` (2.2×).
+  The first enemy whose land, trail or head the human touches: its land is transferred (`TransferOwner`)
+  to the human, then it is killed; nitro ends. Disconnected land is fine (two bases).
+- **Ads** (`Gameplay/Ads.cs`): `IAdService.ShowRewarded(placement, seconds, skippable, onFinished)`;
+  `Ads.Service` defaults to `PlaceholderAdService` (full-screen fake ad, unscaled-time countdown, optional
+  "No thanks"). GameManager sets `InAd` + `Time.timeScale = 0` while it shows. Out of lives → "Watch ad +1 life"
+  (`adLivesPerLevel` = 1 per level). Swap in a real SDK by assigning `Ads.Service`.

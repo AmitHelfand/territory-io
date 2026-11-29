@@ -146,10 +146,14 @@ namespace TerritoryIO.View
                 AppendRow(sorted.IndexOf(human) + 1, human);
             boardText.text = sb.ToString();
 
-            crownText.text = human.Alive && human.HasCrown
-                ? $"<color=#FFD54A><b>CROWN {Mathf.CeilToInt(human.CrownTimeLeft)}s</b></color>\n" +
-                  "<size=24>Kill an enemy to take ALL their land!</size>"
-                : "";
+            string power = "";
+            if (human.Alive && human.HasCrown)
+                power += $"<color=#FFD54A><b>CROWN {Mathf.CeilToInt(human.CrownTimeLeft)}s</b></color>\n" +
+                         "<size=24>Kill an enemy to take ALL their land!</size>\n";
+            if (human.Alive && human.HasNitro)
+                power += $"<color=#FF8C3A><b>NITRO {Mathf.CeilToInt(human.NitroTimeLeft)}s</b></color>\n" +
+                         "<size=24>Touch ANY enemy: its land becomes yours!</size>";
+            crownText.text = power;
             bool showNews = playing && !string.IsNullOrEmpty(game.News) && game.RoundTime - game.NewsTime < 2.5f;
             newsText.text = showNews ? $"<b>{game.News}</b>" : "";
 
@@ -202,12 +206,13 @@ namespace TerritoryIO.View
                 panelTitle.text = "<b>OUT OF LIVES</b>";
                 panelTitle.color = new Color(1f, 0.4f, 0.5f);
                 panelBody.text = $"{game.EndReason}\nYour land: {game.EndPercent:0.00}%   Kills: {human.Kills}   ·   {coins}\n" +
-                                 "Keep playing with your land, or start the level again.\n" +
+                                 (game.CanWatchAdForLife ? "Watch a short ad for one more life? Your land stays.\n"
+                                     : "Keep playing with your land, or start the level again.\n") +
                                  "<size=26><color=#8890A8>Space / Enter = restart level   ·   Esc = menu</color></size>";
                 bool afford = Progress.Coins >= game.LifePrice;
                 SetPanelButton(0, afford ? $"BUY LIFE   <color=#FFD54A>\u25CF</color> {game.LifePrice}"
                     : $"<color=#FFFFFF66>BUY LIFE   \u25CF {game.LifePrice}</color>", () => game.BuyLife());
-                SetPanelButton(1, null, null);
+                SetPanelButton(1, game.CanWatchAdForLife ? "WATCH AD   +1 LIFE" : null, game.WatchAdForLife);
                 SetPanelButton(2, "RESTART LEVEL", game.RestartLevel);
                 SetPanelButton(3, "MENU", game.QuitToMenu);
             }

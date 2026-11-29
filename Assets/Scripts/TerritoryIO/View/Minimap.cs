@@ -26,6 +26,8 @@ namespace TerritoryIO.View
         private RawImage map;
         private RectTransform mapRect;
         private Image crownIcon;
+        private Image swordIcon;
+        private Image nitroIcon;
         private Image humanRing;
         private readonly List<Image> dots = new List<Image>();
         private readonly List<Image> carriedCrowns = new List<Image>();
@@ -94,6 +96,10 @@ namespace TerritoryIO.View
             }
             for (int i = 0; i < players.Count; i++)
                 carriedCrowns.Add(MakeIcon("CarriedCrown", SpriteFactory.Crown, Color.white));
+            swordIcon = MakeIcon("Sword", SpriteFactory.Sword, Color.white);
+            swordIcon.gameObject.SetActive(false);
+            nitroIcon = MakeIcon("Nitro", SpriteFactory.Rocket, Color.white);
+            nitroIcon.gameObject.SetActive(false);
             crownIcon = MakeIcon("Crown", SpriteFactory.Crown, Color.white);
             crownIcon.gameObject.SetActive(false);
 
@@ -268,15 +274,19 @@ namespace TerritoryIO.View
 
             if (humanRing.gameObject.activeSelf != ringShown) humanRing.gameObject.SetActive(ringShown);
 
-            // Crown lying on the map: blinks together with the real one.
-            Pickup crown = game.Crown;
-            bool crownShown = crown != null && crown.Visible;
-            if (crownIcon.gameObject.activeSelf != crownShown) crownIcon.gameObject.SetActive(crownShown);
-            if (crownShown)
-            {
-                float pulse = 1f + 0.12f * Mathf.Sin(Time.unscaledTime * 6f);
-                Place(crownIcon.rectTransform, Vector2.Scale(crown.Position, scale), crownSize * pulse);
-            }
+            // Prizes lying on the map: they blink together with the real ones.
+            PlacePrize(swordIcon, game.Sword, scale, crownSize);
+            PlacePrize(nitroIcon, game.Nitro, scale, crownSize);
+            PlacePrize(crownIcon, game.Crown, scale, crownSize);
+        }
+
+        private static void PlacePrize(Image icon, Pickup prize, Vector2 scale, float size)
+        {
+            bool shown = prize != null && prize.Visible;
+            if (icon.gameObject.activeSelf != shown) icon.gameObject.SetActive(shown);
+            if (!shown) return;
+            float pulse = 1f + 0.12f * Mathf.Sin(Time.unscaledTime * 6f);
+            Place(icon.rectTransform, Vector2.Scale(prize.Position, scale), size * pulse);
         }
 
         private static void Place(RectTransform rt, Vector2 at, float size)

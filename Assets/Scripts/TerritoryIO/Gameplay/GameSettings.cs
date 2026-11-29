@@ -161,10 +161,47 @@ namespace TerritoryIO.Gameplay
         [Range(0f, 100f)] public float crownMaxDistance = 30f;
         [Tooltip("Crown size on the map, in units.")]
         [Range(1f, 6f)] public float crownSize = 2.5f;
-        [Tooltip("How close (units) your head must get to grab it.")]
+        [Tooltip("How close (units) your head must get to grab a prize (crown, sword, nitro).")]
         [Range(0.5f, 4f)] public float crownPickupRadius = 1.5f;
         [Tooltip("Bots can grab crowns too (and steal land with them).")]
         public bool botsCanGrabCrown = false;
+
+        [Header("Sword prize")]
+        [Tooltip("Swords appear on the map. Grab one for coins.")]
+        public bool enableSword = true;
+        [Tooltip("(live) Seconds between swords. The first one appears this long after the round starts.")]
+        [Range(5f, 120f)] public float swordInterval = 20f;
+        [Tooltip("(live) Seconds a sword stays on the map.")]
+        [Range(3f, 30f)] public float swordLifetime = 12f;
+        [Tooltip("Coins for grabbing a sword.")]
+        [Range(0, 50)] public int coinsPerSword = 2;
+        [Tooltip("Sword size on the map, in units.")]
+        [Range(1f, 6f)] public float swordSize = 2.3f;
+
+        [Header("Nitro prize (rocket)")]
+        [Tooltip("Rockets appear on the map. Grab one: a short ad plays, then you race at high speed and the " +
+                 "FIRST enemy you touch (its land, its trail or its head) dies and ALL its land becomes yours.")]
+        public bool enableNitro = true;
+        [Tooltip("(live) Seconds between rockets. The first one appears this long after the round starts.")]
+        [Range(10f, 300f)] public float nitroInterval = 45f;
+        [Tooltip("(live) Seconds a rocket stays on the map.")]
+        [Range(3f, 30f)] public float nitroLifetime = 12f;
+        [Tooltip("Seconds the ad lasts before nitro starts (the game is on hold).")]
+        [Range(1f, 30f)] public float nitroAdSeconds = 10f;
+        [Tooltip("(live) Seconds of nitro. It also ends at the first enemy you touch.")]
+        [Range(3f, 60f)] public float nitroDuration = 12f;
+        [Tooltip("(live) Your speed during nitro, times normal speed.")]
+        [Range(1.2f, 4f)] public float nitroSpeedMultiplier = 2.2f;
+        [Tooltip("Rocket size on the map, in units.")]
+        [Range(1f, 6f)] public float nitroSize = 2.6f;
+
+        [Header("Ads (placeholder: no real ads yet, see Gameplay/Ads.cs)")]
+        [Tooltip("Out of lives: offer an ad that gives one more life.")]
+        public bool offerAdForLife = true;
+        [Tooltip("How many times per level the ad can give a life.")]
+        [Range(1, 9)] public int adLivesPerLevel = 1;
+        [Tooltip("Seconds the placeholder ad lasts when watched for a life.")]
+        [Range(1f, 30f)] public float adForLifeSeconds = 5f;
 
         [Header("Minimap")]
         [Tooltip("(live) Small map of the whole arena in a corner: everyone's land, a dot for every player " +
@@ -207,6 +244,12 @@ namespace TerritoryIO.Gameplay
             crownBlinkTime = src.crownBlinkTime;
             crownDuration = src.crownDuration;
             crownNearEnemyAfter = src.crownNearEnemyAfter;
+            swordInterval = src.swordInterval;
+            swordLifetime = src.swordLifetime;
+            nitroInterval = src.nitroInterval;
+            nitroLifetime = src.nitroLifetime;
+            nitroDuration = src.nitroDuration;
+            nitroSpeedMultiplier = src.nitroSpeedMultiplier;
             showMinimap = src.showMinimap;
             minimapSize = src.minimapSize;
             minimapCorner = src.minimapCorner;

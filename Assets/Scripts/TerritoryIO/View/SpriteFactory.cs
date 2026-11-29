@@ -9,6 +9,8 @@ namespace TerritoryIO.View
         private static Sprite crown;
         private static Sprite arrow;
 
+        private static Sprite sword;
+        private static Sprite rocket;
         private static Sprite roundedSquare;
         private static Sprite dot;
 
@@ -52,6 +54,75 @@ namespace TerritoryIO.View
                 });
                 return crown;
             }
+        }
+
+        /// <summary>A silver sword with a gold guard, tilted 45° (tip up-right), 1 world unit, pivot in the centre.</summary>
+        public static Sprite Sword
+        {
+            get
+            {
+                if (sword != null) return sword;
+                const int n = 128;
+                var steel = new Color32(222, 230, 242, 255);
+                var gold = new Color32(255, 204, 51, 255);
+                var grip = new Color32(128, 78, 44, 255);
+                sword = Build("Sword", n, n, (x, y) =>
+                {
+                    Tilt(ref x, ref y, n);
+                    float blade = Mathf.Min(Box(x, y, 57f, 44f, 71f, 104f),
+                        Triangle(x, y, new Vector2(57f, 104f), new Vector2(71f, 104f), new Vector2(64f, 120f)));
+                    float guard = Box(x, y, 40f, 36f, 88f, 46f) - 2f;
+                    float handle = Box(x, y, 59f, 14f, 69f, 36f);
+                    float pommel = new Vector2(x - 64f, y - 12f).magnitude - 7f;
+                    float d = Mathf.Min(Mathf.Min(blade, guard), Mathf.Min(handle, pommel));
+                    Color32 body = d == blade ? Color32.Lerp(steel, new Color32(170, 182, 200, 255), Mathf.Clamp01((x - 64f) / 7f))
+                        : d == handle ? grip : gold;
+                    return Layers(d, 5f, body, Palette.HeadOutline);
+                });
+                return sword;
+            }
+        }
+
+        /// <summary>A rocket (nitro), tilted 45° (nose up-right) with a flame, 1 world unit, pivot in the centre.</summary>
+        public static Sprite Rocket
+        {
+            get
+            {
+                if (rocket != null) return rocket;
+                const int n = 128;
+                var white = new Color32(238, 240, 246, 255);
+                var red = new Color32(235, 64, 80, 255);
+                var glass = new Color32(80, 200, 255, 255);
+                var flameOuter = new Color32(255, 140, 40, 255);
+                var flameInner = new Color32(255, 230, 90, 255);
+                rocket = Build("Rocket", n, n, (x, y) =>
+                {
+                    Tilt(ref x, ref y, n);
+                    float body = Box(x, y, 52f, 34f, 76f, 84f) - 4f;
+                    float nose = Triangle(x, y, new Vector2(48f, 86f), new Vector2(80f, 86f), new Vector2(64f, 118f));
+                    float fins = Mathf.Min(
+                        Triangle(x, y, new Vector2(48f, 30f), new Vector2(48f, 60f), new Vector2(30f, 20f)),
+                        Triangle(x, y, new Vector2(80f, 30f), new Vector2(98f, 20f), new Vector2(80f, 60f)));
+                    float flame = Triangle(x, y, new Vector2(53f, 32f), new Vector2(64f, 4f), new Vector2(75f, 32f));
+                    float window = new Vector2(x - 64f, y - 64f).magnitude - 9f;
+                    float d = Mathf.Min(Mathf.Min(body, nose), Mathf.Min(fins, flame));
+                    Color32 c;
+                    if (d == flame) c = Color32.Lerp(flameInner, flameOuter, Mathf.Clamp01((32f - y) / 22f + Mathf.Abs(x - 64f) / 8f - 0.3f));
+                    else if (d == body) c = window < -0.5f ? glass : window < 3f ? Palette.HeadOutline : white;
+                    else c = red;
+                    return Layers(d, 5f, c, Palette.HeadOutline);
+                });
+                return rocket;
+            }
+        }
+
+        /// <summary>Rotates a pixel position by -45° around the centre, so a shape drawn upright appears tilted right.</summary>
+        private static void Tilt(ref float x, ref float y, int n)
+        {
+            const float k = 0.70710678f;
+            float cx = x - n * 0.5f, cy = y - n * 0.5f;
+            x = n * 0.5f + (cx - cy) * k;
+            y = n * 0.5f + (cx + cy) * k;
         }
 
         /// <summary>White square with softly rounded corners, 1 world unit, pivot in the centre (player heads).</summary>
