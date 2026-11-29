@@ -1,10 +1,50 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace TerritoryIO.Gameplay
 {
-    /// <summary>Builds the playable-cell mask for each MapShape.</summary>
+    /// <summary>Builds the playable-cell mask for each MapShape, or for a level's outline.</summary>
     public static class MapShapes
     {
+        /// <summary>
+        /// Playable mask for a level: the inside of its outline, scaled to fit the grid
+        /// (keeping its proportions) with a wall margin of `margin` cells all around.
+        /// </summary>
+        public static bool[] BuildLevel(LevelInfo level, int w, int h, int margin)
+        {
+            var mask = new bool[w * h];
+            float[] o = level.Outline;
+            int n = o.Length / 2;
+            Vector2 extent = level.Extent;
+            float scale = Mathf.Min((w - 2f * margin) / Mathf.Max(0.01f, extent.x), (h - 2f * margin) / Mathf.Max(0.01f, extent.y));
+            float offX = (w - extent.x * scale) * 0.5f, offY = (h - extent.y * scale) * 0.5f;
+
+            // Scanline fill: for each row, find where the outline crosses the row's centre line,
+            // then fill between pairs of crossings (even-odd rule).
+            var xs = new List<float>(32);
+            for (int y = 0; y < h; y++)
+            {
+                float py = y + 0.5f;
+                xs.Clear();
+                for (int i = 0, j = n - 1; i < n; j = i++)
+                {
+                    float ay = o[i * 2 + 1] * scale + offY, by = o[j * 2 + 1] * scale + offY;
+                    if ((ay > py) == (by > py)) continue;
+                    float ax = o[i * 2] * scale + offX, bx = o[j * 2] * scale + offX;
+                    xs.Add(ax + (py - ay) / (by - ay) * (bx - ax));
+                }
+                xs.Sort();
+                for (int k = 0; k + 1 < xs.Count; k += 2)
+                {
+                    int x0 = Mathf.Max(1, Mathf.CeilToInt(xs[k] - 0.5f));
+                    int x1 = Mathf.Min(w - 2, Mathf.FloorToInt(xs[k + 1] - 0.5f));
+                    for (int x = x0; x <= x1; x++)
+                        if (y > 0 && y < h - 1) mask[y * w + x] = true;
+                }
+            }
+            return mask;
+        }
+
         public static bool[] Build(GameSettings s, int w, int h)
         {
             var mask = new bool[w * h];

@@ -142,14 +142,18 @@ namespace TerritoryIO.Gameplay
             if (trailLine != null) Destroy(trailLine.gameObject);
         }
 
-        public void Spawn(Vector2Int cell, Vector2 heading)
+        /// <param name="newRound">True at the start of a round: kills and best score start at 0.</param>
+        public void Spawn(Vector2Int cell, Vector2 heading, bool newRound = true)
         {
             Cell = cell;
             Position = new Vector2(cell.x + 0.5f, cell.y + 0.5f);
             Heading = heading.normalized;
             ClearTrail();
-            Kills = 0;
-            BestPercent = 0f;
+            if (newRound)
+            {
+                Kills = 0;
+                BestPercent = 0f;
+            }
             SetCrown(0f);
             Alive = true;
             gameObject.SetActive(true);

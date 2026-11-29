@@ -119,7 +119,26 @@ namespace TerritoryIO.Gameplay
         public float respawnDelay = 3f;
 
         [Header("Rules")]
+        [Tooltip("Own this much of the map to finish the level (or win the round).")]
         [Range(5f, 100f)] public float winPercent = 50f;
+
+        [Header("Levels, lives and coins")]
+        [Tooltip("Play the levels (maps shaped like continents and states, see Gameplay/Levels.cs). " +
+                 "Untick to use Map Shape instead. The start screen's Settings > Map overrides this.")]
+        public bool useLevels = true;
+        [Tooltip("Lives per level. When you die your land stays and you come back inside it. " +
+                 "After the last life the level starts again from the beginning.")]
+        [Range(1, 9)] public int livesPerLevel = 3;
+        [Tooltip("Seconds before you come back after losing a life.")]
+        [Range(0.5f, 5f)] public float humanRespawnDelay = 1.5f;
+        [Tooltip("Coins for every enemy you kill.")]
+        [Range(0, 50)] public int coinsPerKill = 3;
+        [Tooltip("Coins for finishing a level.")]
+        [Range(0, 100)] public int coinsPerLevel = 5;
+        [Tooltip("Coins it costs to buy one extra life.")]
+        [Range(1, 100)] public int lifePrice = 10;
+        [Tooltip("Most lives you can have at once (buying stops here).")]
+        [Range(1, 9)] public int maxLives = 5;
 
         [Header("Crown power-up")]
         [Tooltip("Crowns appear on the map. Grab one, then every enemy you kill gives you ALL of their land.")]

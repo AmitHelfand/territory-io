@@ -7,6 +7,7 @@ using UnityEngine;
 
 namespace TerritoryIO.Gameplay
 {
+    /// <summary>Playing; GameOver = out of lives (the game waits for your choice); Victory = level finished.</summary>
     public enum GameState { Playing, GameOver, Victory }
 
     /// <summary>
@@ -43,6 +44,19 @@ namespace TerritoryIO.Gameplay
         public string News { get; private set; }
         public float NewsTime { get; private set; }
 
+        /// <summary>True when playing the levels (maps shaped like continents and states).</summary>
+        public bool UsingLevels { get; private set; }
+        /// <summary>The level being played (null when UsingLevels is false).</summary>
+        public LevelInfo Level { get; private set; }
+        /// <summary>Index of Level in Levels.All (0 = level 1).</summary>
+        public int LevelIndex { get; private set; }
+        /// <summary>Lives left in this level, including the one being played.</summary>
+        public int Lives { get; private set; }
+        /// <summary>Coins earned in the round that just ended (shown on the end panel).</summary>
+        public int CoinsThisRound { get; private set; }
+        public int LifePrice => Settings.lifePrice;
+        public bool CanBuyLife => InGame && State != GameState.Victory && Lives < Settings.maxLives;
+
         /// <summary>Grid cells per world unit (GameSettings.resolution). All "units" settings are multiplied by it.</summary>
         public int Res { get; private set; } = 1;
         /// <summary>Own trail cells right behind the head that can't kill you (needed for curves).</summary>
@@ -65,6 +79,7 @@ namespace TerritoryIO.Gameplay
         private float endTime;
         private Pickup crown;
         private float nextCrownTime;
+        private bool startedFromMenu;
 
         private static readonly string[] BotNames =
         {
@@ -114,6 +129,18 @@ namespace TerritoryIO.Gameplay
             BuildWorld(true);
         }
 
+        /// <summary>Victory panel's NEXT LEVEL: builds the next level's map (back to level 1 after the last).</summary>
+        public void NextLevel()
+        {
+            if (!UsingLevels)
+            {
+                StartRound();
+                return;
+            }
+            Progress.CurrentLevel = (LevelIndex + 1) % Levels.Count;
+            BuildWorld(startedFromMenu);
+        }
+
         public void SetPaused(bool paused)
         {
             if (!InGame) return;
@@ -129,6 +156,7 @@ namespace TerritoryIO.Gameplay
             // Work on a copy so nothing here changes your GameSettings file.
             run = Instantiate(settings);
             run.name = settings.name + " (running)";
+            startedFromMenu = useMenuOptions;
             PlayerOptions menuOptions = useMenuOptions ? PlayerOptions.Load(settings) : null;
             botSpeedFactor = menuOptions != null ? menuOptions.ApplyTo(run) : 1f;
             minimapChoice = menuOptions != null ? menuOptions.minimap : 0;
@@ -143,16 +171,36 @@ namespace TerritoryIO.Gameplay
             // Resolution R makes the grid R times finer, so settings in units are multiplied by R.
             Res = Mathf.Clamp(run.resolution, 1, 8);
             NeckCells = 2 + Mathf.CeilToInt(2.5f * Res);
-            int w = Mathf.Max(20, run.arenaWidth) * Res;
-            int h = Mathf.Max(20, run.arenaHeight) * Res;
-            Grid = new GridMap(w, h, run.botCount + 1, MapShapes.Build(run, w, h));
+            UsingLevels = run.useLevels && Levels.Count > 0;
+            bool[] mask;
+            int w, h;
+            if (UsingLevels)
+            {
+                // The map is the level's outline, its longest side Level.Size units, plus a margin of wall.
+                LevelIndex = Progress.CurrentLevel;
+                Level = Levels.Get(LevelIndex);
+                Vector2 extent = Level.Extent;
+                const int marginUnits = 3;
+                w = (Mathf.Max(20, Mathf.RoundToInt(Level.Size * extent.x)) + 2 * marginUnits) * Res;
+                h = (Mathf.Max(20, Mathf.RoundToInt(Level.Size * extent.y)) + 2 * marginUnits) * Res;
+                mask = MapShapes.BuildLevel(Level, w, h, marginUnits * Res);
+            }
+            else
+            {
+                Level = null;
+                LevelIndex = 0;
+                w = Mathf.Max(20, run.arenaWidth) * Res;
+                h = Mathf.Max(20, run.arenaHeight) * Res;
+                mask = MapShapes.Build(run, w, h);
+            }
+            Grid = new GridMap(w, h, run.botCount + 1, mask);
 
             SetupCamera();
             CreatePlayers();
 
             territory = new GameObject("Territory").AddComponent<TerritoryRenderer>();
             territory.Init(Grid, id => players[id - 1].Color, run.smoothLandEdges,
-                run.mapShape == MapShape.Rectangle, !run.smoothTrails, 4 * Res, run.landDetail, run.landShader);
+                !UsingLevels && run.mapShape == MapShape.Rectangle, !run.smoothTrails, 4 * Res, run.landDetail, run.landShader);
 
             hud = new GameObject("HUD").AddComponent<HudController>();
             hud.Init(this);
@@ -259,7 +307,10 @@ namespace TerritoryIO.Gameplay
             RoundTime = 0f;
             nextCrownTime = run.crownInterval;
             News = null;
-            foreach (Player p in players) SpawnPlayer(p);
+            Lives = Mathf.Max(1, run.livesPerLevel);
+            CoinsThisRound = 0;
+            foreach (Player p in players) SpawnPlayer(p, true);
+            if (Level != null) SetNews($"Level {LevelIndex + 1}: {Level.Name}");
 
             State = GameState.Playing;
             EndReason = null;
@@ -268,7 +319,8 @@ namespace TerritoryIO.Gameplay
             cameraFollow.SnapToTarget();
         }
 
-        private void SpawnPlayer(Player p)
+        /// <param name="newRound">True at the start of a round (resets kills); false when coming back after dying.</param>
+        private void SpawnPlayer(Player p, bool newRound)
         {
             Vector2Int center = FindSpawnCell();
             int r = run.startSize * Res;
@@ -287,7 +339,7 @@ namespace TerritoryIO.Gameplay
             }
 
             float a = (float)rng.NextDouble() * Mathf.PI * 2f;
-            p.Spawn(center, new Vector2(Mathf.Cos(a), Mathf.Sin(a)));
+            p.Spawn(center, new Vector2(Mathf.Cos(a), Mathf.Sin(a)), newRound);
             ApplyLiveSettings(p);
         }
 
@@ -344,7 +396,7 @@ namespace TerritoryIO.Gameplay
             if (InputUtil.BackPressed())
             {
                 if (State == GameState.Playing) SetPaused(!Paused);
-                else ShowMenu();
+                else QuitToMenu();
                 return;
             }
             if (Paused) return;
@@ -352,7 +404,8 @@ namespace TerritoryIO.Gameplay
             CopyLiveSettings(); // (live) fields follow your GameSettings file
             cam.orthographicSize = run.cameraSize * Res;
 
-            if (State != GameState.Victory)
+            // Only while playing: out of lives or level finished = everything stands still.
+            if (State == GameState.Playing)
             {
                 float dt = Mathf.Min(Time.deltaTime, 0.1f);
                 for (int i = 0; i < players.Count; i++)
@@ -366,14 +419,18 @@ namespace TerritoryIO.Gameplay
                 foreach (Player p in players)
                     if (p.Alive) p.UpdateVisual();
 
-                if (State == GameState.Playing) UpdateCrown(dt);
+                UpdateCrown(dt);
 
                 if (Human.Alive)
                     Human.BestPercent = Mathf.Max(Human.BestPercent, Grid.AreaPercent(Human.Id));
             }
 
+            // Space / Enter on the end panel: next level after a win, restart the level when out of lives.
             if (State != GameState.Playing && Time.unscaledTime - endTime > 0.75f && InputUtil.KeyRestartPressed())
-                StartRound();
+            {
+                if (State == GameState.Victory) NextLevel();
+                else RestartLevel();
+            }
         }
 
         /// <summary>Moves in small sub-steps and runs the rules for every cell the head enters.</summary>
@@ -478,8 +535,17 @@ namespace TerritoryIO.Gameplay
 
         private void CheckVictory(Player p)
         {
-            if (p == Human && p.Alive && State == GameState.Playing && Grid.AreaPercent(p.Id) >= run.winPercent)
-                EndRound(GameState.Victory, $"You own {run.winPercent:0}% of the arena!", Grid.AreaPercent(p.Id));
+            if (p != Human || !p.Alive || State != GameState.Playing || Grid.AreaPercent(p.Id) < run.winPercent) return;
+
+            // Level finished: coins, and the next level opens.
+            AddCoins(run.coinsPerLevel);
+            if (UsingLevels)
+            {
+                Progress.Unlocked = LevelIndex + 1;
+                Progress.CurrentLevel = (LevelIndex + 1) % Levels.Count;
+            }
+            string where = Level != null ? Level.Name : "the arena";
+            EndRound(GameState.Victory, $"You own {run.winPercent:0}% of {where}!", Grid.AreaPercent(p.Id));
         }
 
         private void Kill(Player victim, Player killer, string reason)
@@ -490,12 +556,22 @@ namespace TerritoryIO.Gameplay
             foreach (Vector2Int c in victim.Trail)
                 if (Grid.GetTrail(c.x, c.y) == victim.Id) Grid.SetTrail(c.x, c.y, 0);
 
+            // Your land stays when you lose a life (until the level starts over).
             // Crown mode: the killer gets ALL of the victim's land instead of it turning neutral.
-            bool steal = killer != null && killer != victim && killer.Alive && killer.HasCrown;
-            int stolen = steal ? Grid.TransferOwner(victim.Id, killer.Id) : Grid.ClearOwner(victim.Id);
+            bool keepLand = victim == Human;
+            bool steal = !keepLand && killer != null && killer != victim && killer.Alive && killer.HasCrown;
+            int stolen = keepLand ? 0 : steal ? Grid.TransferOwner(victim.Id, killer.Id) : Grid.ClearOwner(victim.Id);
             victim.Die();
 
-            if (killer != null && killer != victim) killer.Kills++;
+            if (killer != null && killer != victim)
+            {
+                killer.Kills++;
+                if (killer == Human && State == GameState.Playing && run.coinsPerKill > 0)
+                {
+                    AddCoins(run.coinsPerKill);
+                    SetNews($"You got {victim.DisplayName}!  +{run.coinsPerKill} coins");
+                }
+            }
             if (steal && stolen > 0)
             {
                 SetNews(killer == Human ? $"You took {victim.DisplayName}'s land!"
@@ -506,13 +582,151 @@ namespace TerritoryIO.Gameplay
 
             if (victim == Human)
             {
-                if (State == GameState.Playing)
-                    EndRound(GameState.GameOver, reason, Mathf.Max(percent, victim.BestPercent));
+                if (State == GameState.Playing) HumanDied(reason, Mathf.Max(percent, victim.BestPercent));
             }
             else
             {
                 StartCoroutine(RespawnLater(victim));
             }
+        }
+
+        // ------------------------------------------------------------------ lives and coins
+
+        private void AddCoins(int amount)
+        {
+            if (amount <= 0) return;
+            Progress.AddCoins(amount);
+            CoinsThisRound += amount;
+        }
+
+        /// <summary>You lost a life: come back inside your land, or (no lives left) the game waits for your choice.</summary>
+        private void HumanDied(string reason, float percent)
+        {
+            Lives--;
+            if (Lives > 0)
+            {
+                SetNews(Lives == 1 ? $"{reason}!  Last life!" : $"{reason}!  {Lives} lives left");
+                StartCoroutine(RespawnHumanLater());
+                return;
+            }
+
+            // Out of lives. Your land stays until you choose: buy a life, or restart the level.
+            State = GameState.GameOver;
+            EndReason = reason;
+            EndPercent = percent;
+            EndRank = 0;
+            endTime = Time.unscaledTime;
+        }
+
+        private IEnumerator RespawnHumanLater()
+        {
+            yield return new WaitForSeconds(run.humanRespawnDelay);
+            RespawnHuman();
+        }
+
+        /// <summary>Brings you back in the safest spot of your land (or on new start land if you have none).</summary>
+        private void RespawnHuman()
+        {
+            if (Human.Alive || State != GameState.Playing) return;
+            if (Grid.Area(Human.Id) > 0 && TryFindSafestOwnedCell(Human.Id, out Vector2Int cell))
+            {
+                float a = (float)rng.NextDouble() * Mathf.PI * 2f;
+                Human.Spawn(cell, new Vector2(Mathf.Cos(a), Mathf.Sin(a)), false);
+                ApplyLiveSettings(Human);
+            }
+            else
+            {
+                SpawnPlayer(Human, false);
+            }
+            cameraFollow.SnapToTarget();
+        }
+
+        /// <summary>
+        /// The cell of a player's land that is furthest from its border (so you don't come back right next to an enemy).
+        /// One breadth-first search over the land's bounding box.
+        /// </summary>
+        private bool TryFindSafestOwnedCell(int id, out Vector2Int best)
+        {
+            best = default;
+            if (!Grid.GetOwnerBounds(id, out int minX, out int minY, out int maxX, out int maxY)) return false;
+            int bw = maxX - minX + 1, bh = maxY - minY + 1;
+            var dist = new int[bw * bh];
+            var queue = new Queue<int>();
+            for (int y = 0; y < bh; y++)
+            for (int x = 0; x < bw; x++)
+            {
+                int i = y * bw + x;
+                if (Grid.GetOwner(minX + x, minY + y) != id) { dist[i] = 0; continue; }
+                bool edge = x == 0 || y == 0 || x == bw - 1 || y == bh - 1
+                    || Grid.GetOwner(minX + x + 1, minY + y) != id || Grid.GetOwner(minX + x - 1, minY + y) != id
+                    || Grid.GetOwner(minX + x, minY + y + 1) != id || Grid.GetOwner(minX + x, minY + y - 1) != id;
+                dist[i] = edge ? 1 : int.MaxValue;
+                if (edge) queue.Enqueue(i);
+            }
+            int bestDist = 0;
+            while (queue.Count > 0)
+            {
+                int i = queue.Dequeue();
+                int x = i % bw, y = i / bw, d = dist[i];
+                if (d > bestDist) { bestDist = d; best = new Vector2Int(minX + x, minY + y); }
+                if (x > 0 && dist[i - 1] == int.MaxValue) { dist[i - 1] = d + 1; queue.Enqueue(i - 1); }
+                if (x < bw - 1 && dist[i + 1] == int.MaxValue) { dist[i + 1] = d + 1; queue.Enqueue(i + 1); }
+                if (y > 0 && dist[i - bw] == int.MaxValue) { dist[i - bw] = d + 1; queue.Enqueue(i - bw); }
+                if (y < bh - 1 && dist[i + bw] == int.MaxValue) { dist[i + bw] = d + 1; queue.Enqueue(i + bw); }
+            }
+            return bestDist > 0;
+        }
+
+        /// <summary>Gives one more life (from coins, or later from an ad). When out of lives you come straight back.</summary>
+        public void AddLife()
+        {
+            if (!InGame || State == GameState.Victory) return;
+            Lives = Mathf.Min(Lives + 1, Mathf.Max(1, run.maxLives));
+            if (State == GameState.GameOver)
+            {
+                State = GameState.Playing;
+                EndReason = null;
+                SetPaused(false);
+                RespawnHuman();
+            }
+        }
+
+        /// <summary>The "+1 LIFE" button: pays lifePrice coins for a life. Returns false if you can't.</summary>
+        public bool BuyLife()
+        {
+            if (!CanBuyLife)
+            {
+                if (InGame && Lives >= run.maxLives) SetNews($"You already have {Lives} lives (the most)");
+                return false;
+            }
+            if (!Progress.TrySpend(run.lifePrice))
+            {
+                SetNews($"You need {run.lifePrice} coins for a life (you have {Progress.Coins})");
+                return false;
+            }
+            AddLife();
+            SetNews($"+1 life!  {Lives} lives");
+            return true;
+        }
+
+        /// <summary>Out of lives and gave up: records the score and starts the level again from the beginning.</summary>
+        public void RestartLevel()
+        {
+            RecordGameOver();
+            StartRound();
+        }
+
+        /// <summary>Out of lives and went to the menu: records the score first.</summary>
+        public void QuitToMenu()
+        {
+            RecordGameOver();
+            ShowMenu();
+        }
+
+        private void RecordGameOver()
+        {
+            if (InGame && State == GameState.GameOver && Human != null)
+                HighScores.Add(Human.DisplayName, EndPercent, Human.Kills, false);
         }
 
         /// <summary>Ends the round and records it in the high scores.</summary>
@@ -708,7 +922,7 @@ namespace TerritoryIO.Gameplay
         private IEnumerator RespawnLater(Player p)
         {
             yield return new WaitForSeconds(run.respawnDelay);
-            if (!p.Alive) SpawnPlayer(p);
+            if (!p.Alive) SpawnPlayer(p, false);
         }
     }
 }
