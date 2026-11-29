@@ -98,7 +98,11 @@ Assets/Scripts/TerritoryIO/
 │   ├─ HumanInput.cs      Your controls: keyboard, mouse, touch → a direction.
 │   ├─ BotBrain.cs        The AI: decides where each bot goes.
 │   ├─ IPlayerBrain.cs    A small "contract" both HumanInput and BotBrain follow.
-│   ├─ MapShapes.cs       Builds the map shape (circle, donut, your own image…).
+│   ├─ MapShapes.cs       Builds the map shape (circle, donut, your own image, a level's outline…).
+│   ├─ Levels.cs          The levels: name + outline of each continent / state, in order.
+│   ├─ Progress.cs        Coins and the level you reached. Saved on the device.
+│   ├─ Pickup.cs          A prize lying on the map (crown, sword, nitro rocket).
+│   ├─ Ads.cs             The "ad service" the game asks for ads. Today: the placeholder.
 │   ├─ PlayerOptions.cs   The start screen's Settings (name, bots, difficulty, map, graphics, controls, minimap).
 │   └─ HighScores.cs      Top 10 rounds + games, wins, win rate. Saved on the device.
 │
@@ -108,14 +112,15 @@ Assets/Scripts/TerritoryIO/
 │
 ├─ View/                  ← what you see
 │   ├─ TerritoryRenderer.cs  Draws the land with the smooth land shader (Assets/Resources).
-│   ├─ HudController.cs      Score, leaderboard, pause button/panel, Game Over / Victory panel.
+│   ├─ HudController.cs      Score, lives, coins, +1 LIFE, leaderboard, pause, Out of lives / Level complete panel.
+│   ├─ PlaceholderAdScreen.cs The fake full-screen ad with the countdown (until a real ad SDK is added).
 │   ├─ Minimap.cs            The small map of the whole arena in a corner (land, player dots, crown).
 │   ├─ MainMenu.cs           The start screen and its Settings and High Scores pages.
 │   ├─ UiKit.cs              Helpers that build buttons, texts and panels in code.
 │   ├─ DisplaySetup.cs       Anti-aliasing, render scale, phone resolution, frame rate.
 │   ├─ CameraFollow.cs       Makes the camera follow you smoothly.
 │   ├─ Palette.cs            All colours (background, walls, bot colours).
-│   └─ SpriteFactory.cs      Makes the default square image in code.
+│   └─ SpriteFactory.cs      Draws the default images in code (head, crown, sword, rocket, arrow).
 │
 └─ Controls/
     └─ InputUtil.cs       Reads keys / mouse / touch for both of Unity's input systems.
@@ -198,9 +203,10 @@ In the GameSettings file:
 | Field (GameSettings) | What it does | Try |
 |---|---|---|
 | **Land Shader** | Smooth, pixel-free land borders drawn by the shader. Cheap, also on phones | On (default) |
-| **Resolution** | Grid cells per unit: how small the "steps" in a land border are | 6 (default), 8 on a strong PC, 4 on a slow phone |
+| **Resolution** | Grid cells per unit: how small the "steps" in a land border are | 8 (default), 6 or 4 on a slow phone |
 | **Anti Aliasing** | Smooths jagged edges of trails and heads | X4 (default), X8 on PC, Off on old phones |
-| **Render Scale** | Renders the whole screen bigger, then shrinks it (supersampling) | 1 (default), 1.5 on PC = very sharp |
+| **Render Scale** | PC / Editor: renders the whole screen bigger, then shrinks it (supersampling) | 1.5 (default) = very sharp, 1 on a weak PC |
+| **Mobile Render Scale** | The same, on phones (they are already sharp, supersampling is costly there) | 1 (default) |
 | **Native Resolution On Mobile** | Phones often render below the screen's real resolution. This forces full resolution | On |
 | **Target Frame Rate** | Phones default to 30 fps, which looks choppy | 60 |
 | Land Detail | Only used if Land Shader is off or not supported: pixels per cell of the land picture | 6 |
@@ -209,17 +215,20 @@ In the GameSettings file:
 
 The in-game **Settings → Graphics** presets set these for you:
 
-| Preset | Resolution | Land Detail | Anti Aliasing | Render Scale |
+| Preset | Resolution | Land Detail | Anti Aliasing | Render Scale PC / phone |
 |---|---|---|---|---|
-| Low | 4 | 3 | Off | 1 |
-| Medium | 5 | 4 | X2 | 1 |
-| High | 6 | 6 | X4 | 1 |
-| Ultra | 8 | 8 | X8 | 1.25 |
+| Low | 4 | 3 | Off | 1 / 1 |
+| Medium | 5 | 4 | X2 | 1 / 1 |
+| High | 6 | 6 | X4 | 1.25 / 1 |
+| Ultra | 8 | 8 | X8 | 1.5 / 1.25 |
 
-("Default" uses the GameSettings values: Resolution 6, Land Shader on, X4, Render Scale 1.)
+("Default" uses the GameSettings values: Resolution 8, Land Shader on, X4, Render Scale 1.5 on PC and 1 on phones.)
+
+**Zoom** is a separate thing: GameSettings → **Camera Size** (default 24, was 16). Bigger = you see
+more of the map. Zooming out also makes every border step smaller on screen, so it looks sharper.
 
 Change the presets in code: `Gameplay/PlayerOptions.cs`, search for `SetGraphics(run,`.
-The numbers are `(resolution, landDetail, antiAliasing, renderScale)`.
+The numbers are `(resolution, landDetail, antiAliasing, renderScale, mobileRenderScale)`.
 
 Costs: Resolution multiplies the number of cells by Resolution² (more work for bots and captures).
 The land shader costs almost nothing extra: its image is only 1 pixel per cell.
@@ -241,6 +250,35 @@ be bigger than 2048 pixels on phones or 4096 on PC; code: `View/TerritoryRendere
    *Generate Mip Maps* ticked (Advanced),
    *Compression: None* (or High Quality), *Max Size* at least the image size → Apply.
    Draw them at least 256 × 256 pixels.
+
+### Levels, lives, coins, prizes and ads
+
+All of these are in the GameSettings file, sections **Levels, lives and coins**, **Sword prize**,
+**Nitro prize (rocket)** and **Ads**.
+
+| Field | What it does | Default |
+|---|---|---|
+| Use Levels | Play the continent / state levels. Off = use Map Shape | On |
+| Lives Per Level | Lives in each level. Your land stays when you die | 3 |
+| Coins Per Kill / Coins Per Level / Coins Per Sword | Coins you earn | 3 / 5 / 2 |
+| Life Price | Coins for one extra life (+1 LIFE button) | 10 |
+| Sword Interval / Nitro Interval | Seconds between swords / rockets | 20 / 45 |
+| Nitro Ad Seconds | How long the game holds (the "ad") before nitro starts | 10 |
+| Nitro Duration / Nitro Speed Multiplier | How long nitro lasts and how fast you go | 12 s / 2.2× |
+| Offer Ad For Life / Ad Lives Per Level | Out of lives: offer an ad for 1 more life, how many times per level | On / 1 |
+
+**Add or change a level:** open `Gameplay/Levels.cs`. Each level is a name, a kind ("Continent"),
+a size in units and an outline: x, y pairs from 0 to 1, going around the shape. Copy a block, change it,
+and it appears in the game. The order of the list is the order of the levels.
+
+**Ads are a placeholder.** No ad SDK is installed, so no real ads and no money yet. The game only calls
+`Ads.Service.ShowRewarded(...)` (file `Gameplay/Ads.cs`). To add real ads later (for example Unity
+LevelPlay or Google AdMob), install that SDK, write one small class that implements `IAdService` with it,
+and set `Ads.Service = new YourAdService();` at startup. Nothing else in the game changes.
+
+**Testing tips:** coins and your level are saved on the device. To start from zero in the Editor:
+menu **Edit → Clear All PlayerPrefs** (this also clears high scores and start-screen settings).
+To get coins fast for testing, set Coins Per Kill to 20 in the GameSettings file.
 
 ### Recipes
 
@@ -397,7 +435,7 @@ This is the general pattern: **add a field in GameSettings.cs, then read it with
 | Game is slow on the phone | Lower **Resolution** to 3, or make the arena smaller |
 | Land or trails look blocky | Raise **Land Detail** and **Resolution**, tick **Smooth Land Edges** and **Smooth Trails** |
 | Everything looks blurry in the Editor | Game tab: set **Scale** to 1x and the size to Full HD. See "Sharpness and resolution" |
-| Blurry or low resolution on the phone | Tick **Native Resolution On Mobile**, raise **Render Scale** to 1.25 |
+| Blurry or low resolution on the phone | Tick **Native Resolution On Mobile**, raise **Mobile Render Scale** to 1.25 |
 | No start screen | Tick **Show Start Screen** in GameSettings |
 | Buttons don't react to clicks | There must be only one **EventSystem** in the Hierarchy. Delete any extra one you added by hand |
 | Want to erase the high scores | HIGH SCORES → CLEAR (tap twice) |

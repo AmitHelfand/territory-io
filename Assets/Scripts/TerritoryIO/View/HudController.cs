@@ -22,6 +22,11 @@ namespace TerritoryIO.View
         private GameObject panel;
         private Text panelTitle;
         private Text panelBody;
+        private Text titleText;
+        private Button buyLifeButton;
+        /// <summary>End panel buttons: two rows of two. Labels and actions change with the situation.</summary>
+        private readonly Button[] panelButtons = new Button[4];
+        private readonly System.Action[] panelActions = new System.Action[4];
         private float nextRefresh;
         private readonly List<Player> sorted = new List<Player>();
         private readonly StringBuilder sb = new StringBuilder(256);
@@ -32,20 +37,28 @@ namespace TerritoryIO.View
             UiKit.MakeCanvas(gameObject, 100);
 
             // Title tag
-            var title = MakeText(transform, "Title", 30, TextAnchor.UpperCenter,
-                new Vector2(0.5f, 1f), new Vector2(0f, -20f), new Vector2(600, 50));
-            title.text = "<b>TERRITORY.IO</b>";
-            title.color = new Color(1f, 1f, 1f, 0.35f);
+            // Title tag: the level's name when playing levels.
+            titleText = MakeText(transform, "Title", 30, TextAnchor.UpperCenter,
+                new Vector2(0.5f, 1f), new Vector2(0f, -20f), new Vector2(900, 50));
+            titleText.text = game.Level != null
+                ? $"<b>LEVEL {game.LevelIndex + 1} · {game.Level.Name.ToUpperInvariant()}</b>"
+                : "<b>TERRITORY.IO</b>";
+            titleText.color = new Color(1f, 1f, 1f, game.Level != null ? 0.6f : 0.35f);
 
+            // Score, kills, lives and coins (top left).
             scoreText = MakeText(transform, "Score", 40, TextAnchor.UpperLeft,
-                new Vector2(0f, 1f), new Vector2(30f, -24f), new Vector2(700, 120));
+                new Vector2(0f, 1f), new Vector2(30f, -24f), new Vector2(700, 170));
+
+            // Buy a life with coins (under the score).
+            buyLifeButton = UiKit.Button(transform, "+1 LIFE", new Vector2(30f, -190f), new Vector2(300, 64),
+                () => game.BuyLife(), 30, new Vector2(0f, 1f));
 
             boardText = MakeText(transform, "Leaderboard", 30, TextAnchor.UpperRight,
                 new Vector2(1f, 1f), new Vector2(-30f, -24f), new Vector2(500, 400));
 
             // Crown mode timer (under the score) and a short news line (top centre).
             crownText = MakeText(transform, "CrownTimer", 34, TextAnchor.UpperLeft,
-                new Vector2(0f, 1f), new Vector2(30f, -140f), new Vector2(800, 100));
+                new Vector2(0f, 1f), new Vector2(30f, -275f), new Vector2(800, 100));
             newsText = MakeText(transform, "News", 34, TextAnchor.UpperCenter,
                 new Vector2(0.5f, 1f), new Vector2(0f, -190f), new Vector2(1000, 60));
             newsText.color = new Color(1f, 0.84f, 0.29f);
@@ -65,16 +78,20 @@ namespace TerritoryIO.View
             pausePanel.SetActive(false);
 
             // Game over / victory panel
-            var prt = UiKit.Panel(transform, "EndPanel", new Vector2(900, 520), UiKit.PanelColor);
+            // Game over (out of lives) / level complete panel
+            var prt = UiKit.Panel(transform, "EndPanel", new Vector2(1000, 640), UiKit.PanelColor);
             panel = prt.gameObject;
             panelTitle = MakeText(panel.transform, "PanelTitle", 72, TextAnchor.MiddleCenter,
-                new Vector2(0.5f, 0.5f), new Vector2(0f, 170f), new Vector2(880, 100));
-            panelBody = MakeText(panel.transform, "PanelBody", 36, TextAnchor.MiddleCenter,
-                new Vector2(0.5f, 0.5f), new Vector2(0f, 30f), new Vector2(860, 180));
-            UiKit.Button(panel.transform, "PLAY AGAIN", new Vector2(-200f, -170f), new Vector2(360, 96),
-                () => game.StartRound(), 40);
-            UiKit.Button(panel.transform, "MENU", new Vector2(200f, -170f), new Vector2(360, 96),
-                () => game.ShowMenu(), 40);
+                new Vector2(0.5f, 0.5f), new Vector2(0f, 230f), new Vector2(980, 100));
+            panelBody = MakeText(panel.transform, "PanelBody", 34, TextAnchor.MiddleCenter,
+                new Vector2(0.5f, 0.5f), new Vector2(0f, 75f), new Vector2(960, 200));
+            for (int i = 0; i < panelButtons.Length; i++)
+            {
+                int index = i;
+                var pos = new Vector2(i % 2 == 0 ? -225f : 225f, i < 2 ? -125f : -240f);
+                panelButtons[i] = UiKit.Button(panel.transform, "", pos, new Vector2(430, 96),
+                    () => panelActions[index]?.Invoke(), 36);
+            }
             panel.SetActive(false);
 
             // Minimap of the whole arena (top right, under the leaderboard by default).
@@ -102,9 +119,16 @@ namespace TerritoryIO.View
             nextRefresh = Time.unscaledTime + 0.25f;
 
             Player human = game.Human;
-            float pct = human.Alive ? game.Grid.AreaPercent(human.Id) : 0f;
+            float pct = game.Grid.AreaPercent(human.Id); // your land stays while you wait to come back
             scoreText.text = $"<color=#{Hex(human.Color)}><b>{pct:0.00}%</b></color>\n" +
-                             $"<size=26>Kills {human.Kills}   Goal {game.Settings.winPercent:0}%</size>";
+                             $"<size=26>Kills {human.Kills}   Goal {game.Settings.winPercent:0}%</size>\n" +
+                             $"<size=34>{Hearts(game.Lives)}   <color=#FFD54A>\u25CF</color> {Progress.Coins}</size>";
+
+            bool showBuy = playing && !game.Paused && game.CanBuyLife;
+            if (buyLifeButton.gameObject.activeSelf != showBuy) buyLifeButton.gameObject.SetActive(showBuy);
+            UiKit.SetLabel(buyLifeButton, Progress.Coins >= game.LifePrice
+                ? $"+1 LIFE   <color=#FFD54A>\u25CF</color> {game.LifePrice}"
+                : $"<color=#FFFFFF66>+1 LIFE   \u25CF {game.LifePrice}</color>");
 
             sorted.Clear();
             foreach (Player p in game.Players) if (p.Alive) sorted.Add(p);
@@ -122,10 +146,14 @@ namespace TerritoryIO.View
                 AppendRow(sorted.IndexOf(human) + 1, human);
             boardText.text = sb.ToString();
 
-            crownText.text = human.Alive && human.HasCrown
-                ? $"<color=#FFD54A><b>CROWN {Mathf.CeilToInt(human.CrownTimeLeft)}s</b></color>\n" +
-                  "<size=24>Kill an enemy to take ALL their land!</size>"
-                : "";
+            string power = "";
+            if (human.Alive && human.HasCrown)
+                power += $"<color=#FFD54A><b>CROWN {Mathf.CeilToInt(human.CrownTimeLeft)}s</b></color>\n" +
+                         "<size=24>Kill an enemy to take ALL their land!</size>\n";
+            if (human.Alive && human.HasNitro)
+                power += $"<color=#FF8C3A><b>NITRO {Mathf.CeilToInt(human.NitroTimeLeft)}s</b></color>\n" +
+                         "<size=24>Touch ANY enemy: its land becomes yours!</size>";
+            crownText.text = power;
             bool showNews = playing && !string.IsNullOrEmpty(game.News) && game.RoundTime - game.NewsTime < 2.5f;
             newsText.text = showNews ? $"<b>{game.News}</b>" : "";
 
@@ -133,14 +161,78 @@ namespace TerritoryIO.View
             panel.SetActive(ended);
             if (ended)
             {
-                bool won = game.State == GameState.Victory;
-                panelTitle.text = won ? "<b>VICTORY</b>" : "<b>GAME OVER</b>";
-                panelTitle.color = won ? new Color(0.5f, 1f, 0.6f) : new Color(1f, 0.4f, 0.5f);
+                RefreshEndPanel(human);
+                CenterLoneButtons();
+            }
+        }
+
+        /// <summary>A row with only one button shows it in the middle.</summary>
+        private void CenterLoneButtons()
+        {
+            for (int row = 0; row < 2; row++)
+            {
+                Button left = panelButtons[row * 2], right = panelButtons[row * 2 + 1];
+                bool both = left.gameObject.activeSelf && right.gameObject.activeSelf;
+                float y = row == 0 ? -125f : -240f;
+                ((RectTransform)left.transform).anchoredPosition = new Vector2(both ? -225f : 0f, y);
+                ((RectTransform)right.transform).anchoredPosition = new Vector2(both ? 225f : 0f, y);
+            }
+        }
+
+        private void RefreshEndPanel(Player human)
+        {
+            string coins = $"<color=#FFD54A>\u25CF</color> {Progress.Coins} coins";
+            if (game.State == GameState.Victory)
+            {
+                bool levels = game.Level != null;
+                panelTitle.text = levels ? "<b>LEVEL COMPLETE</b>" : "<b>VICTORY</b>";
+                panelTitle.color = new Color(0.5f, 1f, 0.6f);
                 string rank = game.EndRank == 1 ? "<color=#FFD54A><b>NEW HIGH SCORE!</b></color>"
                     : game.EndRank > 1 ? $"<color=#FFD54A>#{game.EndRank} in your high scores</color>" : "";
-                panelBody.text = $"{game.EndReason}\nBest territory: {game.EndPercent:0.00}%   Kills: {human.Kills}\n{rank}\n" +
-                                 "<size=26><color=#8890A8>Space / Enter = play again   ·   Esc = menu</color></size>";
+                string earned = game.CoinsThisRound > 0 ? $"<color=#FFD54A>+{game.CoinsThisRound} coins this level</color>   ·   " : "";
+                panelBody.text = $"{game.EndReason}\nTerritory: {game.EndPercent:0.00}%   Kills: {human.Kills}\n" +
+                                 $"{earned}{coins}\n{rank}\n" +
+                                 "<size=26><color=#8890A8>Space / Enter = next   ·   Esc = menu</color></size>";
+                string next = !levels ? "PLAY AGAIN"
+                    : game.LevelIndex + 1 < Levels.Count ? $"NEXT: {Levels.Get(game.LevelIndex + 1).Name.ToUpperInvariant()}"
+                    : "BACK TO LEVEL 1";
+                SetPanelButton(0, next, game.NextLevel);
+                SetPanelButton(1, "MENU", game.ShowMenu);
+                SetPanelButton(2, levels ? "PLAY AGAIN" : null, game.StartRound);
+                SetPanelButton(3, null, null);
             }
+            else
+            {
+                panelTitle.text = "<b>OUT OF LIVES</b>";
+                panelTitle.color = new Color(1f, 0.4f, 0.5f);
+                panelBody.text = $"{game.EndReason}\nYour land: {game.EndPercent:0.00}%   Kills: {human.Kills}   ·   {coins}\n" +
+                                 (game.CanWatchAdForLife ? "Watch a short ad for one more life? Your land stays.\n"
+                                     : "Keep playing with your land, or start the level again.\n") +
+                                 "<size=26><color=#8890A8>Space / Enter = restart level   ·   Esc = menu</color></size>";
+                bool afford = Progress.Coins >= game.LifePrice;
+                SetPanelButton(0, afford ? $"BUY LIFE   <color=#FFD54A>\u25CF</color> {game.LifePrice}"
+                    : $"<color=#FFFFFF66>BUY LIFE   \u25CF {game.LifePrice}</color>", () => game.BuyLife());
+                SetPanelButton(1, game.CanWatchAdForLife ? "WATCH AD   +1 LIFE" : null, game.WatchAdForLife);
+                SetPanelButton(2, "RESTART LEVEL", game.RestartLevel);
+                SetPanelButton(3, "MENU", game.QuitToMenu);
+            }
+        }
+
+        /// <summary>Shows end panel button i with a label and action, or hides it (label null).</summary>
+        private void SetPanelButton(int i, string label, System.Action action)
+        {
+            bool show = label != null;
+            if (panelButtons[i].gameObject.activeSelf != show) panelButtons[i].gameObject.SetActive(show);
+            panelActions[i] = action;
+            if (show) UiKit.SetLabel(panelButtons[i], label);
+        }
+
+        /// <summary>One heart per life (red), e.g. "♥♥♥".</summary>
+        private static string Hearts(int lives)
+        {
+            if (lives <= 0) return "<color=#FF5C7A>0 lives</color>";
+            return lives <= 5 ? $"<color=#FF5C7A>{new string('\u2665', lives)}</color>"
+                : $"<color=#FF5C7A>\u2665</color> x{lives}";
         }
 
         private void AppendRow(int rank, Player p)

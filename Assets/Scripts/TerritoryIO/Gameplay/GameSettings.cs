@@ -33,9 +33,12 @@ namespace TerritoryIO.Gameplay
         [Range(1, 8)] public int landDetail = 6;
         [Tooltip("Anti-aliasing: smooths the jagged edges of trails and heads. X4 is a good default, Off on weak phones.")]
         public AntiAliasing antiAliasing = AntiAliasing.X4;
-        [Tooltip("Render scale (URP). 1 = screen resolution. Above 1 = sharper but heavier (supersampling). " +
-                 "Below 1 = faster but blurrier.")]
-        [Range(0.5f, 2f)] public float renderScale = 1f;
+        [Tooltip("Render scale (URP) on PC / Editor. 1 = screen resolution. Above 1 = sharper but heavier " +
+                 "(supersampling: draws a bigger picture, then shrinks it). Below 1 = faster but blurrier.")]
+        [Range(0.5f, 2f)] public float renderScale = 1.5f;
+        [Tooltip("Render scale on phones. Phone screens are already very sharp and supersampling is expensive " +
+                 "there, so 1 is best. Raise to 1.25 only on a strong phone.")]
+        [Range(0.5f, 2f)] public float mobileRenderScale = 1f;
         [Tooltip("Phones: render at the screen's full native resolution (many phones start at a lower one).")]
         public bool nativeResolutionOnMobile = true;
         [Tooltip("Frames per second target. Phones default to 30 (choppy). 60 = smooth.")]
@@ -47,9 +50,9 @@ namespace TerritoryIO.Gameplay
         public int arenaWidth = 120;
         public int arenaHeight = 120;
         [Tooltip("SMOOTHNESS. Grid cells per world unit: how small the steps in a land border are. " +
-                 "1 = old blocky look, 4 = OK, 6 = smooth (default), 8 = very smooth (strong PC). " +
+                 "1 = old blocky look, 4 = OK, 6 = smooth, 8 = very smooth (default). Use 6 on a slow phone. " +
                  "Higher = a bit more work for bots and captures. Grid size = arena size x resolution.")]
-        [Range(1, 8)] public int resolution = 6;
+        [Range(1, 8)] public int resolution = 8;
         [Tooltip("Shape of the playable area. Everything outside is wall.")]
         public MapShape mapShape = MapShape.Rectangle;
         [Tooltip("Only for CustomImage: white = playable, black/transparent = wall. " +
@@ -94,7 +97,8 @@ namespace TerritoryIO.Gameplay
         public float spriteAngleOffset = 0f;
 
         [Header("Bots")]
-        [Range(0, 15)] public int botCount = 9;
+        [Tooltip("Number of enemies.")]
+        [Range(0, 15)] public int botCount = 6;
         [Tooltip("(live) Units per second.")]
         [Range(2f, 25f)] public float botSpeed = 8f;
         [Tooltip("(live) Degrees per second.")]
@@ -115,7 +119,26 @@ namespace TerritoryIO.Gameplay
         public float respawnDelay = 3f;
 
         [Header("Rules")]
+        [Tooltip("Own this much of the map to finish the level (or win the round).")]
         [Range(5f, 100f)] public float winPercent = 50f;
+
+        [Header("Levels, lives and coins")]
+        [Tooltip("Play the levels (maps shaped like continents and states, see Gameplay/Levels.cs). " +
+                 "Untick to use Map Shape instead. The start screen's Settings > Map overrides this.")]
+        public bool useLevels = true;
+        [Tooltip("Lives per level. When you die your land stays and you come back inside it. " +
+                 "After the last life the level starts again from the beginning.")]
+        [Range(1, 9)] public int livesPerLevel = 3;
+        [Tooltip("Seconds before you come back after losing a life.")]
+        [Range(0.5f, 5f)] public float humanRespawnDelay = 1.5f;
+        [Tooltip("Coins for every enemy you kill.")]
+        [Range(0, 50)] public int coinsPerKill = 3;
+        [Tooltip("Coins for finishing a level.")]
+        [Range(0, 100)] public int coinsPerLevel = 5;
+        [Tooltip("Coins it costs to buy one extra life.")]
+        [Range(1, 100)] public int lifePrice = 10;
+        [Tooltip("Most lives you can have at once (buying stops here).")]
+        [Range(1, 9)] public int maxLives = 5;
 
         [Header("Crown power-up")]
         [Tooltip("Crowns appear on the map. Grab one, then every enemy you kill gives you ALL of their land.")]
@@ -134,14 +157,51 @@ namespace TerritoryIO.Gameplay
         [Tooltip("How far outside the enemy's border the crown appears, in units.")]
         [Range(0.5f, 10f)] public float crownEnemyDistance = 2f;
         [Tooltip("Max distance (units) from you where a crown may appear, so you can reach it in time. " +
-                 "The screen is about 16 units from the middle to the top. 0 = anywhere on the map.")]
-        [Range(0f, 100f)] public float crownMaxDistance = 25f;
+                 "The screen is about 24 units (Camera Size) from the middle to the top. 0 = anywhere on the map.")]
+        [Range(0f, 100f)] public float crownMaxDistance = 30f;
         [Tooltip("Crown size on the map, in units.")]
         [Range(1f, 6f)] public float crownSize = 2.5f;
-        [Tooltip("How close (units) your head must get to grab it.")]
+        [Tooltip("How close (units) your head must get to grab a prize (crown, sword, nitro).")]
         [Range(0.5f, 4f)] public float crownPickupRadius = 1.5f;
         [Tooltip("Bots can grab crowns too (and steal land with them).")]
         public bool botsCanGrabCrown = false;
+
+        [Header("Sword prize")]
+        [Tooltip("Swords appear on the map. Grab one for coins.")]
+        public bool enableSword = true;
+        [Tooltip("(live) Seconds between swords. The first one appears this long after the round starts.")]
+        [Range(5f, 120f)] public float swordInterval = 20f;
+        [Tooltip("(live) Seconds a sword stays on the map.")]
+        [Range(3f, 30f)] public float swordLifetime = 12f;
+        [Tooltip("Coins for grabbing a sword.")]
+        [Range(0, 50)] public int coinsPerSword = 2;
+        [Tooltip("Sword size on the map, in units.")]
+        [Range(1f, 6f)] public float swordSize = 2.3f;
+
+        [Header("Nitro prize (rocket)")]
+        [Tooltip("Rockets appear on the map. Grab one: a short ad plays, then you race at high speed and the " +
+                 "FIRST enemy you touch (its land, its trail or its head) dies and ALL its land becomes yours.")]
+        public bool enableNitro = true;
+        [Tooltip("(live) Seconds between rockets. The first one appears this long after the round starts.")]
+        [Range(10f, 300f)] public float nitroInterval = 45f;
+        [Tooltip("(live) Seconds a rocket stays on the map.")]
+        [Range(3f, 30f)] public float nitroLifetime = 12f;
+        [Tooltip("Seconds the ad lasts before nitro starts (the game is on hold).")]
+        [Range(1f, 30f)] public float nitroAdSeconds = 10f;
+        [Tooltip("(live) Seconds of nitro. It also ends at the first enemy you touch.")]
+        [Range(3f, 60f)] public float nitroDuration = 12f;
+        [Tooltip("(live) Your speed during nitro, times normal speed.")]
+        [Range(1.2f, 4f)] public float nitroSpeedMultiplier = 2.2f;
+        [Tooltip("Rocket size on the map, in units.")]
+        [Range(1f, 6f)] public float nitroSize = 2.6f;
+
+        [Header("Ads (placeholder: no real ads yet, see Gameplay/Ads.cs)")]
+        [Tooltip("Out of lives: offer an ad that gives one more life.")]
+        public bool offerAdForLife = true;
+        [Tooltip("How many times per level the ad can give a life.")]
+        [Range(1, 9)] public int adLivesPerLevel = 1;
+        [Tooltip("Seconds the placeholder ad lasts when watched for a life.")]
+        [Range(1f, 30f)] public float adForLifeSeconds = 5f;
 
         [Header("Minimap")]
         [Tooltip("(live) Small map of the whole arena in a corner: everyone's land, a dot for every player " +
@@ -162,8 +222,9 @@ namespace TerritoryIO.Gameplay
         [Range(64, 512)] public int minimapDetail = 160;
 
         [Header("Camera")]
-        [Tooltip("(live) Bigger = zoomed out.")]
-        [Range(5f, 60f)] public float cameraSize = 16f;
+        [Tooltip("(live) ZOOM. Units from the middle of the screen to the top. Bigger = zoomed out " +
+                 "(you see more of the map). 16 = old close-up view, 24 = default, 30+ = very far.")]
+        [Range(5f, 60f)] public float cameraSize = 24f;
 
         [Header("Random")]
         [Tooltip("0 = different every game. Any other number = same bots every game.")]
@@ -183,6 +244,12 @@ namespace TerritoryIO.Gameplay
             crownBlinkTime = src.crownBlinkTime;
             crownDuration = src.crownDuration;
             crownNearEnemyAfter = src.crownNearEnemyAfter;
+            swordInterval = src.swordInterval;
+            swordLifetime = src.swordLifetime;
+            nitroInterval = src.nitroInterval;
+            nitroLifetime = src.nitroLifetime;
+            nitroDuration = src.nitroDuration;
+            nitroSpeedMultiplier = src.nitroSpeedMultiplier;
             showMinimap = src.showMinimap;
             minimapSize = src.minimapSize;
             minimapCorner = src.minimapCorner;

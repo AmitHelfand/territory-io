@@ -27,6 +27,9 @@ namespace TerritoryIO.View
         private Button clearButton;
         private bool clearArmed;
         private InputField nameField;
+        private GameObject levelRow;
+        private Text levelText;
+        private Text coinsText;
 
         private readonly List<Action> refreshers = new List<Action>();
         private readonly List<Text[]> scoreRows = new List<Text[]>();
@@ -70,17 +73,48 @@ namespace TerritoryIO.View
                 TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 195f), new Vector2(1400, 60))
                 .color = new Color(1f, 1f, 1f, 0.6f);
 
+            // Level chooser: < LEVEL 3 · AFRICA >  (only levels you have reached). Hidden when Map isn't "Levels".
+            levelRow = new GameObject("LevelRow", typeof(RectTransform));
+            UiKit.Rect(levelRow, t, new Vector2(0.5f, 0.5f), new Vector2(0f, 105f), new Vector2(1000, 70));
+            levelText = UiKit.Text(levelRow.transform, "Level", "", 40, TextAnchor.MiddleCenter,
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760, 70));
+            levelText.color = UiKit.Accent;
+            UiKit.Button(levelRow.transform, "<", new Vector2(-430f, 0f), new Vector2(80, 64), () => ChangeLevel(-1), 40);
+            UiKit.Button(levelRow.transform, ">", new Vector2(430f, 0f), new Vector2(80, 64), () => ChangeLevel(+1), 40);
+
+            // Coins (top right).
+            coinsText = UiKit.Text(t, "Coins", "", 44, TextAnchor.UpperRight, new Vector2(1f, 1f),
+                new Vector2(-40f, -30f), new Vector2(500, 60));
+            RefreshLevel();
+
             var size = new Vector2(560, 104);
-            startButton = UiKit.Button(t, "START", new Vector2(0f, 50f), size, StartGame, 54);
-            UiKit.Button(t, "SETTINGS", new Vector2(0f, -75f), size, () => Show(settingsPanel), 44);
-            UiKit.Button(t, "HIGH SCORES", new Vector2(0f, -200f), size, () => { RefreshScores(); Show(scoresPanel); }, 44);
-            UiKit.Button(t, "QUIT", new Vector2(0f, -325f), size, Quit, 44);
+            startButton = UiKit.Button(t, "START", new Vector2(0f, 0f), size, StartGame, 54);
+            UiKit.Button(t, "SETTINGS", new Vector2(0f, -120f), size, () => Show(settingsPanel), 44);
+            UiKit.Button(t, "HIGH SCORES", new Vector2(0f, -240f), size, () => { RefreshScores(); Show(scoresPanel); }, 44);
+            UiKit.Button(t, "QUIT", new Vector2(0f, -360f), size, Quit, 44);
 
             var table = HighScores.Load();
             if (table.games > 0)
                 UiKit.Text(t, "Best", $"Best {table.bestPercent:0.0}%   ·   Games {table.games}   ·   Win rate {table.WinRate:0}%", 30,
                     TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0f, 60f), new Vector2(1400, 50))
                     .color = new Color(1f, 1f, 1f, 0.5f);
+        }
+
+        private void ChangeLevel(int delta)
+        {
+            int count = Progress.Unlocked + 1; // levels you may choose
+            Progress.CurrentLevel = Wrap(Progress.CurrentLevel + delta, count);
+            RefreshLevel();
+        }
+
+        private void RefreshLevel()
+        {
+            LevelInfo level = Levels.Get(Progress.CurrentLevel);
+            bool locked = Progress.Unlocked < Levels.Count - 1;
+            levelText.text = $"<b>LEVEL {Progress.CurrentLevel + 1}: {level.Name.ToUpperInvariant()}</b>  " +
+                             $"<size=28><color=#FFFFFF88>{level.Kind}{(locked ? $"  ·  {Progress.Unlocked + 1}/{Levels.Count} open" : "")}</color></size>";
+            levelRow.SetActive(options.levels);
+            coinsText.text = $"<color=#FFD54A>\u25CF</color> <b>{Progress.Coins}</b> coins";
         }
 
         private void StartGame()
@@ -126,9 +160,9 @@ namespace TerritoryIO.View
                 d => options.difficulty = Wrap(options.difficulty + d, PlayerOptions.DifficultyNames.Length));
             y -= step;
 
-            string[] shapes = Enum.GetNames(typeof(MapShape));
-            Stepper(t, "Map", y, () => shapes[options.mapShape],
-                d => options.mapShape = Wrap(options.mapShape + d, shapes.Length));
+            string[] maps = PlayerOptions.MapNames;
+            Stepper(t, "Map", y, () => maps[options.MapChoice],
+                d => options.MapChoice = Wrap(options.MapChoice + d, maps.Length));
             y -= step;
 
             Stepper(t, "Graphics", y, () => PlayerOptions.GraphicsNames[options.graphics],
@@ -284,6 +318,7 @@ namespace TerritoryIO.View
 
         private void Show(GameObject panel)
         {
+            if (panel == mainPanel && levelText != null) RefreshLevel();
             mainPanel.SetActive(panel == mainPanel);
             settingsPanel.SetActive(panel == settingsPanel);
             scoresPanel.SetActive(panel == scoresPanel);

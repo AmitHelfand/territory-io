@@ -12,19 +12,49 @@ namespace TerritoryIO.Gameplay
     public class PlayerOptions
     {
         public const string PrefsKey = "TerritoryIO.Options";
+        /// <summary>Bump when a default changes and saved options must be updated (see Load).</summary>
+        public const int CurrentVersion = 2;
 
         public static readonly string[] DifficultyNames = { "Default", "Easy", "Normal", "Hard" };
         public static readonly string[] GraphicsNames = { "Default", "Low", "Medium", "High", "Ultra" };
         public static readonly string[] ControlNames = { "Joystick", "Point to finger" };
         public static readonly string[] MinimapNames = { "Default", "On", "Off" };
 
+        /// <summary>Settings > Map choices: "Levels" first, then every MapShape.</summary>
+        public static string[] MapNames
+        {
+            get
+            {
+                string[] shapes = Enum.GetNames(typeof(MapShape));
+                var names = new string[shapes.Length + 1];
+                names[0] = "Levels";
+                Array.Copy(shapes, 0, names, 1, shapes.Length);
+                return names;
+            }
+        }
+
+        /// <summary>Index into MapNames (0 = Levels).</summary>
+        public int MapChoice
+        {
+            get => levels ? 0 : mapShape + 1;
+            set
+            {
+                levels = value == 0;
+                if (value > 0) mapShape = value - 1;
+            }
+        }
+
+        /// <summary>Which CurrentVersion these options were saved with (0 = before versions existed).</summary>
+        public int version;
         public string playerName = "You";
-        public int botCount = 9;
+        public int botCount = 6;
         /// <summary>Index into DifficultyNames. 0 = use the GameSettings values.</summary>
         public int difficulty;
         /// <summary>Index into GraphicsNames. 0 = use the GameSettings values.</summary>
         public int graphics;
         public int controls;
+        /// <summary>True = play the levels (continents and states); false = use mapShape.</summary>
+        public bool levels = true;
         public int mapShape;
         /// <summary>Index into MinimapNames. 0 = use GameSettings > Show Minimap.</summary>
         public int minimap;
@@ -37,7 +67,17 @@ namespace TerritoryIO.Gameplay
                 try
                 {
                     var o = JsonUtility.FromJson<PlayerOptions>(json);
-                    if (o != null) return o.Clamped();
+                    if (o != null)
+                    {
+                        // v2: the game now has 6 enemies instead of 9, and levels. Older saved options say 9 / no levels.
+                        if (o.version < 2)
+                        {
+                            o.botCount = 6;
+                            o.levels = true;
+                        }
+                        o.version = CurrentVersion;
+                        return o.Clamped();
+                    }
                 }
                 catch (Exception) { /* corrupt prefs: fall back to defaults */ }
             }
@@ -48,11 +88,13 @@ namespace TerritoryIO.Gameplay
         {
             return new PlayerOptions
             {
+                version = CurrentVersion,
                 playerName = s.humanName,
                 botCount = s.botCount,
                 difficulty = 0,
                 graphics = 0,
                 controls = (int)s.controlScheme,
+                levels = s.useLevels,
                 mapShape = (int)s.mapShape,
                 minimap = 0
             }.Clamped();
@@ -93,6 +135,7 @@ namespace TerritoryIO.Gameplay
             run.humanName = playerName;
             run.botCount = botCount;
             run.controlScheme = (ControlScheme)controls;
+            run.useLevels = levels;
             var shape = (MapShape)mapShape;
             run.mapShape = shape == MapShape.CustomImage && run.customMapImage == null ? MapShape.Rectangle : shape;
 
@@ -100,10 +143,11 @@ namespace TerritoryIO.Gameplay
             switch (graphics)
             {
                 // With the land shader, land detail only matters on devices that can't run it.
-                case 1: SetGraphics(run, 4, 3, AntiAliasing.Off, 1f); break;
-                case 2: SetGraphics(run, 5, 4, AntiAliasing.X2, 1f); break;
-                case 3: SetGraphics(run, 6, 6, AntiAliasing.X4, 1f); break;
-                case 4: SetGraphics(run, 8, 8, AntiAliasing.X8, 1.25f); break;
+                // (resolution, land detail, anti-aliasing, render scale on PC, render scale on phones)
+                case 1: SetGraphics(run, 4, 3, AntiAliasing.Off, 1f, 1f); break;
+                case 2: SetGraphics(run, 5, 4, AntiAliasing.X2, 1f, 1f); break;
+                case 3: SetGraphics(run, 6, 6, AntiAliasing.X4, 1.25f, 1f); break;
+                case 4: SetGraphics(run, 8, 8, AntiAliasing.X8, 1.5f, 1.25f); break;
             }
 
             switch (difficulty)
@@ -122,13 +166,15 @@ namespace TerritoryIO.Gameplay
             }
         }
 
-        private static void SetGraphics(GameSettings s, int resolution, int detail, AntiAliasing aa, float scale)
+        private static void SetGraphics(GameSettings s, int resolution, int detail, AntiAliasing aa, float scale,
+            float mobileScale)
         {
             s.resolution = resolution;
             s.landDetail = detail;
             s.smoothLandEdges = true;
             s.antiAliasing = aa;
             s.renderScale = scale;
+            s.mobileRenderScale = mobileScale;
         }
 
         private static void SetBots(GameSettings s, float aggrMin, float aggrMax, float greedMin, float greedMax,
