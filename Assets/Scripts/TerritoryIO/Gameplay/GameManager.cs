@@ -89,6 +89,8 @@ namespace TerritoryIO.Gameplay
         private bool startedFromMenu;
         private Pickup sword, nitro;
         private float nextSwordTime, nextNitroTime;
+        /// <summary>RoundTime when the last prize (crown, sword or rocket) appeared.</summary>
+        private float lastPrizeTime;
         private int adLivesUsed;
 
         private static readonly string[] BotNames =
@@ -325,7 +327,8 @@ namespace TerritoryIO.Gameplay
             adLivesUsed = 0;
             RemovePrize(ref sword);
             RemovePrize(ref nitro);
-            nextSwordTime = run.swordInterval;
+            nextSwordTime = run.crownInterval + run.swordAfterCrown; // 15 s after the first crown
+            lastPrizeTime = -999f;
             nextNitroTime = run.nitroInterval;
             foreach (Player p in players) SpawnPlayer(p, true);
             if (Level != null) SetNews($"Level {LevelIndex + 1}: {Level.Name}");
@@ -793,6 +796,7 @@ namespace TerritoryIO.Gameplay
                 if (RoundTime >= nextCrownTime)
                 {
                     SpawnCrown();
+                    lastPrizeTime = RoundTime;
                     nextCrownTime = RoundTime + Mathf.Max(1f, run.crownInterval);
                 }
                 return;
@@ -834,7 +838,8 @@ namespace TerritoryIO.Gameplay
 
         /// <summary>
         /// Early in the round: a random free spot. As the round goes on it gets more and more likely
-        /// to appear just outside an enemy's land (always, after crownNearEnemyAfter seconds).
+        /// to appear at an enemy's land (always, after crownNearEnemyAfter seconds; default 0 = always):
+        /// inside it (crownInsideEnemy, hard to get) or just outside its border.
         /// </summary>
         private Vector2Int FindCrownCell()
         {
@@ -887,7 +892,19 @@ namespace TerritoryIO.Gameplay
                     pos += dir;
                     int x = Mathf.FloorToInt(pos.x), y = Mathf.FloorToInt(pos.y);
                     if (!Grid.IsPlayable(x, y)) break;
-                    if (outside < 0 && Grid.GetOwner(x, y) != enemy.Id) outside = 0;
+                    if (outside < 0 && Grid.GetOwner(x, y) != enemy.Id)
+                    {
+                        outside = 0;
+                        if (run.crownInsideEnemy)
+                        {
+                            // Hard to get: step back INTO their land, crownEnemyDistance from the border.
+                            Vector2 back = pos - dir * extra;
+                            var inside = new Vector2Int(Mathf.FloorToInt(back.x), Mathf.FloorToInt(back.y));
+                            if (Grid.IsPlayable(inside.x, inside.y) && Grid.GetOwner(inside.x, inside.y) == enemy.Id &&
+                                IsGoodCrownCell(inside, -1) && InCrownReach(inside)) { result = inside; return true; }
+                            break;
+                        }
+                    }
                     if (outside >= 0 && ++outside >= extra)
                     {
                         var c = new Vector2Int(x, y);
@@ -969,9 +986,11 @@ namespace TerritoryIO.Gameplay
             }
             if (prize == null)
             {
-                if (RoundTime >= nextTime)
+                // Due, and no other prize appeared just now (the crown always has its exact time).
+                if (RoundTime >= nextTime && RoundTime - lastPrizeTime >= run.minPrizeGap)
                 {
                     prize = spawn();
+                    lastPrizeTime = RoundTime;
                     nextTime = RoundTime + Mathf.Max(1f, interval);
                 }
                 return;

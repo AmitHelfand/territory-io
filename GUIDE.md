@@ -261,11 +261,15 @@ All of these are in the GameSettings file, sections **Levels, lives and coins**,
 | Use Levels | Play the continent / state levels. Off = use Map Shape | On |
 | Lives Per Level | Lives in each level. Your land stays when you die | 3 |
 | Coins Per Kill / Coins Per Level / Coins Per Sword | Coins you earn | 3 / 5 / 2 |
-| Life Price | Coins for one extra life (+1 LIFE button) | 10 |
-| Sword Interval / Nitro Interval | Seconds between swords / rockets | 20 / 45 |
+| Life Price | Coins for one extra life (+1 LIFE button) | 25 |
+| Crown Interval | Seconds between crowns | 45 |
+| Crown Inside Enemy | Crown appears INSIDE an enemy's land (hard to get) | On |
+| Sword Interval / Sword After Crown | Seconds between swords / how long after each crown | 45 / 15 |
+| Nitro Interval | Seconds between rockets | 60 |
+| Min Prize Gap | A sword or rocket waits so two prizes never appear within this many seconds | 10 |
 | Nitro Ad Seconds | How long the game holds (the "ad") before nitro starts | 10 |
 | Nitro Duration / Nitro Speed Multiplier | How long nitro lasts and how fast you go | 12 s / 2.2× |
-| Offer Ad For Life / Ad Lives Per Level | Out of lives: offer an ad for 1 more life, how many times per level | On / 1 |
+| Offer Ad For Life / Ad Lives Per Level / Ad For Life Seconds | Out of lives: offer a 10 s ad for 1 more life, how many times per level | On / 1 / 10 |
 
 **Add or change a level:** open `Gameplay/Levels.cs`. Each level is a name, a kind ("Continent"),
 a size in units and an outline: x, y pairs from 0 to 1, going around the shape. Copy a block, change it,

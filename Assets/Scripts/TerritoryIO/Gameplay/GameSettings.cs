@@ -136,7 +136,7 @@ namespace TerritoryIO.Gameplay
         [Tooltip("Coins for finishing a level.")]
         [Range(0, 100)] public int coinsPerLevel = 5;
         [Tooltip("Coins it costs to buy one extra life.")]
-        [Range(1, 100)] public int lifePrice = 10;
+        [Range(1, 100)] public int lifePrice = 25;
         [Tooltip("Most lives you can have at once (buying stops here).")]
         [Range(1, 9)] public int maxLives = 5;
 
@@ -144,7 +144,7 @@ namespace TerritoryIO.Gameplay
         [Tooltip("Crowns appear on the map. Grab one, then every enemy you kill gives you ALL of their land.")]
         public bool enableCrown = true;
         [Tooltip("(live) Seconds between crowns. The first one appears this long after the round starts.")]
-        [Range(5f, 120f)] public float crownInterval = 30f;
+        [Range(5f, 120f)] public float crownInterval = 45f;
         [Tooltip("(live) Seconds a crown stays on the map before it disappears.")]
         [Range(3f, 30f)] public float crownLifetime = 10f;
         [Tooltip("(live) The crown blinks during its last this-many seconds.")]
@@ -153,12 +153,15 @@ namespace TerritoryIO.Gameplay
         [Range(3f, 30f)] public float crownDuration = 10f;
         [Tooltip("(live) Seconds into the round until crowns ALWAYS appear right next to an enemy's land. " +
                  "Before that the chance grows slowly from 0 (random spots at the start). 0 = always next to an enemy.")]
-        [Range(0f, 600f)] public float crownNearEnemyAfter = 120f;
-        [Tooltip("How far outside the enemy's border the crown appears, in units.")]
-        [Range(0.5f, 10f)] public float crownEnemyDistance = 2f;
+        [Range(0f, 600f)] public float crownNearEnemyAfter = 0f;
+        [Tooltip("HARD TO GET: the crown appears INSIDE an enemy's land, so you must leave home and cross their " +
+                 "land (where your trail is easy to cut) to grab it. Untick = just outside their border.")]
+        public bool crownInsideEnemy = true;
+        [Tooltip("How far from the enemy's border the crown appears (inside or outside it), in units.")]
+        [Range(0.5f, 10f)] public float crownEnemyDistance = 3f;
         [Tooltip("Max distance (units) from you where a crown may appear, so you can reach it in time. " +
                  "The screen is about 24 units (Camera Size) from the middle to the top. 0 = anywhere on the map.")]
-        [Range(0f, 100f)] public float crownMaxDistance = 30f;
+        [Range(0f, 100f)] public float crownMaxDistance = 40f;
         [Tooltip("Crown size on the map, in units.")]
         [Range(1f, 6f)] public float crownSize = 2.5f;
         [Tooltip("How close (units) your head must get to grab a prize (crown, sword, nitro).")]
@@ -169,8 +172,11 @@ namespace TerritoryIO.Gameplay
         [Header("Sword prize")]
         [Tooltip("Swords appear on the map. Grab one for coins.")]
         public bool enableSword = true;
-        [Tooltip("(live) Seconds between swords. The first one appears this long after the round starts.")]
-        [Range(5f, 120f)] public float swordInterval = 20f;
+        [Tooltip("(live) Seconds between swords.")]
+        [Range(5f, 120f)] public float swordInterval = 45f;
+        [Tooltip("(live) The first sword appears this many seconds after the first crown. With the same interval " +
+                 "as the crown, swords always come this long after each crown, never at the same time.")]
+        [Range(0f, 60f)] public float swordAfterCrown = 15f;
         [Tooltip("(live) Seconds a sword stays on the map.")]
         [Range(3f, 30f)] public float swordLifetime = 12f;
         [Tooltip("Coins for grabbing a sword.")]
@@ -178,12 +184,16 @@ namespace TerritoryIO.Gameplay
         [Tooltip("Sword size on the map, in units.")]
         [Range(1f, 6f)] public float swordSize = 2.3f;
 
+        [Tooltip("(live) A sword or rocket that is due waits until at least this many seconds have passed " +
+                 "since the last prize appeared, so two never pop up together.")]
+        [Range(0f, 30f)] public float minPrizeGap = 10f;
+
         [Header("Nitro prize (rocket)")]
         [Tooltip("Rockets appear on the map. Grab one: a short ad plays, then you race at high speed and the " +
                  "FIRST enemy you touch (its land, its trail or its head) dies and ALL its land becomes yours.")]
         public bool enableNitro = true;
         [Tooltip("(live) Seconds between rockets. The first one appears this long after the round starts.")]
-        [Range(10f, 300f)] public float nitroInterval = 45f;
+        [Range(10f, 300f)] public float nitroInterval = 60f;
         [Tooltip("(live) Seconds a rocket stays on the map.")]
         [Range(3f, 30f)] public float nitroLifetime = 12f;
         [Tooltip("Seconds the ad lasts before nitro starts (the game is on hold).")]
@@ -201,7 +211,7 @@ namespace TerritoryIO.Gameplay
         [Tooltip("How many times per level the ad can give a life.")]
         [Range(1, 9)] public int adLivesPerLevel = 1;
         [Tooltip("Seconds the placeholder ad lasts when watched for a life.")]
-        [Range(1f, 30f)] public float adForLifeSeconds = 5f;
+        [Range(1f, 30f)] public float adForLifeSeconds = 10f;
 
         [Header("Minimap")]
         [Tooltip("(live) Small map of the whole arena in a corner: everyone's land, a dot for every player " +
@@ -245,6 +255,8 @@ namespace TerritoryIO.Gameplay
             crownDuration = src.crownDuration;
             crownNearEnemyAfter = src.crownNearEnemyAfter;
             swordInterval = src.swordInterval;
+            swordAfterCrown = src.swordAfterCrown;
+            minPrizeGap = src.minPrizeGap;
             swordLifetime = src.swordLifetime;
             nitroInterval = src.nitroInterval;
             nitroLifetime = src.nitroLifetime;

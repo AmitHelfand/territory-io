@@ -349,3 +349,9 @@ angle offset.
   `Ads.Service` defaults to `PlaceholderAdService` (full-screen fake ad, unscaled-time countdown, optional
   "No thanks"). GameManager sets `InAd` + `Time.timeScale = 0` while it shows. Out of lives → "Watch ad +1 life"
   (`adLivesPerLevel` = 1 per level). Swap in a real SDK by assigning `Ads.Service`.
+
+### v0.8.1 (2026-11-29): fewer surprises
+- Every ad 10 s (`adForLifeSeconds` 5 → 10). Life price 10 → 25 coins.
+- Crown every 45 s, always at an enemy (`crownNearEnemyAfter` 0), INSIDE its land 3 units from the border
+  (`crownInsideEnemy`), up to 40 units from you. Sword every 45 s, first at crown + `swordAfterCrown` (15 s), so it
+  never comes with the crown. Rocket every 60 s. Sword/rocket wait for `minPrizeGap` (10 s) after any prize.
