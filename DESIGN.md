@@ -297,3 +297,55 @@ angle offset.
 - `View/DisplaySetup.cs`: MSAA (URP asset `msaaSampleCount`, or QualitySettings for built-in),
   URP `renderScale`, native screen resolution on phones, `Application.targetFrameRate`.
   Original URP values are restored when GameManager is destroyed (stop Play).
+
+## v0.5 changes (2026-11-26): crown power-up (first prize)
+
+- **Pickup** (`Gameplay/Pickup.cs`): a small reusable "prize on the map" object (kind, position, lifetime,
+  bob/pulse, blinking at the end, edge-of-screen marker when off screen). `PickupKind` lists the prize types;
+  GameManager owns the rules (where it spawns, who can grab it, what it does). Future prizes reuse it.
+- **Crown rules** (GameManager "crown power-up" section):
+  - One crown every `crownInterval` (30 s) of play; it stays `crownLifetime` (10 s), blinks the last `crownBlinkTime` (3 s).
+  - Spawn spot: chance of "just outside an enemy's land" grows from 0 at round start to 100% at
+    `crownNearEnemyAfter` (120 s); otherwise a random free spot away from walls.
+  - Grab it (head within `crownPickupRadius`) → `crownDuration` (10 s) of crown mode, shown above the head and in the HUD.
+  - Any kill during crown mode transfers the victim's whole land to the killer (`GridMap.TransferOwner`) instead of
+    clearing it; can trigger victory. Crown mode ends on death or round restart.
+  - Human only by default; `botsCanGrabCrown` lets bots grab it too (they don't steer toward it yet).
+
+## v0.7 changes (2026-11-26): live minimap
+
+- `View/Minimap.cs`, created by HudController inside the HUD canvas (top right under the leaderboard by default).
+- Land + trails: one RGBA32 texture of at most `minimapDetail` (160) texels on the long side, each texel = the
+  owner of the centre cell of its block; trail cells of every player are painted on top so thin trails show.
+  Redrawn `minimapUpdatesPerSecond` (5) times a second, skipped while paused. No second camera.
+- Player dots (colour + dark outline), your dot bigger with a pulsing white ring, a small crown over a crown
+  holder, and the crown on the map (blinks with `Pickup.Visible`): UI images moved every frame.
+- All images have `raycastTarget = false`, so the minimap never blocks touches or the floating joystick.
+- Settings (section Minimap): `showMinimap`, `minimapSize`, `minimapCorner`, `minimapOpacity`,
+  `minimapUpdatesPerSecond` are live; `minimapDetail` applies at Play. Start screen Settings has
+  Minimap Default/On/Off (`PlayerOptions.minimap`), which overrides `showMinimap`.
+
+## v0.8 changes (2026-11-29): zoom, levels, lives, coins, sword, nitro, ads
+
+- **Zoom / sharpness:** `cameraSize` 16 → 24; `resolution` 6 → 8; `renderScale` 1.5 on PC, new
+  `mobileRenderScale` (1) on phones (`DisplaySetup.Apply`). Graphics presets set both.
+- **Enemies:** `botCount` 9 → 6. `PlayerOptions.version` (2) migrates saved start-screen options once.
+- **Levels** (`Gameplay/Levels.cs`): 8 outlines simplified from public-domain Natural Earth data (largest
+  landmass only, so every part is reachable), scaled to `Size` units on the long side.
+  `MapShapes.BuildLevel` fills the outline with a scanline (even-odd) fill plus a 3-unit wall margin.
+  Finish a level = own `winPercent` (50%) → +`coinsPerLevel`, next level unlocked (`Progress`).
+  Start screen: level chooser (unlocked levels), coins; Settings → Map has "Levels" as first choice.
+- **Lives:** `livesPerLevel` (3). The human's land is never cleared or stolen on death; respawn after
+  `humanRespawnDelay` in the cell of its land furthest from the border (BFS distance), or on new start land
+  if it has none. Last life lost → `GameState.GameOver` = everything frozen, land kept, panel: watch ad /
+  buy life / restart level / menu. High score is recorded on restart / menu (or victory).
+- **Coins** (`Progress`, PlayerPrefs): kill +3, level +5, sword +2. **+1 LIFE** costs `lifePrice` (10), up to `maxLives`.
+- **Sword** (`PickupKind.Sword`): every `swordInterval` (20 s), human only, +2 coins.
+- **Nitro** (`PickupKind.Nitro`, rocket): every `nitroInterval` (45 s), human only. Grab → game holds for a
+  `nitroAdSeconds` (10 s) ad with a countdown at the bottom → `nitroDuration` (12 s) at `nitroSpeedMultiplier` (2.2×).
+  The first enemy whose land, trail or head the human touches: its land is transferred (`TransferOwner`)
+  to the human, then it is killed; nitro ends. Disconnected land is fine (two bases).
+- **Ads** (`Gameplay/Ads.cs`): `IAdService.ShowRewarded(placement, seconds, skippable, onFinished)`;
+  `Ads.Service` defaults to `PlaceholderAdService` (full-screen fake ad, unscaled-time countdown, optional
+  "No thanks"). GameManager sets `InAd` + `Time.timeScale = 0` while it shows. Out of lives → "Watch ad +1 life"
+  (`adLivesPerLevel` = 1 per level). Swap in a real SDK by assigning `Ads.Service`.

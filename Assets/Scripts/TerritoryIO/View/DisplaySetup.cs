@@ -16,8 +16,12 @@ namespace TerritoryIO.View
         private static int savedMsaa;
         private static float savedScale;
 
-        public static void Apply(int msaa, float renderScale, bool nativeResolutionOnMobile, int targetFrameRate)
+        /// <param name="renderScale">Used on PC / Editor.</param>
+        /// <param name="mobileRenderScale">Used on phones and tablets.</param>
+        public static void Apply(int msaa, float renderScale, float mobileRenderScale, bool nativeResolutionOnMobile,
+            int targetFrameRate)
         {
+            if (Application.isMobilePlatform) renderScale = mobileRenderScale;
             msaa = msaa >= 8 ? 8 : msaa >= 4 ? 4 : msaa >= 2 ? 2 : 1;
 
             // Built-in render pipeline uses QualitySettings; URP ignores it and uses its asset.

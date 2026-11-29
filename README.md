@@ -1,4 +1,4 @@
-# Territory.io — Unity project (v0.4)
+# Territory.io — Unity project (v0.8)
 
 Original territory-capture game: leave your zone, draw a trail, close the loop to claim land,
 and don't let anyone touch your trail. Single player against bots, PC and Android.
@@ -22,7 +22,19 @@ After you change something yourself in Unity (a scene, settings, a new image), s
 GitHub Desktop type a short Summary, click **Commit to main**, then **Push origin**.
 GUIDE.md → "Part 4 — Working with Git" has the details.
 
-The update steps below are from the zip days and are kept for history only.
+The "old zip steps" sections further down are from before Git and are kept for history only.
+
+## What's new in v0.8
+
+- Zoomed out (you see more of the map) and a sharper picture. 6 enemies instead of 9.
+- **Levels** shaped like continents and US states: Australia, Texas, Africa, South America, California,
+  Europe, North America, Asia. Own 50% of the map to finish a level.
+- **3 lives per level.** Your land stays when you die. After the 3rd death: watch an ad for one more life,
+  buy a life, or restart the level.
+- **Coins:** 3 per kill, 5 per level, 2 per sword. **+1 LIFE** costs 10 coins.
+- **Sword** prize (coins) and **Nitro** rocket (short ad, then super speed: the first enemy you touch dies
+  and all its land becomes yours).
+- Ads are a **placeholder** for now (no ad SDK). See GUIDE.md → "Levels, lives, coins, prizes and ads".
 
 ## Update to v0.4 (start screen + sharper picture) — old zip steps
 
@@ -80,7 +92,7 @@ Speeds are in units per second. Tip: speed 9 with turn rate 300 makes a circle a
 | Greed Min / Max | How big a loop bots make, and how long their trail may get before going home |
 | Caution | How close an enemy may come before a bot runs home. Higher = safer, slower bots |
 | Expansion | Which way bots dig: Random, TowardCenter, AwayFromCenter, TowardPlayer (they grow at you), AwayFromOthers |
-| Bot Count | Number of bots (0–15) |
+| Bot Count | Number of bots (0–15, default 6) |
 | Respawn Delay | Seconds before a dead bot returns |
 
 Aggression, greed and expansion are applied when a game starts (press Space after game over,

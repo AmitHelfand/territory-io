@@ -30,6 +30,14 @@ namespace TerritoryIO.Gameplay
         public bool Alive { get; private set; }
         public int Kills;
         public float BestPercent;
+        /// <summary>Seconds of crown mode left (0 = no crown). Kills during crown mode take the victim's land.</summary>
+        public float CrownTimeLeft { get; private set; }
+        public bool HasCrown => CrownTimeLeft > 0f;
+        private SpriteRenderer crownIcon;
+        /// <summary>Seconds of nitro left (0 = none). Nitro = high speed; the first enemy touched loses everything to you.</summary>
+        public float NitroTimeLeft { get; private set; }
+        public bool HasNitro => NitroTimeLeft > 0f;
+        private SpriteRenderer nitroIcon;
 
         private Transform visual;
         private LineRenderer trailLine;
@@ -57,11 +65,11 @@ namespace TerritoryIO.Gameplay
             if (sprite == null)
             {
                 // Default look: outlined square with an "eye" showing the direction.
-                var outline = SpriteFactory.CreateSquare("Outline", visual, Palette.HeadOutline, 9);
+                var outline = SpriteFactory.CreateRoundedSquare("Outline", visual, Palette.HeadOutline, 9);
                 outline.transform.localScale = Vector3.one * headSize * 1.15f;
-                var body = SpriteFactory.CreateSquare("Body", visual, color, 10);
+                var body = SpriteFactory.CreateRoundedSquare("Body", visual, color, 10);
                 body.transform.localScale = Vector3.one * headSize * 0.85f;
-                var eye = SpriteFactory.CreateSquare("Eye", visual, Palette.HeadOutline, 11);
+                var eye = SpriteFactory.CreateRoundedSquare("Eye", visual, Palette.HeadOutline, 11);
                 eye.transform.localScale = Vector3.one * headSize * 0.28f;
                 eye.transform.localPosition = new Vector3(headSize * 0.2f, 0f, 0f);
             }
@@ -97,8 +105,8 @@ namespace TerritoryIO.Gameplay
             trailLine.sharedMaterial = lineMaterial;
             trailLine.useWorldSpace = true;
             trailLine.widthMultiplier = width;
-            trailLine.numCapVertices = 4;
-            trailLine.numCornerVertices = 4;
+            trailLine.numCapVertices = 8;    // round, smooth ends
+            trailLine.numCornerVertices = 6; // smooth bends
             trailLine.sortingOrder = 5; // above land (0), below heads (10)
             Color c = Color32.Lerp(Color, new Color32(255, 255, 255, 255), 0.35f);
             trailLine.startColor = c;
@@ -138,14 +146,20 @@ namespace TerritoryIO.Gameplay
             if (trailLine != null) Destroy(trailLine.gameObject);
         }
 
-        public void Spawn(Vector2Int cell, Vector2 heading)
+        /// <param name="newRound">True at the start of a round: kills and best score start at 0.</param>
+        public void Spawn(Vector2Int cell, Vector2 heading, bool newRound = true)
         {
             Cell = cell;
             Position = new Vector2(cell.x + 0.5f, cell.y + 0.5f);
             Heading = heading.normalized;
             ClearTrail();
-            Kills = 0;
-            BestPercent = 0f;
+            if (newRound)
+            {
+                Kills = 0;
+                BestPercent = 0f;
+            }
+            SetCrown(0f);
+            SetNitro(0f);
             Alive = true;
             gameObject.SetActive(true);
             Brain.OnSpawn(this);
@@ -156,7 +170,65 @@ namespace TerritoryIO.Gameplay
         {
             Alive = false;
             ClearTrail();
+            SetCrown(0f);
+            SetNitro(0f);
             gameObject.SetActive(false);
+        }
+
+        /// <summary>Starts (seconds &gt; 0) or ends (0) crown mode and shows a small crown above the head.</summary>
+        public void SetCrown(float seconds)
+        {
+            CrownTimeLeft = Mathf.Max(0f, seconds);
+            if (HasCrown && crownIcon == null)
+            {
+                var go = new GameObject("CrownIcon");
+                go.transform.SetParent(transform, false); // not under Visual, so it never rotates
+                crownIcon = go.AddComponent<SpriteRenderer>();
+                crownIcon.sprite = SpriteFactory.Crown;
+                crownIcon.sortingOrder = 12;
+            }
+            if (crownIcon != null) crownIcon.enabled = HasCrown;
+        }
+
+        /// <summary>Counts crown mode down. The icon blinks during the last 2 seconds.</summary>
+        public void TickCrown(float dt, float headSize)
+        {
+            if (!HasCrown) return;
+            CrownTimeLeft = Mathf.Max(0f, CrownTimeLeft - dt);
+            if (!HasCrown) { SetCrown(0f); return; }
+            crownIcon.transform.localScale = Vector3.one * headSize;
+            crownIcon.transform.localPosition = new Vector3(0f, headSize * 1.05f, 0f);
+            crownIcon.enabled = CrownTimeLeft > 2f || Mathf.Repeat(CrownTimeLeft, 0.3f) > 0.12f;
+        }
+
+        /// <summary>Starts (seconds &gt; 0) or ends (0) nitro and shows a small rocket next to the head.</summary>
+        public void SetNitro(float seconds)
+        {
+            NitroTimeLeft = Mathf.Max(0f, seconds);
+            if (HasNitro && nitroIcon == null)
+            {
+                var go = new GameObject("NitroIcon");
+                go.transform.SetParent(transform, false);
+                nitroIcon = go.AddComponent<SpriteRenderer>();
+                nitroIcon.sprite = SpriteFactory.Rocket;
+                nitroIcon.sortingOrder = 12;
+            }
+            if (nitroIcon != null) nitroIcon.enabled = HasNitro;
+        }
+
+        /// <summary>Counts nitro down. The rocket sits behind the head and blinks during the last 2 seconds.</summary>
+        public void TickNitro(float dt, float headSize)
+        {
+            if (!HasNitro) return;
+            NitroTimeLeft = Mathf.Max(0f, NitroTimeLeft - dt);
+            if (!HasNitro) { SetNitro(0f); return; }
+            nitroIcon.transform.localScale = Vector3.one * headSize * 1.1f;
+            Vector2 back = -Heading * headSize * 0.95f;
+            nitroIcon.transform.localPosition = new Vector3(back.x, back.y, 0f);
+            // The sprite's nose points up-right (45°): turn it to point where the head goes.
+            float angle = Mathf.Atan2(Heading.y, Heading.x) * Mathf.Rad2Deg - 45f;
+            nitroIcon.transform.localRotation = Quaternion.Euler(0f, 0f, angle);
+            nitroIcon.enabled = NitroTimeLeft > 2f || Mathf.Repeat(NitroTimeLeft, 0.3f) > 0.12f;
         }
 
         /// <summary>Turn toward desired direction, limited by TurnRate.</summary>
