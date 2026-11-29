@@ -5,7 +5,7 @@ and don't let anyone touch your trail. Single player against bots, PC and Androi
 
 - Design schematic: [DESIGN.md](DESIGN.md) (v0.2, v0.3 and v0.4 changes at the bottom)
 - Beginner's guide: [GUIDE.md](GUIDE.md)
-- Code: `Assets/Scripts/TerritoryIO/` (20 C# files)
+- Code: `Assets/Scripts/TerritoryIO/` (26 C# files)
 - This folder is the whole Unity project (Unity 6000.0.61f1), kept on GitHub:
   https://github.com/AmitHelfand/territory-io
 
