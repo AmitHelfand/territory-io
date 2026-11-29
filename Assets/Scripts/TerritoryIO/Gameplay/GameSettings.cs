@@ -33,9 +33,12 @@ namespace TerritoryIO.Gameplay
         [Range(1, 8)] public int landDetail = 6;
         [Tooltip("Anti-aliasing: smooths the jagged edges of trails and heads. X4 is a good default, Off on weak phones.")]
         public AntiAliasing antiAliasing = AntiAliasing.X4;
-        [Tooltip("Render scale (URP). 1 = screen resolution. Above 1 = sharper but heavier (supersampling). " +
-                 "Below 1 = faster but blurrier.")]
-        [Range(0.5f, 2f)] public float renderScale = 1f;
+        [Tooltip("Render scale (URP) on PC / Editor. 1 = screen resolution. Above 1 = sharper but heavier " +
+                 "(supersampling: draws a bigger picture, then shrinks it). Below 1 = faster but blurrier.")]
+        [Range(0.5f, 2f)] public float renderScale = 1.5f;
+        [Tooltip("Render scale on phones. Phone screens are already very sharp and supersampling is expensive " +
+                 "there, so 1 is best. Raise to 1.25 only on a strong phone.")]
+        [Range(0.5f, 2f)] public float mobileRenderScale = 1f;
         [Tooltip("Phones: render at the screen's full native resolution (many phones start at a lower one).")]
         public bool nativeResolutionOnMobile = true;
         [Tooltip("Frames per second target. Phones default to 30 (choppy). 60 = smooth.")]
@@ -47,9 +50,9 @@ namespace TerritoryIO.Gameplay
         public int arenaWidth = 120;
         public int arenaHeight = 120;
         [Tooltip("SMOOTHNESS. Grid cells per world unit: how small the steps in a land border are. " +
-                 "1 = old blocky look, 4 = OK, 6 = smooth (default), 8 = very smooth (strong PC). " +
+                 "1 = old blocky look, 4 = OK, 6 = smooth, 8 = very smooth (default). Use 6 on a slow phone. " +
                  "Higher = a bit more work for bots and captures. Grid size = arena size x resolution.")]
-        [Range(1, 8)] public int resolution = 6;
+        [Range(1, 8)] public int resolution = 8;
         [Tooltip("Shape of the playable area. Everything outside is wall.")]
         public MapShape mapShape = MapShape.Rectangle;
         [Tooltip("Only for CustomImage: white = playable, black/transparent = wall. " +
@@ -94,7 +97,8 @@ namespace TerritoryIO.Gameplay
         public float spriteAngleOffset = 0f;
 
         [Header("Bots")]
-        [Range(0, 15)] public int botCount = 9;
+        [Tooltip("Number of enemies.")]
+        [Range(0, 15)] public int botCount = 6;
         [Tooltip("(live) Units per second.")]
         [Range(2f, 25f)] public float botSpeed = 8f;
         [Tooltip("(live) Degrees per second.")]
@@ -134,8 +138,8 @@ namespace TerritoryIO.Gameplay
         [Tooltip("How far outside the enemy's border the crown appears, in units.")]
         [Range(0.5f, 10f)] public float crownEnemyDistance = 2f;
         [Tooltip("Max distance (units) from you where a crown may appear, so you can reach it in time. " +
-                 "The screen is about 16 units from the middle to the top. 0 = anywhere on the map.")]
-        [Range(0f, 100f)] public float crownMaxDistance = 25f;
+                 "The screen is about 24 units (Camera Size) from the middle to the top. 0 = anywhere on the map.")]
+        [Range(0f, 100f)] public float crownMaxDistance = 30f;
         [Tooltip("Crown size on the map, in units.")]
         [Range(1f, 6f)] public float crownSize = 2.5f;
         [Tooltip("How close (units) your head must get to grab it.")]
@@ -162,8 +166,9 @@ namespace TerritoryIO.Gameplay
         [Range(64, 512)] public int minimapDetail = 160;
 
         [Header("Camera")]
-        [Tooltip("(live) Bigger = zoomed out.")]
-        [Range(5f, 60f)] public float cameraSize = 16f;
+        [Tooltip("(live) ZOOM. Units from the middle of the screen to the top. Bigger = zoomed out " +
+                 "(you see more of the map). 16 = old close-up view, 24 = default, 30+ = very far.")]
+        [Range(5f, 60f)] public float cameraSize = 24f;
 
         [Header("Random")]
         [Tooltip("0 = different every game. Any other number = same bots every game.")]

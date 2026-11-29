@@ -198,9 +198,10 @@ In the GameSettings file:
 | Field (GameSettings) | What it does | Try |
 |---|---|---|
 | **Land Shader** | Smooth, pixel-free land borders drawn by the shader. Cheap, also on phones | On (default) |
-| **Resolution** | Grid cells per unit: how small the "steps" in a land border are | 6 (default), 8 on a strong PC, 4 on a slow phone |
+| **Resolution** | Grid cells per unit: how small the "steps" in a land border are | 8 (default), 6 or 4 on a slow phone |
 | **Anti Aliasing** | Smooths jagged edges of trails and heads | X4 (default), X8 on PC, Off on old phones |
-| **Render Scale** | Renders the whole screen bigger, then shrinks it (supersampling) | 1 (default), 1.5 on PC = very sharp |
+| **Render Scale** | PC / Editor: renders the whole screen bigger, then shrinks it (supersampling) | 1.5 (default) = very sharp, 1 on a weak PC |
+| **Mobile Render Scale** | The same, on phones (they are already sharp, supersampling is costly there) | 1 (default) |
 | **Native Resolution On Mobile** | Phones often render below the screen's real resolution. This forces full resolution | On |
 | **Target Frame Rate** | Phones default to 30 fps, which looks choppy | 60 |
 | Land Detail | Only used if Land Shader is off or not supported: pixels per cell of the land picture | 6 |
@@ -209,17 +210,20 @@ In the GameSettings file:
 
 The in-game **Settings → Graphics** presets set these for you:
 
-| Preset | Resolution | Land Detail | Anti Aliasing | Render Scale |
+| Preset | Resolution | Land Detail | Anti Aliasing | Render Scale PC / phone |
 |---|---|---|---|---|
-| Low | 4 | 3 | Off | 1 |
-| Medium | 5 | 4 | X2 | 1 |
-| High | 6 | 6 | X4 | 1 |
-| Ultra | 8 | 8 | X8 | 1.25 |
+| Low | 4 | 3 | Off | 1 / 1 |
+| Medium | 5 | 4 | X2 | 1 / 1 |
+| High | 6 | 6 | X4 | 1.25 / 1 |
+| Ultra | 8 | 8 | X8 | 1.5 / 1.25 |
 
-("Default" uses the GameSettings values: Resolution 6, Land Shader on, X4, Render Scale 1.)
+("Default" uses the GameSettings values: Resolution 8, Land Shader on, X4, Render Scale 1.5 on PC and 1 on phones.)
+
+**Zoom** is a separate thing: GameSettings → **Camera Size** (default 24, was 16). Bigger = you see
+more of the map. Zooming out also makes every border step smaller on screen, so it looks sharper.
 
 Change the presets in code: `Gameplay/PlayerOptions.cs`, search for `SetGraphics(run,`.
-The numbers are `(resolution, landDetail, antiAliasing, renderScale)`.
+The numbers are `(resolution, landDetail, antiAliasing, renderScale, mobileRenderScale)`.
 
 Costs: Resolution multiplies the number of cells by Resolution² (more work for bots and captures).
 The land shader costs almost nothing extra: its image is only 1 pixel per cell.
@@ -397,7 +401,7 @@ This is the general pattern: **add a field in GameSettings.cs, then read it with
 | Game is slow on the phone | Lower **Resolution** to 3, or make the arena smaller |
 | Land or trails look blocky | Raise **Land Detail** and **Resolution**, tick **Smooth Land Edges** and **Smooth Trails** |
 | Everything looks blurry in the Editor | Game tab: set **Scale** to 1x and the size to Full HD. See "Sharpness and resolution" |
-| Blurry or low resolution on the phone | Tick **Native Resolution On Mobile**, raise **Render Scale** to 1.25 |
+| Blurry or low resolution on the phone | Tick **Native Resolution On Mobile**, raise **Mobile Render Scale** to 1.25 |
 | No start screen | Tick **Show Start Screen** in GameSettings |
 | Buttons don't react to clicks | There must be only one **EventSystem** in the Hierarchy. Delete any extra one you added by hand |
 | Want to erase the high scores | HIGH SCORES → CLEAR (tap twice) |

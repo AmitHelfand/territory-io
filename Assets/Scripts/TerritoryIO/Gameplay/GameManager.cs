@@ -136,7 +136,8 @@ namespace TerritoryIO.Gameplay
 
             rng = run.seed == 0 ? new System.Random() : new System.Random(run.seed);
 
-            DisplaySetup.Apply((int)run.antiAliasing, run.renderScale, run.nativeResolutionOnMobile, run.targetFrameRate);
+            DisplaySetup.Apply((int)run.antiAliasing, run.renderScale, run.mobileRenderScale, run.nativeResolutionOnMobile,
+                run.targetFrameRate);
 
             // Everything runs in "cell space": 1 world unit in Unity = 1 grid cell.
             // Resolution R makes the grid R times finer, so settings in units are multiplied by R.
