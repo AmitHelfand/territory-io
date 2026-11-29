@@ -14,9 +14,11 @@ and don't let anyone touch your trail. Single player against bots, PC and Androi
   Europe, North America, Asia. Own 50% of the map to finish a level.
 - **3 lives per level.** Your land stays when you die. After the 3rd death: watch an ad for one more life,
   buy a life, or restart the level.
-- **Coins:** 3 per kill, 5 per level, 2 per sword. **+1 LIFE** costs 10 coins.
+- **Coins:** 3 per kill, 5 per level, 2 per sword. **+1 LIFE** costs 25 coins.
 - **Sword** prize (coins) and **Nitro** rocket (short ad, then super speed: the first enemy you touch dies
   and all its land becomes yours).
+- Prizes: crown every 45 s (inside an enemy's land: hard to get), sword every 45 s (15 s after the crown),
+  rocket every 60 s. Every ad lasts 10 s.
 - Ads are a **placeholder** for now (no ad SDK). See GUIDE.md → "Levels, lives, coins, prizes and ads".
 
 ## Update to v0.4 (start screen + sharper picture)
