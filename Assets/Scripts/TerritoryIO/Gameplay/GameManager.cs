@@ -24,7 +24,7 @@ namespace TerritoryIO.Gameplay
         public GameSettings settings;
 
         /// <summary>The settings of the running game (your asset + start-screen choices).</summary>
-        public GameSettings Settings => run != null ? run : settings;
+        public GameSettings Settings => run != null ? run : Tuned;
         public GridMap Grid { get; private set; }
         public IReadOnlyList<Player> Players => players;
         public Player Human { get; private set; }
@@ -114,6 +114,7 @@ namespace TerritoryIO.Gameplay
                 settings = ScriptableObject.CreateInstance<GameSettings>();
             }
 
+            StartBackOffice(); // back office values + "You're offline" screen (GameManager.Remote.cs)
             SetupCamera();
             if (settings.showStartScreen) ShowMenu();
             else BuildWorld(false);
@@ -124,6 +125,7 @@ namespace TerritoryIO.Gameplay
             Time.timeScale = 1f;
             DisplaySetup.Restore();
             if (run != null) Destroy(run);
+            DestroyBackOffice();
         }
 
         // ------------------------------------------------------------------ menu / game lifecycle
@@ -170,10 +172,12 @@ namespace TerritoryIO.Gameplay
             TearDownWorld();
 
             // Work on a copy so nothing here changes your GameSettings file.
-            run = Instantiate(settings);
+            // Tuned = your GameSettings file with the newest back office values on top (GameManager.Remote.cs).
+            RefreshTuned();
+            run = Instantiate(Tuned);
             run.name = settings.name + " (running)";
             startedFromMenu = useMenuOptions;
-            PlayerOptions menuOptions = useMenuOptions ? PlayerOptions.Load(settings) : null;
+            PlayerOptions menuOptions = useMenuOptions ? PlayerOptions.Load(Tuned) : null;
             botSpeedFactor = menuOptions != null ? menuOptions.ApplyTo(run) : 1f;
             minimapChoice = menuOptions != null ? menuOptions.minimap : 0;
             CopyLiveSettings();
@@ -228,7 +232,7 @@ namespace TerritoryIO.Gameplay
         /// <summary>Copies the (live) GameSettings fields into the running copy, keeping the start screen's choices.</summary>
         private void CopyLiveSettings()
         {
-            run.CopyLiveFrom(settings, botSpeedFactor);
+            run.CopyLiveFrom(Tuned, botSpeedFactor);
             if (minimapChoice != 0) run.showMinimap = minimapChoice == 1;
         }
 
@@ -425,6 +429,7 @@ namespace TerritoryIO.Gameplay
         private void Update()
         {
             if (!InGame || InAd) return; // an ad is on screen: everything waits
+            if (OfflineBlocked) return;  // "You're offline" screen: everything waits until the internet is back
 
             if (InputUtil.BackPressed())
             {
