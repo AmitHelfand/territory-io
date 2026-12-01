@@ -136,7 +136,7 @@ namespace TerritoryIO.Gameplay
         [Tooltip("Coins for finishing a level.")]
         [Range(0, 100)] public int coinsPerLevel = 5;
         [Tooltip("Coins it costs to buy one extra life.")]
-        [Range(1, 100)] public int lifePrice = 25;
+        [Range(1, 100)] public int lifePrice = 30;
         [Tooltip("Most lives you can have at once (buying stops here).")]
         [Range(1, 9)] public int maxLives = 5;
 
@@ -205,6 +205,32 @@ namespace TerritoryIO.Gameplay
         [Tooltip("Rocket size on the map, in units.")]
         [Range(1f, 6f)] public float nitroSize = 2.6f;
 
+        [Header("Ghost prize")]
+        [Tooltip("Ghosts appear on the map. Grab one and for a few seconds you blink: nobody can cut your trail, " +
+                 "heads pass through you, and you can still cut enemies' trails to kill them.")]
+        public bool enableGhost = true;
+        [Tooltip("(live) Seconds between ghosts. The first one appears this long after the round starts.")]
+        [Range(10f, 300f)] public float ghostInterval = 50f;
+        [Tooltip("(live) Seconds a ghost stays on the map.")]
+        [Range(3f, 30f)] public float ghostLifetime = 12f;
+        [Tooltip("(live) Seconds of ghost mode after you grab it.")]
+        [Range(2f, 30f)] public float ghostDuration = 8f;
+        [Tooltip("Ghost size on the map, in units.")]
+        [Range(1f, 6f)] public float ghostSize = 2.5f;
+
+        [Header("Explosion prize")]
+        [Tooltip("Explosions appear on the map. Grab one and ALL your land instantly grows outward " +
+                 "(a circle of radius 5 becomes 6). Enemy trails caught in it are cut.")]
+        public bool enableExplosion = true;
+        [Tooltip("(live) Seconds between explosions. The first one appears this long after the round starts.")]
+        [Range(10f, 300f)] public float explosionInterval = 35f;
+        [Tooltip("(live) Seconds an explosion stays on the map.")]
+        [Range(3f, 30f)] public float explosionLifetime = 12f;
+        [Tooltip("(live) How far your land grows, in units (1 = radius 5 becomes 6).")]
+        [Range(0.25f, 5f)] public float explosionGrow = 1f;
+        [Tooltip("Explosion size on the map, in units.")]
+        [Range(1f, 6f)] public float explosionSize = 2.6f;
+
         [Header("Ads (placeholder: no real ads yet, see Gameplay/Ads.cs)")]
         [Tooltip("Out of lives: offer an ad that gives one more life.")]
         public bool offerAdForLife = true;
@@ -262,6 +288,12 @@ namespace TerritoryIO.Gameplay
             nitroLifetime = src.nitroLifetime;
             nitroDuration = src.nitroDuration;
             nitroSpeedMultiplier = src.nitroSpeedMultiplier;
+            ghostInterval = src.ghostInterval;
+            ghostLifetime = src.ghostLifetime;
+            ghostDuration = src.ghostDuration;
+            explosionInterval = src.explosionInterval;
+            explosionLifetime = src.explosionLifetime;
+            explosionGrow = src.explosionGrow;
             showMinimap = src.showMinimap;
             minimapSize = src.minimapSize;
             minimapCorner = src.minimapCorner;

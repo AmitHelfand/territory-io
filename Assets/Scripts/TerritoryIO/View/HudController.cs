@@ -152,7 +152,10 @@ namespace TerritoryIO.View
                          "<size=24>Kill an enemy to take ALL their land!</size>\n";
             if (human.Alive && human.HasNitro)
                 power += $"<color=#FF8C3A><b>NITRO {Mathf.CeilToInt(human.NitroTimeLeft)}s</b></color>\n" +
-                         "<size=24>Touch ANY enemy: its land becomes yours!</size>";
+                         "<size=24>Touch ANY enemy: its land becomes yours!</size>\n";
+            if (human.Alive && human.HasGhost)
+                power += $"<color=#BFE3FF><b>GHOST {Mathf.CeilToInt(human.GhostTimeLeft)}s</b></color>\n" +
+                         "<size=24>Nobody can cut you!</size>";
             crownText.text = power;
             bool showNews = playing && !string.IsNullOrEmpty(game.News) && game.RoundTime - game.NewsTime < 2.5f;
             newsText.text = showNews ? $"<b>{game.News}</b>" : "";

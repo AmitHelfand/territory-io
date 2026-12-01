@@ -11,6 +11,8 @@ namespace TerritoryIO.View
 
         private static Sprite sword;
         private static Sprite rocket;
+        private static Sprite ghost;
+        private static Sprite explosion;
         private static Sprite roundedSquare;
         private static Sprite dot;
 
@@ -114,6 +116,70 @@ namespace TerritoryIO.View
                 });
                 return rocket;
             }
+        }
+
+        /// <summary>A pale ghost with a wavy bottom and two dark eyes, 1 world unit, pivot in the centre.</summary>
+        public static Sprite Ghost
+        {
+            get
+            {
+                if (ghost != null) return ghost;
+                const int n = 128;
+                var white = new Color32(236, 244, 255, 255);
+                var shade = new Color32(178, 206, 240, 255);
+                ghost = Build("Ghost", n, n, (x, y) =>
+                {
+                    // Round head on top of a box, with three bites taken out of the bottom edge.
+                    float head = new Vector2(x - 64f, y - 74f).magnitude - 36f;
+                    float d = Mathf.Min(head, Box(x, y, 28f, 22f, 100f, 74f));
+                    for (int i = 0; i < 3; i++)
+                        d = Mathf.Max(d, 12f - new Vector2(x - (40f + 24f * i), y - 16f).magnitude);
+                    // Eyes: dark ovals (drawn as colour inside the body).
+                    float eyeL = new Vector2((x - 50f) * 1.4f, y - 80f).magnitude - 10f;
+                    float eyeR = new Vector2((x - 78f) * 1.4f, y - 80f).magnitude - 10f;
+                    float eye = Mathf.Min(eyeL, eyeR);
+                    Color32 body = Color32.Lerp(white, shade, Mathf.Clamp01((x - 72f) / 40f));
+                    body = Color32.Lerp(Palette.HeadOutline, body, Mathf.Clamp01(eye + 0.5f));
+                    return Layers(d, 5f, body, Palette.HeadOutline);
+                });
+                return ghost;
+            }
+        }
+
+        /// <summary>An orange and yellow starburst (explosion), 1 world unit, pivot in the centre.</summary>
+        public static Sprite Explosion
+        {
+            get
+            {
+                if (explosion != null) return explosion;
+                const int n = 128;
+                var red = new Color32(230, 60, 50, 255);
+                var orange = new Color32(255, 145, 40, 255);
+                var yellow = new Color32(255, 236, 120, 255);
+                explosion = Build("Explosion", n, n, (x, y) =>
+                {
+                    float dx = x - 64f, dy = y - 64f;
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    float a = Mathf.Atan2(dy, dx);
+                    // Two 10-point stars, the inner one turned half a point, around a hot white core.
+                    float s1 = Spike(a, 10, 0f), s2 = Spike(a, 10, 0.5f);
+                    float outer = (r - (30f + 30f * s1 * s1)) * 0.6f; // * 0.6: the points are steep, keep the edge soft
+                    float inner = r - (18f + 16f * s2 * s2);
+                    float core = r - 10f;
+                    Color32 c = core < 0f ? Color32.Lerp(new Color32(255, 255, 230, 255), yellow, Mathf.Clamp01(core + 0.5f))
+                        : inner < 0f ? Color32.Lerp(yellow, orange, Mathf.Clamp01(inner + 0.5f))
+                        : Color32.Lerp(orange, red, Mathf.Clamp01((r - 34f) / 22f));
+                    return Layers(outer, 5f, c, Palette.HeadOutline);
+                });
+                return explosion;
+            }
+        }
+
+        /// <summary>Triangle wave around the circle: 1 at each of the `points` tips, 0 halfway between them.</summary>
+        private static float Spike(float angle, int points, float offset)
+        {
+            float t = Mathf.Repeat(angle / (2f * Mathf.PI) * points + offset, 1f);
+            return 1f - Mathf.Abs(t * 2f - 1f);
         }
 
         /// <summary>Rotates a pixel position by -45° around the centre, so a shape drawn upright appears tilted right.</summary>

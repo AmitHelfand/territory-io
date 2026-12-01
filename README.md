@@ -1,4 +1,4 @@
-# Territory.io — Unity project (v0.8)
+# Territory.io — Unity project (v0.9)
 
 Original territory-capture game: leave your zone, draw a trail, close the loop to claim land,
 and don't let anyone touch your trail. Single player against bots, PC and Android.
@@ -7,6 +7,14 @@ and don't let anyone touch your trail. Single player against bots, PC and Androi
 - Beginner's guide: [GUIDE.md](GUIDE.md)
 - Code: `Assets/Scripts/TerritoryIO/` (20 C# files)
 
+## What's new in v0.9
+
+- **Ghost** prize (every 50 s): for 8 s you blink, nobody can cut your trail, heads pass through you,
+  and you can still cut enemies' trails to kill them.
+- **Explosion** prize (every 35 s): all your land instantly grows outward by 1 unit
+  (a circle of radius 5 becomes 6). Enemy trails caught in the blast are cut.
+- **+1 LIFE** now costs 30 coins.
+
 ## What's new in v0.8
 
 - Zoomed out (you see more of the map) and a sharper picture. 6 enemies instead of 9.
@@ -14,7 +22,7 @@ and don't let anyone touch your trail. Single player against bots, PC and Androi
   Europe, North America, Asia. Own 50% of the map to finish a level.
 - **3 lives per level.** Your land stays when you die. After the 3rd death: watch an ad for one more life,
   buy a life, or restart the level.
-- **Coins:** 3 per kill, 5 per level, 2 per sword. **+1 LIFE** costs 25 coins.
+- **Coins:** 3 per kill, 5 per level, 2 per sword. **+1 LIFE** costs 25 coins (30 since v0.9).
 - **Sword** prize (coins) and **Nitro** rocket (short ad, then super speed: the first enemy you touch dies
   and all its land becomes yours).
 - Prizes: crown every 45 s (inside an enemy's land: hard to get), sword every 45 s (15 s after the crown),

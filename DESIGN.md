@@ -355,3 +355,16 @@ angle offset.
 - Crown every 45 s, always at an enemy (`crownNearEnemyAfter` 0), INSIDE its land 3 units from the border
   (`crownInsideEnemy`), up to 40 units from you. Sword every 45 s, first at crown + `swordAfterCrown` (15 s), so it
   never comes with the crown. Rocket every 60 s. Sword/rocket wait for `minPrizeGap` (10 s) after any prize.
+
+## v0.9 changes (2026-12-01): ghost and explosion prizes, life costs 30
+- Life price 25 → 30 coins.
+- **Ghost** (`PickupKind.Ghost`, `SpriteFactory.Ghost`): every `ghostInterval` (50 s), human only, `ghostDuration` (8 s).
+  `Player.HasGhost`: head blinks, trail line see-through. In `EnterCell`: crossing a ghost's trail does NOT cut it
+  (the crosser just lays its own trail there); any head-to-head touch with a ghost is ignored (both pass through).
+  The ghost still cuts other trails as usual, and still dies on walls and on its own trail. Bots don't hunt ghost trails.
+- **Explosion** (`PickupKind.Explosion`, `SpriteFactory.Explosion`): every `explosionInterval` (35 s), human only.
+  `GrowLand`: `explosionGrow` × Res rings (1 unit), each ring = every playable cell touching your land, alternating
+  4-neighbour and 8-neighbour steps so a disc stays round. Takes empty and enemy land, skips your own trail;
+  an enemy trail in a ring is cut (killed by you). Then the usual after-capture step (`AfterLandGrew`): fill
+  enclosed holes, enemies left with no land die, win check.
+- Both use `UpdatePrize` / `minPrizeGap` like sword and nitro, and show on the minimap. HUD shows "GHOST 8s".
