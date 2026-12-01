@@ -356,8 +356,8 @@ angle offset.
   (`crownInsideEnemy`), up to 40 units from you. Sword every 45 s, first at crown + `swordAfterCrown` (15 s), so it
   never comes with the crown. Rocket every 60 s. Sword/rocket wait for `minPrizeGap` (10 s) after any prize.
 
-## v0.9 changes (2026-12-01): ghost and explosion prizes, life costs 30
-- Life price 25 → 30 coins.
+## v0.9 changes (2026-12-01): ghost and explosion prizes, life costs 40
+- Life price 25 → 40 coins.
 - **Ghost** (`PickupKind.Ghost`, `SpriteFactory.Ghost`): every `ghostInterval` (50 s), human only, `ghostDuration` (8 s).
   `Player.HasGhost`: head blinks, trail line see-through. In `EnterCell`: crossing a ghost's trail does NOT cut it
   (the crosser just lays its own trail there); any head-to-head touch with a ghost is ignored (both pass through).

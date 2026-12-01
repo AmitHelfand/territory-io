@@ -261,7 +261,7 @@ All of these are in the GameSettings file, sections **Levels, lives and coins**,
 | Use Levels | Play the continent / state levels. Off = use Map Shape | On |
 | Lives Per Level | Lives in each level. Your land stays when you die | 3 |
 | Coins Per Kill / Coins Per Level / Coins Per Sword | Coins you earn | 3 / 5 / 2 |
-| Life Price | Coins for one extra life (+1 LIFE button) | 30 |
+| Life Price | Coins for one extra life (+1 LIFE button) | 40 |
 | Crown Interval | Seconds between crowns | 45 |
 | Crown Inside Enemy | Crown appears INSIDE an enemy's land (hard to get) | On |
 | Sword Interval / Sword After Crown | Seconds between swords / how long after each crown | 45 / 15 |
@@ -274,7 +274,7 @@ All of these are in the GameSettings file, sections **Levels, lives and coins**,
 | Offer Ad For Life / Ad Lives Per Level / Ad For Life Seconds | Out of lives: offer a 10 s ad for 1 more life, how many times per level | On / 1 / 10 |
 
 **Already have a GameSettings file?** New defaults only reach fields your file doesn't have yet. The ghost and
-explosion fields appear with their defaults, but **Life Price** keeps the number saved in your file: set it to 30 by hand.
+explosion fields appear with their defaults, but **Life Price** keeps the number saved in your file: set it to 40 by hand.
 
 **Add or change a level:** open `Gameplay/Levels.cs`. Each level is a name, a kind ("Continent"),
 a size in units and an outline: x, y pairs from 0 to 1, going around the shape. Copy a block, change it,

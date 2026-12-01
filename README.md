@@ -13,7 +13,7 @@ and don't let anyone touch your trail. Single player against bots, PC and Androi
   and you can still cut enemies' trails to kill them.
 - **Explosion** prize (every 35 s): all your land instantly grows outward by 1 unit
   (a circle of radius 5 becomes 6). Enemy trails caught in the blast are cut.
-- **+1 LIFE** now costs 30 coins.
+- **+1 LIFE** now costs 40 coins.
 
 ## What's new in v0.8
 
@@ -22,7 +22,7 @@ and don't let anyone touch your trail. Single player against bots, PC and Androi
   Europe, North America, Asia. Own 50% of the map to finish a level.
 - **3 lives per level.** Your land stays when you die. After the 3rd death: watch an ad for one more life,
   buy a life, or restart the level.
-- **Coins:** 3 per kill, 5 per level, 2 per sword. **+1 LIFE** costs 25 coins (30 since v0.9).
+- **Coins:** 3 per kill, 5 per level, 2 per sword. **+1 LIFE** costs 25 coins (40 since v0.9).
 - **Sword** prize (coins) and **Nitro** rocket (short ad, then super speed: the first enemy you touch dies
   and all its land becomes yours).
 - Prizes: crown every 45 s (inside an enemy's land: hard to get), sword every 45 s (15 s after the crown),

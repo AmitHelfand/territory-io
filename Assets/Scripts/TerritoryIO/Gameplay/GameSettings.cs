@@ -136,7 +136,7 @@ namespace TerritoryIO.Gameplay
         [Tooltip("Coins for finishing a level.")]
         [Range(0, 100)] public int coinsPerLevel = 5;
         [Tooltip("Coins it costs to buy one extra life.")]
-        [Range(1, 100)] public int lifePrice = 30;
+        [Range(1, 100)] public int lifePrice = 40;
         [Tooltip("Most lives you can have at once (buying stops here).")]
         [Range(1, 9)] public int maxLives = 5;
 
