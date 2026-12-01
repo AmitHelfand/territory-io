@@ -231,6 +231,18 @@ namespace TerritoryIO.Gameplay
         [Tooltip("Explosion size on the map, in units.")]
         [Range(1f, 6f)] public float explosionSize = 2.6f;
 
+        [Header("Enemy against the clock (challenge)")]
+        [Tooltip("Shows the CHALLENGE button while playing. Press it: the game names an enemy and you have a few " +
+                 "seconds to kill it. Each kill pays coins and names the next enemy. Run out of time or die = it's over.")]
+        public bool enableChallenge = true;
+        [Tooltip("(live) Seconds you get for each enemy.")]
+        [Range(3f, 60f)] public float challengeTime = 12f;
+        [Tooltip("(live) Coins for each enemy killed in time (on top of the normal coins for a kill).")]
+        [Range(0, 200)] public int challengeCoins = 30;
+        [Tooltip("(live) The enemy is never the one closest to you (at least 1 enemy is nearer), and is " +
+                 "picked within this many units of you when possible, so it is reachable in time. Smaller = easier.")]
+        [Range(10f, 150f)] public float challengeMaxDistance = 45f;
+
         [Header("Ads (placeholder: no real ads yet, see Gameplay/Ads.cs)")]
         [Tooltip("Out of lives: offer an ad that gives one more life.")]
         public bool offerAdForLife = true;
@@ -294,6 +306,9 @@ namespace TerritoryIO.Gameplay
             explosionInterval = src.explosionInterval;
             explosionLifetime = src.explosionLifetime;
             explosionGrow = src.explosionGrow;
+            challengeTime = src.challengeTime;
+            challengeCoins = src.challengeCoins;
+            challengeMaxDistance = src.challengeMaxDistance;
             showMinimap = src.showMinimap;
             minimapSize = src.minimapSize;
             minimapCorner = src.minimapCorner;

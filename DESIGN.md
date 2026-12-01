@@ -368,3 +368,14 @@ angle offset.
   an enemy trail in a ring is cut (killed by you). Then the usual after-capture step (`AfterLandGrew`): fill
   enclosed holes, enemies left with no land die, win check.
 - Both use `UpdatePrize` / `minPrizeGap` like sword and nitro, and show on the minimap. HUD shows "GHOST 8s".
+
+## v0.10 changes (2026-12-01): Enemy against the clock
+- HUD button **CHALLENGE** (`GameManager.StartChallenge`, shown when `CanStartChallenge`). Code in
+  `Gameplay/GameManager.Challenge.cs` (GameManager is now `partial`); marker in `View/TargetMarker.cs`.
+- Target pick (`PickChallengeTarget`): alive enemies sorted by distance to you; the nearest is skipped (at least one
+  enemy between), then the 2nd or 3rd nearest among those within `challengeMaxDistance` (45 units). None in reach =
+  the 2nd nearest. Only one enemy alive = that one.
+- `challengeTime` (12 s) per target. Killed by you in time: +`challengeCoins` (30, on top of `coinsPerKill`), next
+  target, fresh timer. Target killed by someone else / a wall: new target, fresh timer, no coins.
+  Timer at 0, you lose a life, or the level ends = challenge over (result line shown 4 s).
+- Timer stops while paused or during an ad. Settings in GameSettings section "Enemy against the clock (challenge)".

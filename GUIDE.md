@@ -93,6 +93,7 @@ Assets/Scripts/TerritoryIO/
 │
 ├─ Gameplay/              ← the game itself
 │   ├─ GameManager.cs     The boss. Builds everything, runs the game loop, has all the rules.
+│   ├─ GameManager.Challenge.cs  The "Enemy against the clock" challenge (part of GameManager).
 │   ├─ GameSettings.cs    The list of settings you see in the GameSettings file.
 │   ├─ Player.cs          One player's head: position, direction, speed, trail, image.
 │   ├─ HumanInput.cs      Your controls: keyboard, mouse, touch → a direction.
@@ -112,7 +113,8 @@ Assets/Scripts/TerritoryIO/
 │
 ├─ View/                  ← what you see
 │   ├─ TerritoryRenderer.cs  Draws the land with the smooth land shader (Assets/Resources).
-│   ├─ HudController.cs      Score, lives, coins, +1 LIFE, leaderboard, pause, Out of lives / Level complete panel.
+│   ├─ TargetMarker.cs       Red arrow pointing at the enemy you must kill in the challenge.
+│   ├─ HudController.cs      Score, lives, coins, +1 LIFE, CHALLENGE, leaderboard, pause, Out of lives / Level complete panel.
 │   ├─ PlaceholderAdScreen.cs The fake full-screen ad with the countdown (until a real ad SDK is added).
 │   ├─ Minimap.cs            The small map of the whole arena in a corner (land, player dots, crown).
 │   ├─ MainMenu.cs           The start screen and its Settings and High Scores pages.
@@ -254,7 +256,7 @@ be bigger than 2048 pixels on phones or 4096 on PC; code: `View/TerritoryRendere
 ### Levels, lives, coins, prizes and ads
 
 All of these are in the GameSettings file, sections **Levels, lives and coins**, **Sword prize**,
-**Nitro prize (rocket)**, **Ghost prize**, **Explosion prize** and **Ads**.
+**Nitro prize (rocket)**, **Ghost prize**, **Explosion prize**, **Enemy against the clock** and **Ads**.
 
 | Field | What it does | Default |
 |---|---|---|
@@ -271,6 +273,9 @@ All of these are in the GameSettings file, sections **Levels, lives and coins**,
 | Nitro Duration / Nitro Speed Multiplier | How long nitro lasts and how fast you go | 12 s / 2.2× |
 | Ghost Interval / Ghost Duration | Seconds between ghosts / seconds you stay a ghost (blinking: nobody can cut your trail, heads pass through you) | 50 / 8 |
 | Explosion Interval / Explosion Grow | Seconds between explosions / how far all your land grows, in units (1 = radius 5 becomes 6) | 35 / 1 |
+| Enable Challenge | Show the CHALLENGE button (Enemy against the clock) | On |
+| Challenge Time / Challenge Coins | Seconds to kill each named enemy / coins for each one killed in time | 12 / 30 |
+| Challenge Max Distance | The named enemy is picked within this many units of you when possible. Smaller = easier | 45 |
 | Offer Ad For Life / Ad Lives Per Level / Ad For Life Seconds | Out of lives: offer a 10 s ad for 1 more life, how many times per level | On / 1 / 10 |
 
 **Already have a GameSettings file?** New defaults only reach fields your file doesn't have yet. The ghost and

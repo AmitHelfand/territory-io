@@ -17,7 +17,7 @@ namespace TerritoryIO.Gameplay
     /// The game runs on a copy of that asset (so the start screen's choices never change your file);
     /// fields marked (live) are copied from your file every frame, so Inspector tuning still works.
     /// </summary>
-    public class GameManager : MonoBehaviour
+    public partial class GameManager : MonoBehaviour
     {
         [Tooltip("Create one: Project window > right-click > Create > Territory.io > Game Settings. " +
                  "Empty = default values.")]
@@ -253,6 +253,7 @@ namespace TerritoryIO.Gameplay
             RemovePrize(ref nitro);
             RemovePrize(ref ghost);
             RemovePrize(ref explosion);
+            ResetChallenge();
             InAd = false;
             if (cameraFollow != null) cameraFollow.Target = null;
             if (run != null) Destroy(run);
@@ -325,6 +326,7 @@ namespace TerritoryIO.Gameplay
             foreach (Player p in players) p.Die();
             Grid.ClearAll();
             RemoveCrown();
+            ResetChallenge();
             RoundTime = 0f;
             nextCrownTime = run.crownInterval;
             News = null;
@@ -452,6 +454,7 @@ namespace TerritoryIO.Gameplay
 
                 UpdateCrown(dt);
                 UpdatePrizes(dt);
+                UpdateChallenge(dt);
 
                 if (Human.Alive)
                     Human.BestPercent = Mathf.Max(Human.BestPercent, Grid.AreaPercent(Human.Id));
@@ -627,6 +630,7 @@ namespace TerritoryIO.Gameplay
                     : $"{killer.DisplayName} took {victim.DisplayName}'s land!");
                 CheckVictory(killer);
             }
+            ChallengeOnKill(victim, killer);
 
             if (victim == Human)
             {
@@ -780,6 +784,7 @@ namespace TerritoryIO.Gameplay
         /// <summary>Ends the round and records it in the high scores.</summary>
         private void EndRound(GameState state, string reason, float percent)
         {
+            EndChallenge("Level finished!");
             State = state;
             EndReason = reason;
             EndPercent = percent;

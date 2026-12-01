@@ -1,11 +1,18 @@
-# Territory.io — Unity project (v0.9)
+# Territory.io — Unity project (v0.10)
 
 Original territory-capture game: leave your zone, draw a trail, close the loop to claim land,
 and don't let anyone touch your trail. Single player against bots, PC and Android.
 
 - Design schematic: [DESIGN.md](DESIGN.md) (v0.2, v0.3 and v0.4 changes at the bottom)
 - Beginner's guide: [GUIDE.md](GUIDE.md)
-- Code: `Assets/Scripts/TerritoryIO/` (20 C# files)
+- Code: `Assets/Scripts/TerritoryIO/` (28 C# files)
+
+## What's new in v0.10
+
+- **Enemy against the clock** challenge: press **CHALLENGE** (top left, next to +1 LIFE). The game names an
+  enemy (red arrow over its head, and at the screen edge when it is far) and you have **12 seconds** to kill it.
+  Each kill in time pays **30 coins** and names the next enemy with a fresh 12 s. Time runs out or you die =
+  the challenge is over. The named enemy is never the one closest to you: at least one enemy is nearer.
 
 ## What's new in v0.9
 
