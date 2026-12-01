@@ -114,7 +114,7 @@ Assets/Scripts/TerritoryIO/
 ├─ View/                  ← what you see
 │   ├─ TerritoryRenderer.cs  Draws the land with the smooth land shader (Assets/Resources).
 │   ├─ TargetMarker.cs       Red arrow pointing at the enemy you must kill in the challenge.
-│   ├─ HudController.cs      Score, lives, coins, +1 LIFE, CHALLENGE, leaderboard, pause, Out of lives / Level complete panel.
+│   ├─ HudController.cs      Score, lives, coins, challenge timer, leaderboard, pause, Out of lives / Level complete panel.
 │   ├─ PlaceholderAdScreen.cs The fake full-screen ad with the countdown (until a real ad SDK is added).
 │   ├─ Minimap.cs            The small map of the whole arena in a corner (land, player dots, crown).
 │   ├─ MainMenu.cs           The start screen and its Settings and High Scores pages.
@@ -263,7 +263,7 @@ All of these are in the GameSettings file, sections **Levels, lives and coins**,
 | Use Levels | Play the continent / state levels. Off = use Map Shape | On |
 | Lives Per Level | Lives in each level. Your land stays when you die | 3 |
 | Coins Per Kill / Coins Per Level / Coins Per Sword | Coins you earn | 3 / 5 / 2 |
-| Life Price | Coins for one extra life (+1 LIFE button) | 40 |
+| Life Price | Coins for one extra life (BUY LIFE on the Out of lives panel) | 40 |
 | Crown Interval | Seconds between crowns | 45 |
 | Crown Inside Enemy | Crown appears INSIDE an enemy's land (hard to get) | On |
 | Sword Interval / Sword After Crown | Seconds between swords / how long after each crown | 45 / 15 |
@@ -273,9 +273,10 @@ All of these are in the GameSettings file, sections **Levels, lives and coins**,
 | Nitro Duration / Nitro Speed Multiplier | How long nitro lasts and how fast you go | 12 s / 2.2× |
 | Ghost Interval / Ghost Duration | Seconds between ghosts / seconds you stay a ghost (blinking: nobody can cut your trail, heads pass through you) | 50 / 8 |
 | Explosion Interval / Explosion Grow | Seconds between explosions / how far all your land grows, in units (1 = radius 5 becomes 6) | 35 / 1 |
-| Enable Challenge | Show the CHALLENGE button (Enemy against the clock) | On |
-| Challenge Time / Challenge Coins | Seconds to kill each named enemy / coins for each one killed in time | 12 / 30 |
-| Challenge Max Distance | The named enemy is picked within this many units of you when possible. Smaller = easier | 45 |
+| Enable Challenge | Enemy against the clock: the game names an enemy for you to kill | On |
+| Challenge Interval | Seconds between challenges (the first one starts this long into the round) | 90 |
+| Challenge Seconds / Challenge Coins | Seconds to kill each named enemy / coins for each one killed in time | 15 / 30 |
+| Challenge Reach | A 3rd-nearest enemy is only picked if it is this close (units). Smaller = easier | 35 |
 | Offer Ad For Life / Ad Lives Per Level / Ad For Life Seconds | Out of lives: offer a 10 s ad for 1 more life, how many times per level | On / 1 / 10 |
 
 **Already have a GameSettings file?** New defaults only reach fields your file doesn't have yet. The ghost and
@@ -325,6 +326,10 @@ To get coins fast for testing, set Coins Per Kill to 20 in the GameSettings file
   Lower it to 2–3 if a weak phone stutters. Minimap Detail (160) = how sharp the land on it is.
 - On the phone (no Inspector) use the start screen: **SETTINGS → Minimap → On / Off**.
   "Default" follows Show Minimap in the GameSettings file.
+
+**Enemy against the clock: on or off**
+- Start screen: **SETTINGS → Challenge → On / Off**. "Default" follows Enable Challenge in the GameSettings file.
+- It starts by itself every Challenge Interval seconds (90): the enemy's name and the timer appear at the top.
 
 **Save several setups**
 Create more settings files (e.g. `Settings_Easy`, `Settings_Hard`) and drag the one you want

@@ -370,7 +370,7 @@ angle offset.
 - Both use `UpdatePrize` / `minPrizeGap` like sword and nitro, and show on the minimap. HUD shows "GHOST 8s".
 
 ## v0.10 changes (2026-12-01): Enemy against the clock
-- HUD button **CHALLENGE** (`GameManager.StartChallenge`, shown when `CanStartChallenge`). Code in
+- (First version) HUD button **CHALLENGE**. Code in
   `Gameplay/GameManager.Challenge.cs` (GameManager is now `partial`); marker in `View/TargetMarker.cs`.
 - Target pick (`PickChallengeTarget`): alive enemies sorted by distance to you; the nearest is skipped (at least one
   enemy between), then the 2nd or 3rd nearest among those within `challengeMaxDistance` (45 units). None in reach =
@@ -379,3 +379,9 @@ angle offset.
   target, fresh timer. Target killed by someone else / a wall: new target, fresh timer, no coins.
   Timer at 0, you lose a life, or the level ends = challenge over (result line shown 4 s).
 - Timer stops while paused or during an ad. Settings in GameSettings section "Enemy against the clock (challenge)".
+- v0.10 update: no button. `TryStartChallenge` starts one every `challengeInterval` (90 s, first at 90 s; +3 s if you
+  are dead, +5 s if no enemy). Easier: `challengeSeconds` 15 (was `challengeTime` 12), target = 2nd nearest, 3rd
+  nearest only 1 in 4 and only within `challengeReach` (35, was `challengeMaxDistance` 45). Fields renamed so old
+  GameSettings files get the new defaults. Timeout = gone, no penalty. HUD +1 LIFE button removed (BUY LIFE stays on
+  the Out of lives panel); power-up timers moved up. Start screen Settings: Challenge Default/On/Off
+  (`PlayerOptions.challenge`).

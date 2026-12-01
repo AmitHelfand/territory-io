@@ -23,8 +23,6 @@ namespace TerritoryIO.View
         private Text panelTitle;
         private Text panelBody;
         private Text titleText;
-        private Button buyLifeButton;
-        private Button challengeButton;
         private Text challengeText;
         /// <summary>End panel buttons: two rows of two. Labels and actions change with the situation.</summary>
         private readonly Button[] panelButtons = new Button[4];
@@ -51,22 +49,18 @@ namespace TerritoryIO.View
             scoreText = MakeText(transform, "Score", 40, TextAnchor.UpperLeft,
                 new Vector2(0f, 1f), new Vector2(30f, -24f), new Vector2(700, 170));
 
-            // Buy a life with coins (under the score).
-            buyLifeButton = UiKit.Button(transform, "+1 LIFE", new Vector2(30f, -190f), new Vector2(300, 64),
-                () => game.BuyLife(), 30, new Vector2(0f, 1f));
+            // (No +1 LIFE button while playing, to keep the screen clean: lives are bought on the Out of lives panel.)
 
-            // "Enemy against the clock" challenge: start button (next to +1 LIFE) and its timer (top centre).
-            challengeButton = UiKit.Button(transform, "CHALLENGE", new Vector2(350f, -190f), new Vector2(300, 64),
-                () => game.StartChallenge(), 30, new Vector2(0f, 1f));
+            // "Enemy against the clock" challenge (starts by itself): target name and timer (top centre).
             challengeText = MakeText(transform, "Challenge", 40, TextAnchor.UpperCenter,
                 new Vector2(0.5f, 1f), new Vector2(0f, -250f), new Vector2(1000, 110));
 
             boardText = MakeText(transform, "Leaderboard", 30, TextAnchor.UpperRight,
                 new Vector2(1f, 1f), new Vector2(-30f, -24f), new Vector2(500, 400));
 
-            // Crown mode timer (under the score) and a short news line (top centre).
+            // Crown / nitro / ghost timers (under the score) and a short news line (top centre).
             crownText = MakeText(transform, "CrownTimer", 34, TextAnchor.UpperLeft,
-                new Vector2(0f, 1f), new Vector2(30f, -275f), new Vector2(800, 100));
+                new Vector2(0f, 1f), new Vector2(30f, -195f), new Vector2(800, 100));
             newsText = MakeText(transform, "News", 34, TextAnchor.UpperCenter,
                 new Vector2(0.5f, 1f), new Vector2(0f, -190f), new Vector2(1000, 60));
             newsText.color = new Color(1f, 0.84f, 0.29f);
@@ -132,12 +126,6 @@ namespace TerritoryIO.View
                              $"<size=26>Kills {human.Kills}   Goal {game.Settings.winPercent:0}%</size>\n" +
                              $"<size=34>{Hearts(game.Lives)}   <color=#FFD54A>\u25CF</color> {Progress.Coins}</size>";
 
-            bool showBuy = playing && !game.Paused && game.CanBuyLife;
-            if (buyLifeButton.gameObject.activeSelf != showBuy) buyLifeButton.gameObject.SetActive(showBuy);
-            UiKit.SetLabel(buyLifeButton, Progress.Coins >= game.LifePrice
-                ? $"+1 LIFE   <color=#FFD54A>\u25CF</color> {game.LifePrice}"
-                : $"<color=#FFFFFF66>+1 LIFE   \u25CF {game.LifePrice}</color>");
-
             RefreshChallenge(playing);
 
             sorted.Clear();
@@ -181,11 +169,6 @@ namespace TerritoryIO.View
 
         private void RefreshChallenge(bool playing)
         {
-            bool showButton = game.CanStartChallenge;
-            if (challengeButton.gameObject.activeSelf != showButton) challengeButton.gameObject.SetActive(showButton);
-            if (showButton)
-                UiKit.SetLabel(challengeButton, $"CHALLENGE  <color=#FFD54A>\u25CF</color> {game.Settings.challengeCoins}");
-
             if (playing && game.ChallengeActive)
             {
                 Player t = game.ChallengeTarget;

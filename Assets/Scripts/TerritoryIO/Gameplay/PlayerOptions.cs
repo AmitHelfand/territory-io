@@ -19,6 +19,8 @@ namespace TerritoryIO.Gameplay
         public static readonly string[] GraphicsNames = { "Default", "Low", "Medium", "High", "Ultra" };
         public static readonly string[] ControlNames = { "Joystick", "Point to finger" };
         public static readonly string[] MinimapNames = { "Default", "On", "Off" };
+        /// <summary>"Enemy against the clock" (the CHALLENGE button). Default = GameSettings > Enable Challenge.</summary>
+        public static readonly string[] ChallengeNames = { "Default", "On", "Off" };
 
         /// <summary>Settings > Map choices: "Levels" first, then every MapShape.</summary>
         public static string[] MapNames
@@ -58,6 +60,8 @@ namespace TerritoryIO.Gameplay
         public int mapShape;
         /// <summary>Index into MinimapNames. 0 = use GameSettings > Show Minimap.</summary>
         public int minimap;
+        /// <summary>Index into ChallengeNames. 0 = use GameSettings > Enable Challenge.</summary>
+        public int challenge;
 
         public static PlayerOptions Load(GameSettings defaults)
         {
@@ -96,7 +100,8 @@ namespace TerritoryIO.Gameplay
                 controls = (int)s.controlScheme,
                 levels = s.useLevels,
                 mapShape = (int)s.mapShape,
-                minimap = 0
+                minimap = 0,
+                challenge = 0
             }.Clamped();
         }
 
@@ -122,6 +127,7 @@ namespace TerritoryIO.Gameplay
             controls = Mathf.Clamp(controls, 0, ControlNames.Length - 1);
             mapShape = Mathf.Clamp(mapShape, 0, Enum.GetValues(typeof(MapShape)).Length - 1);
             minimap = Mathf.Clamp(minimap, 0, MinimapNames.Length - 1);
+            challenge = Mathf.Clamp(challenge, 0, ChallengeNames.Length - 1);
             return this;
         }
 
@@ -136,6 +142,7 @@ namespace TerritoryIO.Gameplay
             run.botCount = botCount;
             run.controlScheme = (ControlScheme)controls;
             run.useLevels = levels;
+            if (challenge != 0) run.enableChallenge = challenge == 1;
             var shape = (MapShape)mapShape;
             run.mapShape = shape == MapShape.CustomImage && run.customMapImage == null ? MapShape.Rectangle : shape;
 
