@@ -192,7 +192,7 @@ namespace TerritoryIO.Gameplay
 
             // Player-first hunting: longer reach for the human's trail.
             if ((game.Settings.botsHuntPlayer || rng.NextDouble() < Aggression * 0.3) &&
-                human != null && human.Alive && human.Trail.Count > 0)
+                human != null && human.Alive && !human.HasGhost && human.Trail.Count > 0)
             {
                 if (FindPath(self, grid, range * range * 8, range * 2, c => grid.GetTrail(c.x, c.y) == human.Id))
                 {
@@ -203,7 +203,7 @@ namespace TerritoryIO.Gameplay
 
             if (Aggression <= 0.01f) return false;
             if (FindPath(self, grid, range * range * 4, range,
-                    c => { int t = grid.GetTrail(c.x, c.y); return t != 0 && t != self.Id; }))
+                    c => { int t = grid.GetTrail(c.x, c.y); return t != 0 && t != self.Id && !game.Players[t - 1].HasGhost; }))
             {
                 heading = AimAlongPath(self);
                 return true;

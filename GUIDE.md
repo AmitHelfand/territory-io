@@ -93,6 +93,7 @@ Assets/Scripts/TerritoryIO/
 │
 ├─ Gameplay/              ← the game itself
 │   ├─ GameManager.cs     The boss. Builds everything, runs the game loop, has all the rules.
+│   ├─ GameManager.Challenge.cs  The "Enemy against the clock" challenge (part of GameManager).
 │   ├─ GameSettings.cs    The list of settings you see in the GameSettings file.
 │   ├─ Player.cs          One player's head: position, direction, speed, trail, image.
 │   ├─ HumanInput.cs      Your controls: keyboard, mouse, touch → a direction.
@@ -101,7 +102,7 @@ Assets/Scripts/TerritoryIO/
 │   ├─ MapShapes.cs       Builds the map shape (circle, donut, your own image, a level's outline…).
 │   ├─ Levels.cs          The levels: name + outline of each continent / state, in order.
 │   ├─ Progress.cs        Coins and the level you reached. Saved on the device.
-│   ├─ Pickup.cs          A prize lying on the map (crown, sword, nitro rocket).
+│   ├─ Pickup.cs          A prize lying on the map (crown, sword, nitro rocket, ghost, explosion).
 │   ├─ Ads.cs             The "ad service" the game asks for ads. Today: the placeholder.
 │   ├─ PlayerOptions.cs   The start screen's Settings (name, bots, difficulty, map, graphics, controls, minimap).
 │   └─ HighScores.cs      Top 10 rounds + games, wins, win rate. Saved on the device.
@@ -112,7 +113,8 @@ Assets/Scripts/TerritoryIO/
 │
 ├─ View/                  ← what you see
 │   ├─ TerritoryRenderer.cs  Draws the land with the smooth land shader (Assets/Resources).
-│   ├─ HudController.cs      Score, lives, coins, +1 LIFE, leaderboard, pause, Out of lives / Level complete panel.
+│   ├─ TargetMarker.cs       Red arrow pointing at the enemy you must kill in the challenge.
+│   ├─ HudController.cs      Score, lives, coins, +1 LIFE, CHALLENGE, leaderboard, pause, Out of lives / Level complete panel.
 │   ├─ PlaceholderAdScreen.cs The fake full-screen ad with the countdown (until a real ad SDK is added).
 │   ├─ Minimap.cs            The small map of the whole arena in a corner (land, player dots, crown).
 │   ├─ MainMenu.cs           The start screen and its Settings and High Scores pages.
@@ -254,14 +256,14 @@ be bigger than 2048 pixels on phones or 4096 on PC; code: `View/TerritoryRendere
 ### Levels, lives, coins, prizes and ads
 
 All of these are in the GameSettings file, sections **Levels, lives and coins**, **Sword prize**,
-**Nitro prize (rocket)** and **Ads**.
+**Nitro prize (rocket)**, **Ghost prize**, **Explosion prize**, **Enemy against the clock** and **Ads**.
 
 | Field | What it does | Default |
 |---|---|---|
 | Use Levels | Play the continent / state levels. Off = use Map Shape | On |
 | Lives Per Level | Lives in each level. Your land stays when you die | 3 |
 | Coins Per Kill / Coins Per Level / Coins Per Sword | Coins you earn | 3 / 5 / 2 |
-| Life Price | Coins for one extra life (+1 LIFE button) | 25 |
+| Life Price | Coins for one extra life (+1 LIFE button) | 40 |
 | Crown Interval | Seconds between crowns | 45 |
 | Crown Inside Enemy | Crown appears INSIDE an enemy's land (hard to get) | On |
 | Sword Interval / Sword After Crown | Seconds between swords / how long after each crown | 45 / 15 |
@@ -269,7 +271,15 @@ All of these are in the GameSettings file, sections **Levels, lives and coins**,
 | Min Prize Gap | A sword or rocket waits so two prizes never appear within this many seconds | 10 |
 | Nitro Ad Seconds | How long the game holds (the "ad") before nitro starts | 10 |
 | Nitro Duration / Nitro Speed Multiplier | How long nitro lasts and how fast you go | 12 s / 2.2× |
+| Ghost Interval / Ghost Duration | Seconds between ghosts / seconds you stay a ghost (blinking: nobody can cut your trail, heads pass through you) | 50 / 8 |
+| Explosion Interval / Explosion Grow | Seconds between explosions / how far all your land grows, in units (1 = radius 5 becomes 6) | 35 / 1 |
+| Enable Challenge | Show the CHALLENGE button (Enemy against the clock) | On |
+| Challenge Time / Challenge Coins | Seconds to kill each named enemy / coins for each one killed in time | 12 / 30 |
+| Challenge Max Distance | The named enemy is picked within this many units of you when possible. Smaller = easier | 45 |
 | Offer Ad For Life / Ad Lives Per Level / Ad For Life Seconds | Out of lives: offer a 10 s ad for 1 more life, how many times per level | On / 1 / 10 |
+
+**Already have a GameSettings file?** New defaults only reach fields your file doesn't have yet. The ghost and
+explosion fields appear with their defaults, but **Life Price** keeps the number saved in your file: set it to 40 by hand.
 
 **Add or change a level:** open `Gameplay/Levels.cs`. Each level is a name, a kind ("Continent"),
 a size in units and an outline: x, y pairs from 0 to 1, going around the shape. Copy a block, change it,

@@ -1,11 +1,26 @@
-# Territory.io — Unity project (v0.8)
+# Territory.io — Unity project (v0.10)
 
 Original territory-capture game: leave your zone, draw a trail, close the loop to claim land,
 and don't let anyone touch your trail. Single player against bots, PC and Android.
 
 - Design schematic: [DESIGN.md](DESIGN.md) (v0.2, v0.3 and v0.4 changes at the bottom)
 - Beginner's guide: [GUIDE.md](GUIDE.md)
-- Code: `Assets/Scripts/TerritoryIO/` (20 C# files)
+- Code: `Assets/Scripts/TerritoryIO/` (28 C# files)
+
+## What's new in v0.10
+
+- **Enemy against the clock** challenge: press **CHALLENGE** (top left, next to +1 LIFE). The game names an
+  enemy (red arrow over its head, and at the screen edge when it is far) and you have **12 seconds** to kill it.
+  Each kill in time pays **30 coins** and names the next enemy with a fresh 12 s. Time runs out or you die =
+  the challenge is over. The named enemy is never the one closest to you: at least one enemy is nearer.
+
+## What's new in v0.9
+
+- **Ghost** prize (every 50 s): for 8 s you blink, nobody can cut your trail, heads pass through you,
+  and you can still cut enemies' trails to kill them.
+- **Explosion** prize (every 35 s): all your land instantly grows outward by 1 unit
+  (a circle of radius 5 becomes 6). Enemy trails caught in the blast are cut.
+- **+1 LIFE** now costs 40 coins.
 
 ## What's new in v0.8
 
@@ -14,7 +29,7 @@ and don't let anyone touch your trail. Single player against bots, PC and Androi
   Europe, North America, Asia. Own 50% of the map to finish a level.
 - **3 lives per level.** Your land stays when you die. After the 3rd death: watch an ad for one more life,
   buy a life, or restart the level.
-- **Coins:** 3 per kill, 5 per level, 2 per sword. **+1 LIFE** costs 25 coins.
+- **Coins:** 3 per kill, 5 per level, 2 per sword. **+1 LIFE** costs 25 coins (40 since v0.9).
 - **Sword** prize (coins) and **Nitro** rocket (short ad, then super speed: the first enemy you touch dies
   and all its land becomes yours).
 - Prizes: crown every 45 s (inside an enemy's land: hard to get), sword every 45 s (15 s after the crown),

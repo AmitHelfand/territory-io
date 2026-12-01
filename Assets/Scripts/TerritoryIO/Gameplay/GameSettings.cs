@@ -136,7 +136,7 @@ namespace TerritoryIO.Gameplay
         [Tooltip("Coins for finishing a level.")]
         [Range(0, 100)] public int coinsPerLevel = 5;
         [Tooltip("Coins it costs to buy one extra life.")]
-        [Range(1, 100)] public int lifePrice = 25;
+        [Range(1, 100)] public int lifePrice = 40;
         [Tooltip("Most lives you can have at once (buying stops here).")]
         [Range(1, 9)] public int maxLives = 5;
 
@@ -205,6 +205,44 @@ namespace TerritoryIO.Gameplay
         [Tooltip("Rocket size on the map, in units.")]
         [Range(1f, 6f)] public float nitroSize = 2.6f;
 
+        [Header("Ghost prize")]
+        [Tooltip("Ghosts appear on the map. Grab one and for a few seconds you blink: nobody can cut your trail, " +
+                 "heads pass through you, and you can still cut enemies' trails to kill them.")]
+        public bool enableGhost = true;
+        [Tooltip("(live) Seconds between ghosts. The first one appears this long after the round starts.")]
+        [Range(10f, 300f)] public float ghostInterval = 50f;
+        [Tooltip("(live) Seconds a ghost stays on the map.")]
+        [Range(3f, 30f)] public float ghostLifetime = 12f;
+        [Tooltip("(live) Seconds of ghost mode after you grab it.")]
+        [Range(2f, 30f)] public float ghostDuration = 8f;
+        [Tooltip("Ghost size on the map, in units.")]
+        [Range(1f, 6f)] public float ghostSize = 2.5f;
+
+        [Header("Explosion prize")]
+        [Tooltip("Explosions appear on the map. Grab one and ALL your land instantly grows outward " +
+                 "(a circle of radius 5 becomes 6). Enemy trails caught in it are cut.")]
+        public bool enableExplosion = true;
+        [Tooltip("(live) Seconds between explosions. The first one appears this long after the round starts.")]
+        [Range(10f, 300f)] public float explosionInterval = 35f;
+        [Tooltip("(live) Seconds an explosion stays on the map.")]
+        [Range(3f, 30f)] public float explosionLifetime = 12f;
+        [Tooltip("(live) How far your land grows, in units (1 = radius 5 becomes 6).")]
+        [Range(0.25f, 5f)] public float explosionGrow = 1f;
+        [Tooltip("Explosion size on the map, in units.")]
+        [Range(1f, 6f)] public float explosionSize = 2.6f;
+
+        [Header("Enemy against the clock (challenge)")]
+        [Tooltip("Shows the CHALLENGE button while playing. Press it: the game names an enemy and you have a few " +
+                 "seconds to kill it. Each kill pays coins and names the next enemy. Run out of time or die = it's over.")]
+        public bool enableChallenge = true;
+        [Tooltip("(live) Seconds you get for each enemy.")]
+        [Range(3f, 60f)] public float challengeTime = 12f;
+        [Tooltip("(live) Coins for each enemy killed in time (on top of the normal coins for a kill).")]
+        [Range(0, 200)] public int challengeCoins = 30;
+        [Tooltip("(live) The enemy is never the one closest to you (at least 1 enemy is nearer), and is " +
+                 "picked within this many units of you when possible, so it is reachable in time. Smaller = easier.")]
+        [Range(10f, 150f)] public float challengeMaxDistance = 45f;
+
         [Header("Ads (placeholder: no real ads yet, see Gameplay/Ads.cs)")]
         [Tooltip("Out of lives: offer an ad that gives one more life.")]
         public bool offerAdForLife = true;
@@ -262,6 +300,15 @@ namespace TerritoryIO.Gameplay
             nitroLifetime = src.nitroLifetime;
             nitroDuration = src.nitroDuration;
             nitroSpeedMultiplier = src.nitroSpeedMultiplier;
+            ghostInterval = src.ghostInterval;
+            ghostLifetime = src.ghostLifetime;
+            ghostDuration = src.ghostDuration;
+            explosionInterval = src.explosionInterval;
+            explosionLifetime = src.explosionLifetime;
+            explosionGrow = src.explosionGrow;
+            challengeTime = src.challengeTime;
+            challengeCoins = src.challengeCoins;
+            challengeMaxDistance = src.challengeMaxDistance;
             showMinimap = src.showMinimap;
             minimapSize = src.minimapSize;
             minimapCorner = src.minimapCorner;

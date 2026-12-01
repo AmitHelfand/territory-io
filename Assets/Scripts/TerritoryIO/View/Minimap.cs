@@ -28,6 +28,7 @@ namespace TerritoryIO.View
         private Image crownIcon;
         private Image swordIcon;
         private Image nitroIcon;
+        private Image ghostIcon, explosionIcon;
         private Image humanRing;
         private readonly List<Image> dots = new List<Image>();
         private readonly List<Image> carriedCrowns = new List<Image>();
@@ -100,6 +101,10 @@ namespace TerritoryIO.View
             swordIcon.gameObject.SetActive(false);
             nitroIcon = MakeIcon("Nitro", SpriteFactory.Rocket, Color.white);
             nitroIcon.gameObject.SetActive(false);
+            ghostIcon = MakeIcon("Ghost", SpriteFactory.Ghost, Color.white);
+            ghostIcon.gameObject.SetActive(false);
+            explosionIcon = MakeIcon("Explosion", SpriteFactory.Explosion, Color.white);
+            explosionIcon.gameObject.SetActive(false);
             crownIcon = MakeIcon("Crown", SpriteFactory.Crown, Color.white);
             crownIcon.gameObject.SetActive(false);
 
@@ -277,6 +282,8 @@ namespace TerritoryIO.View
             // Prizes lying on the map: they blink together with the real ones.
             PlacePrize(swordIcon, game.Sword, scale, crownSize);
             PlacePrize(nitroIcon, game.Nitro, scale, crownSize);
+            PlacePrize(ghostIcon, game.Ghost, scale, crownSize);
+            PlacePrize(explosionIcon, game.Explosion, scale, crownSize);
             PlacePrize(crownIcon, game.Crown, scale, crownSize);
         }
 

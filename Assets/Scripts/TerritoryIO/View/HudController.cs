@@ -24,6 +24,8 @@ namespace TerritoryIO.View
         private Text panelBody;
         private Text titleText;
         private Button buyLifeButton;
+        private Button challengeButton;
+        private Text challengeText;
         /// <summary>End panel buttons: two rows of two. Labels and actions change with the situation.</summary>
         private readonly Button[] panelButtons = new Button[4];
         private readonly System.Action[] panelActions = new System.Action[4];
@@ -52,6 +54,12 @@ namespace TerritoryIO.View
             // Buy a life with coins (under the score).
             buyLifeButton = UiKit.Button(transform, "+1 LIFE", new Vector2(30f, -190f), new Vector2(300, 64),
                 () => game.BuyLife(), 30, new Vector2(0f, 1f));
+
+            // "Enemy against the clock" challenge: start button (next to +1 LIFE) and its timer (top centre).
+            challengeButton = UiKit.Button(transform, "CHALLENGE", new Vector2(350f, -190f), new Vector2(300, 64),
+                () => game.StartChallenge(), 30, new Vector2(0f, 1f));
+            challengeText = MakeText(transform, "Challenge", 40, TextAnchor.UpperCenter,
+                new Vector2(0.5f, 1f), new Vector2(0f, -250f), new Vector2(1000, 110));
 
             boardText = MakeText(transform, "Leaderboard", 30, TextAnchor.UpperRight,
                 new Vector2(1f, 1f), new Vector2(-30f, -24f), new Vector2(500, 400));
@@ -130,6 +138,8 @@ namespace TerritoryIO.View
                 ? $"+1 LIFE   <color=#FFD54A>\u25CF</color> {game.LifePrice}"
                 : $"<color=#FFFFFF66>+1 LIFE   \u25CF {game.LifePrice}</color>");
 
+            RefreshChallenge(playing);
+
             sorted.Clear();
             foreach (Player p in game.Players) if (p.Alive) sorted.Add(p);
             sorted.Sort((a, b) => game.Grid.Area(b.Id).CompareTo(game.Grid.Area(a.Id)));
@@ -152,7 +162,10 @@ namespace TerritoryIO.View
                          "<size=24>Kill an enemy to take ALL their land!</size>\n";
             if (human.Alive && human.HasNitro)
                 power += $"<color=#FF8C3A><b>NITRO {Mathf.CeilToInt(human.NitroTimeLeft)}s</b></color>\n" +
-                         "<size=24>Touch ANY enemy: its land becomes yours!</size>";
+                         "<size=24>Touch ANY enemy: its land becomes yours!</size>\n";
+            if (human.Alive && human.HasGhost)
+                power += $"<color=#BFE3FF><b>GHOST {Mathf.CeilToInt(human.GhostTimeLeft)}s</b></color>\n" +
+                         "<size=24>Nobody can cut you!</size>";
             crownText.text = power;
             bool showNews = playing && !string.IsNullOrEmpty(game.News) && game.RoundTime - game.NewsTime < 2.5f;
             newsText.text = showNews ? $"<b>{game.News}</b>" : "";
@@ -163,6 +176,31 @@ namespace TerritoryIO.View
             {
                 RefreshEndPanel(human);
                 CenterLoneButtons();
+            }
+        }
+
+        private void RefreshChallenge(bool playing)
+        {
+            bool showButton = game.CanStartChallenge;
+            if (challengeButton.gameObject.activeSelf != showButton) challengeButton.gameObject.SetActive(showButton);
+            if (showButton)
+                UiKit.SetLabel(challengeButton, $"CHALLENGE  <color=#FFD54A>\u25CF</color> {game.Settings.challengeCoins}");
+
+            if (playing && game.ChallengeActive)
+            {
+                Player t = game.ChallengeTarget;
+                int left = Mathf.CeilToInt(game.ChallengeTimeLeft);
+                string clock = left <= 3 ? $"<color=#FF5C7A>{left}s</color>" : $"{left}s";
+                challengeText.text = $"<b>KILL  <color=#{Hex(t.Color)}>{t.DisplayName}</color>   {clock}</b>\n" +
+                                     $"<size=26>+{game.Settings.challengeCoins} coins each   ·   {game.ChallengeKills} killed</size>";
+            }
+            else if (playing && !string.IsNullOrEmpty(game.ChallengeResult) && game.RoundTime - game.ChallengeResultTime < 4f)
+            {
+                challengeText.text = $"<size=32><b>{game.ChallengeResult}</b></size>";
+            }
+            else
+            {
+                challengeText.text = "";
             }
         }
 
