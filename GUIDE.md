@@ -337,6 +337,32 @@ into GameManager's Settings slot.
 
 ---
 
+### Back office: change values for every player without a new version
+
+The file `BackOffice/settings.json` in the GitHub repository is the back office. Every copy of the game
+downloads it when it opens and puts its values over your GameSettings file. So to change, for example,
+the price of a life for all players: open the file on github.com, click the pencil, change
+`"lifePrice": 40` to the new number, and click **Commit changes**. Players get it within about 5 minutes,
+from their next game or level. Full steps and the list of names: `BackOffice/README.md`.
+
+Settings for this are on the **GameManager** component (select `Game` in the Hierarchy):
+
+| Field | What it does |
+|---|---|
+| Back Office Url | Where the file is downloaded from. Empty = no back office. |
+| Use Back Office In Editor | Untick while you try values in the Inspector, because the back office wins over the Inspector. |
+| Require Internet | The game only plays online (see below). Untick only for testing. |
+| Seconds Between Checks | How often the game checks the connection and downloads the file again (15). |
+
+**Online only.** When the game opens it shows "Connecting..." for a moment. Without internet it shows
+**"You're offline"** with a TRY AGAIN button, over the start screen or over the game, and everything
+stands still. When the connection is back the screen disappears and the game continues by itself.
+To test it: press Play, then turn off your PC's Wi-Fi (or unplug the cable); it shows within about
+15 seconds (immediately on a phone in airplane mode). Turn it back on and it disappears.
+Code: `Gameplay/BackOffice.cs`, `Gameplay/OnlineGate.cs`, `Gameplay/GameManager.Remote.cs`, `View/OfflineScreen.cs`.
+
+**Android:** Edit → Project Settings → Player → Android tab → Other Settings → **Internet Access = Require**.
+
 ## Part 3 — Changing things in code
 
 Open a script by double-clicking it in the Project window (it opens in Visual Studio or Rider).
