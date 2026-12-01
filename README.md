@@ -9,10 +9,12 @@ and don't let anyone touch your trail. Single player against bots, PC and Androi
 
 ## What's new in v0.10
 
-- **Enemy against the clock** challenge: press **CHALLENGE** (top left, next to +1 LIFE). The game names an
-  enemy (red arrow over its head, and at the screen edge when it is far) and you have **12 seconds** to kill it.
-  Each kill in time pays **30 coins** and names the next enemy with a fresh 12 s. Time runs out or you die =
-  the challenge is over. The named enemy is never the one closest to you: at least one enemy is nearer.
+- **Enemy against the clock** challenge, by itself **every 90 seconds**: the game names an enemy (red arrow
+  over its head, and at the screen edge when it is far) and you have **15 seconds** to kill it. Each kill in time
+  pays **30 coins** and names the next enemy with a fresh 15 s. Time runs out or you die = the challenge is gone
+  (no penalty) until the next one. The named enemy is the 2nd closest to you: at least one enemy is nearer.
+- Cleaner screen: no CHALLENGE or +1 LIFE buttons while playing. Buy a life on the **Out of lives** panel (BUY LIFE).
+- Start screen **SETTINGS → Challenge → On / Off**.
 
 ## What's new in v0.9
 
