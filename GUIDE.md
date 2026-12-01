@@ -326,6 +326,10 @@ To get coins fast for testing, set Coins Per Kill to 20 in the GameSettings file
 - On the phone (no Inspector) use the start screen: **SETTINGS → Minimap → On / Off**.
   "Default" follows Show Minimap in the GameSettings file.
 
+**Enemy against the clock (CHALLENGE button): on or off**
+- Start screen: **SETTINGS → Challenge → On / Off**. "Default" follows Enable Challenge in the GameSettings file.
+- While playing, the **CHALLENGE** button is at the top left, under your score (right of +1 LIFE).
+
 **Save several setups**
 Create more settings files (e.g. `Settings_Easy`, `Settings_Hard`) and drag the one you want
 into GameManager's Settings slot.

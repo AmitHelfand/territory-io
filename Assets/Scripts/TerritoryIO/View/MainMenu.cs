@@ -138,14 +138,14 @@ namespace TerritoryIO.View
         private void BuildSettings()
         {
             settingsPanel = Container("Settings");
-            var box = UiKit.Panel(settingsPanel.transform, "Box", new Vector2(1200, 960), UiKit.PanelColor);
+            var box = UiKit.Panel(settingsPanel.transform, "Box", new Vector2(1200, 1040), UiKit.PanelColor);
             Transform t = box;
 
             UiKit.Text(t, "Header", "<b>SETTINGS</b>", 64, TextAnchor.MiddleCenter,
                 new Vector2(0.5f, 1f), new Vector2(0f, -70f), new Vector2(1000, 90));
 
-            float y = 290f;
-            const float step = 88f;
+            float y = 320f;
+            const float step = 80f;
 
             Label(t, "Name", y);
             nameField = UiKit.InputField(t, options.playerName, new Vector2(170f, y), new Vector2(560, 80), 38, 16,
@@ -175,19 +175,24 @@ namespace TerritoryIO.View
 
             Stepper(t, "Minimap", y, () => PlayerOptions.MinimapNames[options.minimap],
                 d => options.minimap = Wrap(options.minimap + d, PlayerOptions.MinimapNames.Length));
+            y -= step;
+
+            // "Enemy against the clock": shows the CHALLENGE button while playing.
+            Stepper(t, "Challenge", y, () => PlayerOptions.ChallengeNames[options.challenge],
+                d => options.challenge = Wrap(options.challenge + d, PlayerOptions.ChallengeNames.Length));
 
             UiKit.Text(t, "Hint", "\"Default\" uses the values from your GameSettings file.", 26,
-                TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0f, 175f), new Vector2(1100, 40))
+                TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0f, 140f), new Vector2(1100, 40))
                 .color = new Color(1f, 1f, 1f, 0.45f);
 
-            UiKit.Button(t, "RESET", new Vector2(-200f, 90f), new Vector2(340, 90), () =>
+            UiKit.Button(t, "RESET", new Vector2(-200f, 65f), new Vector2(340, 90), () =>
             {
                 PlayerOptions.Reset();
                 options = PlayerOptions.FromSettings(game.settings);
                 nameField.text = options.playerName;
                 RefreshSettings();
             }, 38, new Vector2(0.5f, 0f));
-            settingsBack = UiKit.Button(t, "BACK", new Vector2(200f, 90f), new Vector2(340, 90), () =>
+            settingsBack = UiKit.Button(t, "BACK", new Vector2(200f, 65f), new Vector2(340, 90), () =>
             {
                 options.playerName = nameField.text;
                 options.Save();
