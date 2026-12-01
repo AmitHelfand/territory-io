@@ -38,6 +38,9 @@ namespace TerritoryIO.Gameplay
         public float NitroTimeLeft { get; private set; }
         public bool HasNitro => NitroTimeLeft > 0f;
         private SpriteRenderer nitroIcon;
+        /// <summary>Seconds of ghost left (0 = none). A ghost blinks, its trail can't be cut and heads pass through it.</summary>
+        public float GhostTimeLeft { get; private set; }
+        public bool HasGhost => GhostTimeLeft > 0f;
 
         private Transform visual;
         private LineRenderer trailLine;
@@ -160,6 +163,7 @@ namespace TerritoryIO.Gameplay
             }
             SetCrown(0f);
             SetNitro(0f);
+            SetGhost(0f);
             Alive = true;
             gameObject.SetActive(true);
             Brain.OnSpawn(this);
@@ -172,6 +176,7 @@ namespace TerritoryIO.Gameplay
             ClearTrail();
             SetCrown(0f);
             SetNitro(0f);
+            SetGhost(0f);
             gameObject.SetActive(false);
         }
 
@@ -229,6 +234,33 @@ namespace TerritoryIO.Gameplay
             float angle = Mathf.Atan2(Heading.y, Heading.x) * Mathf.Rad2Deg - 45f;
             nitroIcon.transform.localRotation = Quaternion.Euler(0f, 0f, angle);
             nitroIcon.enabled = NitroTimeLeft > 2f || Mathf.Repeat(NitroTimeLeft, 0.3f) > 0.12f;
+        }
+
+        /// <summary>Starts (seconds &gt; 0) or ends (0) ghost mode. Ending it makes the head and trail solid again.</summary>
+        public void SetGhost(float seconds)
+        {
+            GhostTimeLeft = Mathf.Max(0f, seconds);
+            if (!HasGhost) ShowGhostLook(false, true);
+        }
+
+        /// <summary>Counts ghost mode down. The head blinks the whole time (faster in the last 2 seconds) and the trail is see-through.</summary>
+        public void TickGhost(float dt)
+        {
+            if (!HasGhost) return;
+            GhostTimeLeft = Mathf.Max(0f, GhostTimeLeft - dt);
+            if (!HasGhost) { SetGhost(0f); return; }
+            float period = GhostTimeLeft > 2f ? 0.4f : 0.16f;
+            ShowGhostLook(true, Mathf.Repeat(GhostTimeLeft, period) > period * 0.4f);
+        }
+
+        private void ShowGhostLook(bool ghost, bool headVisible)
+        {
+            if (visual != null && visual.gameObject.activeSelf != headVisible) visual.gameObject.SetActive(headVisible);
+            if (trailLine == null) return;
+            Color c = Color32.Lerp(Color, new Color32(255, 255, 255, 255), 0.35f);
+            if (ghost) c.a = 0.45f;
+            trailLine.startColor = c;
+            trailLine.endColor = c;
         }
 
         /// <summary>Turn toward desired direction, limited by TurnRate.</summary>

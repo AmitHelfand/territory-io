@@ -17,7 +17,7 @@ namespace TerritoryIO.Gameplay
     /// The game runs on a copy of that asset (so the start screen's choices never change your file);
     /// fields marked (live) are copied from your file every frame, so Inspector tuning still works.
     /// </summary>
-    public class GameManager : MonoBehaviour
+    public partial class GameManager : MonoBehaviour
     {
         [Tooltip("Create one: Project window > right-click > Create > Territory.io > Game Settings. " +
                  "Empty = default values.")]
@@ -62,6 +62,8 @@ namespace TerritoryIO.Gameplay
         /// <summary>The sword and rocket lying on the map (null if none).</summary>
         public Pickup Sword => sword;
         public Pickup Nitro => nitro;
+        public Pickup Ghost => ghost;
+        public Pickup Explosion => explosion;
         public bool CanBuyLife => InGame && State != GameState.Victory && Lives < Settings.maxLives;
 
         /// <summary>Grid cells per world unit (GameSettings.resolution). All "units" settings are multiplied by it.</summary>
@@ -89,6 +91,10 @@ namespace TerritoryIO.Gameplay
         private bool startedFromMenu;
         private Pickup sword, nitro;
         private float nextSwordTime, nextNitroTime;
+        private Pickup ghost, explosion;
+        private float nextGhostTime, nextExplosionTime;
+        /// <summary>RoundTime when the last prize (crown, sword or rocket) appeared.</summary>
+        private float lastPrizeTime;
         private int adLivesUsed;
 
         private static readonly string[] BotNames =
@@ -245,6 +251,9 @@ namespace TerritoryIO.Gameplay
             RemoveCrown();
             RemovePrize(ref sword);
             RemovePrize(ref nitro);
+            RemovePrize(ref ghost);
+            RemovePrize(ref explosion);
+            ResetChallenge();
             InAd = false;
             if (cameraFollow != null) cameraFollow.Target = null;
             if (run != null) Destroy(run);
@@ -317,6 +326,7 @@ namespace TerritoryIO.Gameplay
             foreach (Player p in players) p.Die();
             Grid.ClearAll();
             RemoveCrown();
+            ResetChallenge();
             RoundTime = 0f;
             nextCrownTime = run.crownInterval;
             News = null;
@@ -325,7 +335,12 @@ namespace TerritoryIO.Gameplay
             adLivesUsed = 0;
             RemovePrize(ref sword);
             RemovePrize(ref nitro);
-            nextSwordTime = run.swordInterval;
+            RemovePrize(ref ghost);
+            RemovePrize(ref explosion);
+            nextGhostTime = run.ghostInterval;
+            nextExplosionTime = run.explosionInterval;
+            nextSwordTime = run.crownInterval + run.swordAfterCrown; // 15 s after the first crown
+            lastPrizeTime = -999f;
             nextNitroTime = run.nitroInterval;
             foreach (Player p in players) SpawnPlayer(p, true);
             if (Level != null) SetNews($"Level {LevelIndex + 1}: {Level.Name}");
@@ -439,6 +454,7 @@ namespace TerritoryIO.Gameplay
 
                 UpdateCrown(dt);
                 UpdatePrizes(dt);
+                UpdateChallenge(dt);
 
                 if (Human.Alive)
                     Human.BestPercent = Mathf.Max(Human.BestPercent, Grid.AreaPercent(Human.Id));
@@ -506,8 +522,9 @@ namespace TerritoryIO.Gameplay
             }
             if (trailOwner != 0)
             {
+                // A ghost's trail can't be cut: you just drive over it. (A ghost CAN cut yours.)
                 Player victim = players[trailOwner - 1];
-                Kill(victim, p, $"Cut by {p.DisplayName}");
+                if (!victim.HasGhost) Kill(victim, p, $"Cut by {p.DisplayName}");
             }
 
             // Head-on: touching the head of a player standing in its own land kills you;
@@ -518,6 +535,7 @@ namespace TerritoryIO.Gameplay
             {
                 Player q = players[i];
                 if (q == p || !q.Alive || (q.Position - p.Position).sqrMagnitude > touch * touch) continue;
+                if (p.HasGhost || q.HasGhost) continue; // heads pass through a ghost
                 bool qHome = Grid.GetOwner(q.Cell.x, q.Cell.y) == q.Id;
                 bool pHome = cellOwner == p.Id;
                 if (qHome && pHome) continue; // both safe at home
@@ -551,6 +569,12 @@ namespace TerritoryIO.Gameplay
                 Grid.SetOwner(c.x, c.y, p.Id);
             }
             p.ClearTrail();
+            AfterLandGrew(p);
+        }
+
+        /// <summary>After p got new land: fill holes it now surrounds, kill whoever lost all their land, check the win.</summary>
+        private void AfterLandGrew(Player p)
+        {
             solver.FillEnclosed(Grid, p.Id);
 
             foreach (Player q in players)
@@ -606,6 +630,7 @@ namespace TerritoryIO.Gameplay
                     : $"{killer.DisplayName} took {victim.DisplayName}'s land!");
                 CheckVictory(killer);
             }
+            ChallengeOnKill(victim, killer);
 
             if (victim == Human)
             {
@@ -759,6 +784,7 @@ namespace TerritoryIO.Gameplay
         /// <summary>Ends the round and records it in the high scores.</summary>
         private void EndRound(GameState state, string reason, float percent)
         {
+            EndChallenge("Level finished!");
             State = state;
             EndReason = reason;
             EndPercent = percent;
@@ -793,6 +819,7 @@ namespace TerritoryIO.Gameplay
                 if (RoundTime >= nextCrownTime)
                 {
                     SpawnCrown();
+                    lastPrizeTime = RoundTime;
                     nextCrownTime = RoundTime + Mathf.Max(1f, run.crownInterval);
                 }
                 return;
@@ -834,7 +861,8 @@ namespace TerritoryIO.Gameplay
 
         /// <summary>
         /// Early in the round: a random free spot. As the round goes on it gets more and more likely
-        /// to appear just outside an enemy's land (always, after crownNearEnemyAfter seconds).
+        /// to appear at an enemy's land (always, after crownNearEnemyAfter seconds; default 0 = always):
+        /// inside it (crownInsideEnemy, hard to get) or just outside its border.
         /// </summary>
         private Vector2Int FindCrownCell()
         {
@@ -887,7 +915,19 @@ namespace TerritoryIO.Gameplay
                     pos += dir;
                     int x = Mathf.FloorToInt(pos.x), y = Mathf.FloorToInt(pos.y);
                     if (!Grid.IsPlayable(x, y)) break;
-                    if (outside < 0 && Grid.GetOwner(x, y) != enemy.Id) outside = 0;
+                    if (outside < 0 && Grid.GetOwner(x, y) != enemy.Id)
+                    {
+                        outside = 0;
+                        if (run.crownInsideEnemy)
+                        {
+                            // Hard to get: step back INTO their land, crownEnemyDistance from the border.
+                            Vector2 back = pos - dir * extra;
+                            var inside = new Vector2Int(Mathf.FloorToInt(back.x), Mathf.FloorToInt(back.y));
+                            if (Grid.IsPlayable(inside.x, inside.y) && Grid.GetOwner(inside.x, inside.y) == enemy.Id &&
+                                IsGoodCrownCell(inside, -1) && InCrownReach(inside)) { result = inside; return true; }
+                            break;
+                        }
+                    }
                     if (outside >= 0 && ++outside >= extra)
                     {
                         var c = new Vector2Int(x, y);
@@ -953,11 +993,16 @@ namespace TerritoryIO.Gameplay
         {
             float headSize = run.headSize * Res;
             if (Human.Alive) Human.TickNitro(dt, headSize);
+            if (Human.Alive) Human.TickGhost(dt);
 
             UpdatePrize(ref sword, ref nextSwordTime, run.enableSword, run.swordInterval, dt,
                 () => SpawnPrize(PickupKind.Sword, SpriteFactory.Sword, run.swordSize, run.swordLifetime, "A sword appeared!"));
             UpdatePrize(ref nitro, ref nextNitroTime, run.enableNitro, run.nitroInterval, dt,
                 () => SpawnPrize(PickupKind.Nitro, SpriteFactory.Rocket, run.nitroSize, run.nitroLifetime, "NITRO rocket appeared!"));
+            UpdatePrize(ref ghost, ref nextGhostTime, run.enableGhost, run.ghostInterval, dt,
+                () => SpawnPrize(PickupKind.Ghost, SpriteFactory.Ghost, run.ghostSize, run.ghostLifetime, "A ghost appeared!"));
+            UpdatePrize(ref explosion, ref nextExplosionTime, run.enableExplosion, run.explosionInterval, dt,
+                () => SpawnPrize(PickupKind.Explosion, SpriteFactory.Explosion, run.explosionSize, run.explosionLifetime, "An explosion appeared!"));
         }
 
         private void UpdatePrize(ref Pickup prize, ref float nextTime, bool enabled, float interval, float dt, System.Func<Pickup> spawn)
@@ -969,9 +1014,11 @@ namespace TerritoryIO.Gameplay
             }
             if (prize == null)
             {
-                if (RoundTime >= nextTime)
+                // Due, and no other prize appeared just now (the crown always has its exact time).
+                if (RoundTime >= nextTime && RoundTime - lastPrizeTime >= run.minPrizeGap)
                 {
                     prize = spawn();
+                    lastPrizeTime = RoundTime;
                     nextTime = RoundTime + Mathf.Max(1f, interval);
                 }
                 return;
@@ -988,6 +1035,8 @@ namespace TerritoryIO.Gameplay
             RemovePrize(ref prize);
             if (kind == PickupKind.Sword) GrabSword();
             else if (kind == PickupKind.Nitro) GrabNitro();
+            else if (kind == PickupKind.Ghost) GrabGhost();
+            else if (kind == PickupKind.Explosion) GrabExplosion();
         }
 
         private Pickup SpawnPrize(PickupKind kind, Sprite sprite, float size, float lifetime, string news)
@@ -1022,6 +1071,59 @@ namespace TerritoryIO.Gameplay
                 SetNews("NITRO!  Touch ANY enemy to take ALL its land!");
             });
         }
+
+        private void GrabGhost()
+        {
+            Human.SetGhost(run.ghostDuration);
+            SetNews("GHOST!  Nobody can cut you, and you pass through heads!");
+        }
+
+        private void GrabExplosion()
+        {
+            int gained = GrowLand(Human, Mathf.Max(1, Mathf.RoundToInt(run.explosionGrow * Res)));
+            SetNews(gained > 0 ? "BOOM!  Your land grew!" : "BOOM!  No room to grow");
+        }
+
+        /// <summary>
+        /// Explosion: all of p's land grows outward by about `cells` cells in every direction (one ring per step,
+        /// so a circle stays roughly a circle). Walls and p's own trail are skipped; enemy land is taken;
+        /// an enemy trail in the way is cut. Returns how many cells p gained.
+        /// </summary>
+        private int GrowLand(Player p, int cells)
+        {
+            if (!Grid.GetOwnerBounds(p.Id, out int minX, out int minY, out int maxX, out int maxY)) return 0;
+            int before = Grid.Area(p.Id);
+            var ring = new List<Vector2Int>();
+            for (int step = 0; step < cells; step++)
+            {
+                // Alternate plus-shaped and square-shaped steps: together they grow round, not diamond or box.
+                bool diagonals = step % 2 == 1;
+                ring.Clear();
+                int x0 = Mathf.Max(0, minX - 1), y0 = Mathf.Max(0, minY - 1);
+                int x1 = Mathf.Min(Grid.Width - 1, maxX + 1), y1 = Mathf.Min(Grid.Height - 1, maxY + 1);
+                for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    if (Grid.GetOwner(x, y) == p.Id || !Grid.IsPlayable(x, y) || Grid.GetTrail(x, y) == p.Id) continue;
+                    if (OwnedBy(x + 1, y, p.Id) || OwnedBy(x - 1, y, p.Id) || OwnedBy(x, y + 1, p.Id) || OwnedBy(x, y - 1, p.Id) ||
+                        (diagonals && (OwnedBy(x + 1, y + 1, p.Id) || OwnedBy(x - 1, y + 1, p.Id) ||
+                                       OwnedBy(x + 1, y - 1, p.Id) || OwnedBy(x - 1, y - 1, p.Id))))
+                        ring.Add(new Vector2Int(x, y));
+                }
+                if (ring.Count == 0) break;
+                foreach (Vector2Int c in ring)
+                {
+                    int t = Grid.GetTrail(c.x, c.y);
+                    if (t != 0 && !players[t - 1].HasGhost) Kill(players[t - 1], p, $"{p.DisplayName}'s explosion cut you"); // clears that trail
+                    if (Grid.GetTrail(c.x, c.y) == 0) Grid.SetOwner(c.x, c.y, p.Id);
+                }
+                minX = x0; minY = y0; maxX = x1; maxY = y1;
+            }
+            AfterLandGrew(p);
+            return Grid.Area(p.Id) - before;
+        }
+
+        private bool OwnedBy(int x, int y, int id) => Grid.InBounds(x, y) && Grid.GetOwner(x, y) == id;
 
         /// <summary>Out of lives panel: watch an ad, get one more life (keeping your land).</summary>
         public void WatchAdForLife()

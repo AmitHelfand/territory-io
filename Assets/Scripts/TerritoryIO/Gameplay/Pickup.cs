@@ -3,7 +3,7 @@ using UnityEngine;
 namespace TerritoryIO.Gameplay
 {
     /// <summary>Kinds of prizes that can appear on the map. Add new ones here.</summary>
-    public enum PickupKind { Crown, Sword, Nitro }
+    public enum PickupKind { Crown, Sword, Nitro, Ghost, Explosion }
 
     /// <summary>
     /// A prize lying on the map. It only knows how to look (bob, blink, edge arrow) and how long it lives.
