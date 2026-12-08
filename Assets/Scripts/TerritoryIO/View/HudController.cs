@@ -215,7 +215,7 @@ namespace TerritoryIO.View
                                  $"{earned}{coins}\n{rank}\n" +
                                  "<size=26><color=#8890A8>Space / Enter = next   ·   Esc = menu</color></size>";
                 string next = !levels ? "PLAY AGAIN"
-                    : game.LevelIndex + 1 < Levels.Count ? $"NEXT: {Levels.Get(game.LevelIndex + 1).Name.ToUpperInvariant()}"
+                    : game.LevelIndex + 1 < LevelPlan.Count ? $"NEXT: LEVEL {game.LevelIndex + 2}"
                     : "BACK TO LEVEL 1";
                 SetPanelButton(0, next, game.NextLevel);
                 SetPanelButton(1, "MENU", game.ShowMenu);

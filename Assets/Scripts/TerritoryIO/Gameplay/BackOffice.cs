@@ -161,6 +161,7 @@ namespace TerritoryIO.Gameplay
                 fieldNames = new HashSet<string>();
                 foreach (FieldInfo f in typeof(GameSettings).GetFields(BindingFlags.Public | BindingFlags.Instance))
                     fieldNames.Add(f.Name);
+                foreach (string name in LevelTuning.FieldNames) fieldNames.Add(name); // inside "levels"
             }
             foreach (Match m in KeyRegex.Matches(text))
             {

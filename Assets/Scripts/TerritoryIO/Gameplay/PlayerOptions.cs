@@ -21,6 +21,8 @@ namespace TerritoryIO.Gameplay
         public static readonly string[] MinimapNames = { "Default", "On", "Off" };
         /// <summary>"Enemy against the clock" (the CHALLENGE button). Default = GameSettings > Enable Challenge.</summary>
         public static readonly string[] ChallengeNames = { "Default", "On", "Off" };
+        /// <summary>Phone vibration (kill, death, enemy close).</summary>
+        public static readonly string[] VibrationNames = { "On", "Off" };
 
         /// <summary>Settings > Map choices: "Levels" first, then every MapShape.</summary>
         public static string[] MapNames
@@ -62,6 +64,8 @@ namespace TerritoryIO.Gameplay
         public int minimap;
         /// <summary>Index into ChallengeNames. 0 = use GameSettings > Enable Challenge.</summary>
         public int challenge;
+        /// <summary>Index into VibrationNames. 0 = on.</summary>
+        public int vibration;
 
         public static PlayerOptions Load(GameSettings defaults)
         {
@@ -101,7 +105,8 @@ namespace TerritoryIO.Gameplay
                 levels = s.useLevels,
                 mapShape = (int)s.mapShape,
                 minimap = 0,
-                challenge = 0
+                challenge = 0,
+                vibration = 0
             }.Clamped();
         }
 
@@ -128,6 +133,7 @@ namespace TerritoryIO.Gameplay
             mapShape = Mathf.Clamp(mapShape, 0, Enum.GetValues(typeof(MapShape)).Length - 1);
             minimap = Mathf.Clamp(minimap, 0, MinimapNames.Length - 1);
             challenge = Mathf.Clamp(challenge, 0, ChallengeNames.Length - 1);
+            vibration = Mathf.Clamp(vibration, 0, VibrationNames.Length - 1);
             return this;
         }
 

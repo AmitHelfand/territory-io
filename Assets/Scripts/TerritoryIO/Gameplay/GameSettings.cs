@@ -126,6 +126,10 @@ namespace TerritoryIO.Gameplay
         [Tooltip("Play the levels (maps shaped like continents and states, see Gameplay/Levels.cs). " +
                  "Untick to use Map Shape instead. The start screen's Settings > Map overrides this.")]
         public bool useLevels = true;
+        [Tooltip("The level list: numbers and features of every level. Normally comes from the back office " +
+                 "Excel file (BackOffice/Territory_BackOffice.xlsx). Empty = the 8 maps are the levels, all with " +
+                 "the values below.")]
+        public LevelTuning[] levels = new LevelTuning[0];
         [Tooltip("Lives per level. When you die your land stays and you come back inside it. " +
                  "After the last life the level starts again from the beginning.")]
         [Range(1, 9)] public int livesPerLevel = 3;
@@ -253,6 +257,33 @@ namespace TerritoryIO.Gameplay
         [Range(1, 9)] public int adLivesPerLevel = 1;
         [Tooltip("Seconds the placeholder ad lasts when watched for a life.")]
         [Range(1f, 30f)] public float adForLifeSeconds = 10f;
+
+        [Header("Vibration (phones)")]
+        [Tooltip("Vibrate when you kill, when you are killed, and when an enemy gets close.")]
+        public bool enableVibration = true;
+        [Tooltip("Length of the buzz when you kill an enemy, in milliseconds.")]
+        [Range(0, 1000)] public int vibrateKillMs = 80;
+        [Tooltip("Strength of the kill buzz, 0 to 1 (Android 8+).")]
+        [Range(0f, 1f)] public float vibrateKillStrength = 0.6f;
+        [Tooltip("Length of the buzz when you are killed, in milliseconds.")]
+        [Range(0, 2000)] public int vibrateDeathMs = 400;
+        [Range(0f, 1f)] public float vibrateDeathStrength = 1f;
+        [Tooltip("The closeness warning starts when you would meet an enemy in less than this many seconds.")]
+        [Range(0.2f, 3f)] public float proximityStartSeconds = 1f;
+        [Tooltip("How directly you and the enemy must be heading at each other, in degrees. Bigger = warns more often.")]
+        [Range(5f, 180f)] public float proximityHeadingAngle = 45f;
+        [Tooltip("Strength of the first warning ticks, 0 to 1.")]
+        [Range(0f, 1f)] public float proximityMinStrength = 0.15f;
+        [Tooltip("Strength of the ticks just before you meet, 0 to 1.")]
+        [Range(0f, 1f)] public float proximityMaxStrength = 1f;
+        [Tooltip("Seconds between ticks when the warning starts.")]
+        [Range(0.05f, 2f)] public float proximitySlowTick = 0.35f;
+        [Tooltip("Seconds between ticks just before you meet.")]
+        [Range(0.02f, 1f)] public float proximityFastTick = 0.06f;
+        [Tooltip("Length of each warning tick, in milliseconds.")]
+        [Range(5, 200)] public int proximityTickMs = 40;
+        [Tooltip("Also warn when an enemy is about to cut your trail.")]
+        public bool proximityTrailWarning = true;
 
         [Header("Minimap")]
         [Tooltip("(live) Small map of the whole arena in a corner: everyone's land, a dot for every player " +

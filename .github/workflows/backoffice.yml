@@ -1,0 +1,36 @@
+# Back office: when the Excel file changes, turn it into settings.json (the file the game downloads).
+# If the Excel file has a mistake, this run fails (red X on the commit, GitHub emails you) and
+# settings.json stays as it was, so players keep the last good values.
+name: Back office Excel to settings.json
+
+on:
+  push:
+    branches: [main]
+    paths: ["BackOffice/Territory_BackOffice.xlsx", "BackOffice/tools/excel_to_json.py"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install openpyxl==3.1.5
+      - name: Excel to settings.json
+        run: python BackOffice/tools/excel_to_json.py
+      - name: Save settings.json
+        run: |
+          if git diff --quiet -- BackOffice/settings.json; then
+            echo "settings.json already up to date."
+            exit 0
+          fi
+          git config user.name "back-office-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add BackOffice/settings.json
+          git commit -m "Back office: settings.json from the Excel file"
+          git push

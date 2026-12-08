@@ -32,10 +32,10 @@ namespace TerritoryIO.Gameplay
         /// <summary>Index (from 0) of the level to play next.</summary>
         public static int CurrentLevel
         {
-            get => Mathf.Clamp(PlayerPrefs.GetInt(LevelKey, 0), 0, Mathf.Min(Unlocked, Levels.Count - 1));
+            get => Mathf.Clamp(PlayerPrefs.GetInt(LevelKey, 0), 0, Unlocked);
             set
             {
-                PlayerPrefs.SetInt(LevelKey, Mathf.Clamp(value, 0, Levels.Count - 1));
+                PlayerPrefs.SetInt(LevelKey, Mathf.Clamp(value, 0, LevelPlan.Count - 1));
                 PlayerPrefs.Save();
             }
         }
@@ -43,10 +43,12 @@ namespace TerritoryIO.Gameplay
         /// <summary>Highest level index the player may choose on the start screen.</summary>
         public static int Unlocked
         {
-            get => Mathf.Clamp(PlayerPrefs.GetInt(UnlockedKey, 0), 0, Levels.Count - 1);
+            get => Mathf.Clamp(PlayerPrefs.GetInt(UnlockedKey, 0), 0, LevelPlan.Count - 1);
             set
             {
-                PlayerPrefs.SetInt(UnlockedKey, Mathf.Clamp(Mathf.Max(value, Unlocked), 0, Levels.Count - 1));
+                // Never lower the saved value, even if the level list is shorter right now (back office not loaded yet).
+                int saved = PlayerPrefs.GetInt(UnlockedKey, 0);
+                PlayerPrefs.SetInt(UnlockedKey, Mathf.Clamp(Mathf.Max(value, saved), 0, Mathf.Max(LevelPlan.Count - 1, saved)));
                 PlayerPrefs.Save();
             }
         }
