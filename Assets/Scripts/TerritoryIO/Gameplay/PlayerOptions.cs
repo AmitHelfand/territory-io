@@ -23,6 +23,8 @@ namespace TerritoryIO.Gameplay
         public static readonly string[] ChallengeNames = { "Default", "On", "Off" };
         /// <summary>Phone vibration (kill, death, enemy close).</summary>
         public static readonly string[] VibrationNames = { "On", "Off" };
+        /// <summary>Game sound (the lobby's sound button).</summary>
+        public static readonly string[] SoundNames = { "On", "Off" };
 
         /// <summary>Settings > Map choices: "Levels" first, then every MapShape.</summary>
         public static string[] MapNames
@@ -66,6 +68,11 @@ namespace TerritoryIO.Gameplay
         public int challenge;
         /// <summary>Index into VibrationNames. 0 = on.</summary>
         public int vibration;
+        /// <summary>Index into SoundNames. 0 = on.</summary>
+        public int sound;
+
+        /// <summary>Turns the game's sound on or off (all sounds go through the AudioListener).</summary>
+        public void ApplySound() => AudioListener.volume = sound == 0 ? 1f : 0f;
 
         public static PlayerOptions Load(GameSettings defaults)
         {
@@ -106,7 +113,8 @@ namespace TerritoryIO.Gameplay
                 mapShape = (int)s.mapShape,
                 minimap = 0,
                 challenge = 0,
-                vibration = 0
+                vibration = 0,
+                sound = 0
             }.Clamped();
         }
 
@@ -134,6 +142,7 @@ namespace TerritoryIO.Gameplay
             minimap = Mathf.Clamp(minimap, 0, MinimapNames.Length - 1);
             challenge = Mathf.Clamp(challenge, 0, ChallengeNames.Length - 1);
             vibration = Mathf.Clamp(vibration, 0, VibrationNames.Length - 1);
+            sound = Mathf.Clamp(sound, 0, SoundNames.Length - 1);
             return this;
         }
 

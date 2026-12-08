@@ -59,6 +59,7 @@ namespace TerritoryIO.Gameplay
             PlayerPrefs.DeleteKey(CoinsKey);
             PlayerPrefs.DeleteKey(LevelKey);
             PlayerPrefs.DeleteKey(UnlockedKey);
+            Rewards.Reset();
             PlayerPrefs.Save();
         }
     }
