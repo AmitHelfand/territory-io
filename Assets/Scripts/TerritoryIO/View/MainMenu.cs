@@ -9,11 +9,12 @@ using UnityEngine.UI;
 namespace TerritoryIO.View
 {
     /// <summary>
-    /// The start screen, built in code: START, SETTINGS, HIGH SCORES, QUIT.
+    /// The start screen (lobby), built in code. The lobby itself (PLAY, name, coins, icons, daily reward,
+    /// free gift, shop) is in MainMenu.Lobby.cs; this file has Settings and High Scores.
     /// GameManager creates it when you press Play (if GameSettings > Show Start Screen is on)
     /// and when you choose "Menu" after a round.
     /// </summary>
-    public class MainMenu : MonoBehaviour
+    public partial class MainMenu : MonoBehaviour
     {
         private GameManager game;
         private PlayerOptions options;
@@ -53,52 +54,15 @@ namespace TerritoryIO.View
             bg.GetComponent<Image>().color = Palette.Background;
             MakeFloaters(bg.transform);
 
+            options.ApplySound();
             BuildMain();
             BuildSettings();
             BuildScores();
+            BuildLobbyPanels();
             Show(mainPanel);
         }
 
         // ------------------------------------------------------------------ main
-
-        private void BuildMain()
-        {
-            mainPanel = Container("Main");
-            Transform t = mainPanel.transform;
-
-            var title = UiKit.Text(t, "Title", "<b>TERRITORY<color=#00E5FF>.IO</color></b>", 150,
-                TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 310f), new Vector2(1600, 200));
-            title.color = Color.white;
-            UiKit.Text(t, "Subtitle", "Leave your land. Draw a loop. Claim the arena.", 36,
-                TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 195f), new Vector2(1400, 60))
-                .color = new Color(1f, 1f, 1f, 0.6f);
-
-            // Level chooser: < LEVEL 3 · AFRICA >  (only levels you have reached). Hidden when Map isn't "Levels".
-            levelRow = new GameObject("LevelRow", typeof(RectTransform));
-            UiKit.Rect(levelRow, t, new Vector2(0.5f, 0.5f), new Vector2(0f, 105f), new Vector2(1000, 70));
-            levelText = UiKit.Text(levelRow.transform, "Level", "", 40, TextAnchor.MiddleCenter,
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760, 70));
-            levelText.color = UiKit.Accent;
-            UiKit.Button(levelRow.transform, "<", new Vector2(-430f, 0f), new Vector2(80, 64), () => ChangeLevel(-1), 40);
-            UiKit.Button(levelRow.transform, ">", new Vector2(430f, 0f), new Vector2(80, 64), () => ChangeLevel(+1), 40);
-
-            // Coins (top right).
-            coinsText = UiKit.Text(t, "Coins", "", 44, TextAnchor.UpperRight, new Vector2(1f, 1f),
-                new Vector2(-40f, -30f), new Vector2(500, 60));
-            RefreshLevel();
-
-            var size = new Vector2(560, 104);
-            startButton = UiKit.Button(t, "START", new Vector2(0f, 0f), size, StartGame, 54);
-            UiKit.Button(t, "SETTINGS", new Vector2(0f, -120f), size, () => Show(settingsPanel), 44);
-            UiKit.Button(t, "HIGH SCORES", new Vector2(0f, -240f), size, () => { RefreshScores(); Show(scoresPanel); }, 44);
-            UiKit.Button(t, "QUIT", new Vector2(0f, -360f), size, Quit, 44);
-
-            var table = HighScores.Load();
-            if (table.games > 0)
-                UiKit.Text(t, "Best", $"Best {table.bestPercent:0.0}%   ·   Games {table.games}   ·   Win rate {table.WinRate:0}%", 30,
-                    TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0f, 60f), new Vector2(1400, 50))
-                    .color = new Color(1f, 1f, 1f, 0.5f);
-        }
 
         private void ChangeLevel(int delta)
         {
@@ -114,12 +78,14 @@ namespace TerritoryIO.View
             levelText.text = $"<b>LEVEL {Progress.CurrentLevel + 1}: {level.Name.ToUpperInvariant()}</b>  " +
                              $"<size=28><color=#FFFFFF88>{level.Kind}{(locked ? $"  ·  {Progress.Unlocked + 1}/{LevelPlan.Count} open" : "")}</color></size>";
             levelRow.SetActive(options.levels);
+            if (levelFeatures != null) levelFeatures.text = FeaturesText(Progress.CurrentLevel);
             coinsText.text = $"<color=#FFD54A>\u25CF</color> <b>{Progress.Coins}</b> coins";
         }
 
         private void StartGame()
         {
-            if (nameField != null) options.playerName = nameField.text;
+            if (lobbyName != null) options.playerName = lobbyName.text;
+            else if (nameField != null) options.playerName = nameField.text;
             options.Save();
             game.StartFromMenu();
         }
@@ -149,7 +115,7 @@ namespace TerritoryIO.View
 
             Label(t, "Name", y);
             nameField = UiKit.InputField(t, options.playerName, new Vector2(170f, y), new Vector2(560, 80), 38, 16,
-                v => { options.playerName = v; options.Clamped(); options.Save(); });
+                v => { options.playerName = v; options.Clamped(); options.Save(); if (lobbyName != null) lobbyName.text = options.playerName; });
             y -= step;
 
             Stepper(t, "Bots", y, () => options.botCount.ToString(),
@@ -194,11 +160,14 @@ namespace TerritoryIO.View
                 PlayerOptions.Reset();
                 options = PlayerOptions.FromSettings(game.settings);
                 nameField.text = options.playerName;
+                if (lobbyName != null) lobbyName.text = options.playerName;
+                options.ApplySound();
                 RefreshSettings();
             }, 38, new Vector2(0.5f, 0f));
             settingsBack = UiKit.Button(t, "BACK", new Vector2(200f, 65f), new Vector2(340, 90), () =>
             {
                 options.playerName = nameField.text;
+                if (lobbyName != null) lobbyName.text = options.playerName;
                 options.Save();
                 Show(mainPanel);
             }, 38, new Vector2(0.5f, 0f));
@@ -328,15 +297,18 @@ namespace TerritoryIO.View
         private void Show(GameObject panel)
         {
             if (panel == mainPanel && levelText != null) RefreshLevel();
+            if (panel == mainPanel) RefreshLobby();
             mainPanel.SetActive(panel == mainPanel);
             settingsPanel.SetActive(panel == settingsPanel);
             scoresPanel.SetActive(panel == scoresPanel);
+            ShowLobbyPanel(panel);
             if (panel == settingsPanel) RefreshSettings();
 
             // Select a button so keyboard / gamepad (arrows + Enter) works too.
             if (EventSystem.current == null) return;
             GameObject first = panel == mainPanel ? startButton.gameObject
-                : panel == settingsPanel ? settingsBack.gameObject : scoresBack.gameObject;
+                : panel == settingsPanel ? settingsBack.gameObject
+                : panel == scoresPanel ? scoresBack.gameObject : LobbyPanelButton(panel);
             EventSystem.current.SetSelectedGameObject(first);
         }
 
@@ -376,10 +348,15 @@ namespace TerritoryIO.View
                 rt.anchoredPosition = p;
                 rt.Rotate(0f, 0f, dt * 10f * (i % 2 == 0 ? 1f : -1f));
             }
+            UpdateLobby(dt);
 
             if (InputUtil.BackPressed() && !mainPanel.activeSelf)
             {
-                options.playerName = nameField.text;
+                if (settingsPanel.activeSelf)
+                {
+                    options.playerName = nameField.text;
+                    if (lobbyName != null) lobbyName.text = options.playerName;
+                }
                 options.Save();
                 Show(mainPanel);
             }

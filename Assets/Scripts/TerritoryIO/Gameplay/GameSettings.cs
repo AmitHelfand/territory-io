@@ -258,6 +258,22 @@ namespace TerritoryIO.Gameplay
         [Tooltip("Seconds the placeholder ad lasts when watched for a life.")]
         [Range(1f, 30f)] public float adForLifeSeconds = 10f;
 
+        [Header("Lobby: daily reward and free gift")]
+        [Tooltip("Coins for each day of the 7-day daily reward (come back every day for more).")]
+        [Range(0, 1000)] public int dailyRewardDay1 = 5;
+        [Range(0, 1000)] public int dailyRewardDay2 = 10;
+        [Range(0, 1000)] public int dailyRewardDay3 = 15;
+        [Range(0, 1000)] public int dailyRewardDay4 = 20;
+        [Range(0, 1000)] public int dailyRewardDay5 = 25;
+        [Range(0, 1000)] public int dailyRewardDay6 = 30;
+        [Range(0, 1000)] public int dailyRewardDay7 = 50;
+        [Tooltip("Hours between free gifts.")]
+        [Range(0.01f, 24f)] public float giftHours = 4f;
+        [Tooltip("Coins in a free gift.")]
+        [Range(0, 1000)] public int giftCoins = 10;
+        [Tooltip("Watch an ad to get this many times the gift coins (only once the player has reached level 4).")]
+        [Range(1, 10)] public int giftAdMultiplier = 2;
+
         [Header("Vibration (phones)")]
         [Tooltip("Vibrate when you kill, when you are killed, and when an enemy gets close.")]
         public bool enableVibration = true;

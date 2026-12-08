@@ -20,7 +20,9 @@ LEVEL_COLS = {  # Excel column title -> JSON name, type
 FEATURE_COLS = {"Crown": "crown", "Sword": "sword", "Nitro rocket": "nitro", "Ghost": "ghost",
                 "Explosion": "explosion", "Enemy against the clock": "challenge"}
 INT_KEYS = {"lifePrice", "maxLives", "livesPerLevel", "coinsPerKill", "coinsPerLevel", "coinsPerSword",
-            "challengeCoins", "adLivesPerLevel", "vibrateKillMs", "vibrateDeathMs", "proximityTickMs"}
+            "challengeCoins", "adLivesPerLevel", "vibrateKillMs", "vibrateDeathMs", "proximityTickMs",
+            "dailyRewardDay1", "dailyRewardDay2", "dailyRewardDay3", "dailyRewardDay4", "dailyRewardDay5",
+            "dailyRewardDay6", "dailyRewardDay7", "giftCoins", "giftAdMultiplier"}
 
 errors = []
 
