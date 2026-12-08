@@ -24,6 +24,8 @@ INT_KEYS = {"lifePrice", "maxLives", "livesPerLevel", "coinsPerKill", "coinsPerL
             "dailyRewardDay1", "dailyRewardDay2", "dailyRewardDay3", "dailyRewardDay4", "dailyRewardDay5",
             "dailyRewardDay6", "dailyRewardDay7", "giftCoins", "giftAdMultiplier"}
 
+STRING_KEYS = {"levelPlayAppKey", "rewardedAdUnitId", "humanName"}
+
 errors = []
 
 def to_bool(v, where):
@@ -34,7 +36,10 @@ def to_bool(v, where):
 
 def convert(v, kind, where):
     if kind is bool: return to_bool(v, where)
-    if kind is str: return "" if v is None else str(v).strip()
+    if kind is str:
+        if v is None: return ""
+        if isinstance(v, float) and v.is_integer(): v = int(v)  # Excel turned a number-only key into 123.0
+        return str(v).strip()
     try:
         n = float(str(v).replace("%", "").strip())
     except (TypeError, ValueError):
@@ -65,7 +70,9 @@ def main():
             key = str(row.get("Key", "")).strip()
             v = row.get("Value")
             where = f"{sheet}, {key}"
-            if isinstance(v, bool) or str(v).strip().lower() in ("true", "false", "yes", "no"):
+            if key in STRING_KEYS:
+                out[key] = convert(v, str, where)
+            elif isinstance(v, bool) or str(v).strip().lower() in ("true", "false", "yes", "no"):
                 out[key] = to_bool(v, where)
             else:
                 out[key] = convert(v, int if key in INT_KEYS else float, where)

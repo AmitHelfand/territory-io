@@ -21,7 +21,7 @@ namespace TerritoryIO.Gameplay
         void ShowRewarded(string placement, float seconds, bool skippable, Action<bool> onFinished);
     }
 
-    /// <summary>Where the game finds its ad service. Today: the placeholder ad screen (no real ads, no SDK).</summary>
+    /// <summary>Where the game finds its ad service: LevelPlayAdService on phones once the back office has the LevelPlay keys, otherwise the placeholder ad screen.</summary>
     public static class Ads
     {
         private static IAdService service;

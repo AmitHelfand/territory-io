@@ -39,6 +39,12 @@ of the game.
   `settings.json` is not changed, so players keep the last good values. Fix the Excel file and upload again.
 - To undo: GitHub keeps every version. Open the file on github.com, click **History**, pick an older version.
 
+## Ads (Unity LevelPlay)
+
+Put the two texts from the LevelPlay dashboard in **Main settings**: `levelPlayAppKey` (your Android app's
+App Key) and `rewardedAdUnitId` (the rewarded ad unit). Players get real ads from their **next launch** of
+the game after that. Empty = the placeholder ad screen. In the Unity Editor the placeholder is always used.
+
 ## Which values can I put in Main settings?
 
 Any field of the **GameSettings** file in Unity, with exactly the same name as in the code

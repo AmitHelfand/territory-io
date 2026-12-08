@@ -250,7 +250,12 @@ namespace TerritoryIO.Gameplay
                  "picked within this many units of you when possible, so it is reachable in time. Smaller = easier.")]
         [Range(10f, 150f)] public float challengeReach = 35f;
 
-        [Header("Ads (placeholder: no real ads yet, see Gameplay/Ads.cs)")]
+        [Header("Ads (Unity LevelPlay, rewarded ads only)")]
+        [Tooltip("LevelPlay App Key of the Android app (LevelPlay dashboard > Apps). Empty = placeholder ads. " +
+                 "Real ads start on the phone at the next launch after this is set.")]
+        public string levelPlayAppKey = "";
+        [Tooltip("LevelPlay rewarded ad unit id (LevelPlay dashboard > Ad units > Rewarded).")]
+        public string rewardedAdUnitId = "";
         [Tooltip("Out of lives: offer an ad that gives one more life.")]
         public bool offerAdForLife = true;
         [Tooltip("How many times per level the ad can give a life.")]

@@ -119,6 +119,7 @@ namespace TerritoryIO.Gameplay
             }
 
             StartBackOffice(); // back office values + "You're offline" screen (GameManager.Remote.cs)
+            StartAds();
             SetupCamera();
             if (settings.showStartScreen) ShowMenu();
             else BuildWorld(false);
@@ -141,6 +142,19 @@ namespace TerritoryIO.Gameplay
             if (menu != null) return;
             menu = new GameObject("StartScreen").AddComponent<MainMenu>();
             menu.Init(this);
+        }
+
+        /// <summary>Real ads (Unity LevelPlay) on phones when the back office has the keys; else the placeholder.</summary>
+        private void StartAds()
+        {
+            if (Application.isEditor || !Application.isMobilePlatform) return;
+            string key = Tuned.levelPlayAppKey, unit = Tuned.rewardedAdUnitId;
+            if (string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(unit))
+            {
+                Debug.Log("Territory.io ads: no LevelPlay App Key / ad unit in the back office yet, using placeholder ads.");
+                return;
+            }
+            Ads.Service = new LevelPlayAdService(key.Trim(), unit.Trim());
         }
 
         /// <summary>Called by the START button.</summary>
