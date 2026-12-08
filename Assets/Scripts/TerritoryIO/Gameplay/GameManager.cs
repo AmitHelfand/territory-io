@@ -48,7 +48,7 @@ namespace TerritoryIO.Gameplay
         public bool UsingLevels { get; private set; }
         /// <summary>The level being played (null when UsingLevels is false).</summary>
         public LevelInfo Level { get; private set; }
-        /// <summary>Index of Level in Levels.All (0 = level 1).</summary>
+        /// <summary>Level number minus 1 (0 = level 1). Level = its map.</summary>
         public int LevelIndex { get; private set; }
         /// <summary>Lives left in this level, including the one being played.</summary>
         public int Lives { get; private set; }
@@ -58,7 +58,9 @@ namespace TerritoryIO.Gameplay
         /// <summary>An ad is playing: the game is on hold.</summary>
         public bool InAd { get; private set; }
         /// <summary>Out of lives and an ad may still give one more life this level.</summary>
-        public bool CanWatchAdForLife => State == GameState.GameOver && Settings.offerAdForLife && adLivesUsed < Settings.adLivesPerLevel;
+        public bool CanWatchAdForLife => State == GameState.GameOver && AdsAllowed && Settings.offerAdForLife && adLivesUsed < Settings.adLivesPerLevel;
+        /// <summary>Ads may be shown in this level (the back office "Ads" column; levels 1-3 have none).</summary>
+        public bool AdsAllowed => !UsingLevels || LevelPlan.AdsIn(LevelIndex);
         /// <summary>The sword and rocket lying on the map (null if none).</summary>
         public Pickup Sword => sword;
         public Pickup Nitro => nitro;
@@ -77,6 +79,8 @@ namespace TerritoryIO.Gameplay
         private readonly CaptureSolver solver = new CaptureSolver();
         private GameSettings run;
         private float botSpeedFactor = 1f;
+        /// <summary>The back office numbers of the level being played (null without a level list).</summary>
+        private LevelTuning levelRow;
         /// <summary>Start screen's Minimap choice: 0 = follow GameSettings, 1 = on, 2 = off.</summary>
         private int minimapChoice;
         private TerritoryRenderer territory;
@@ -155,7 +159,7 @@ namespace TerritoryIO.Gameplay
                 StartRound();
                 return;
             }
-            Progress.CurrentLevel = (LevelIndex + 1) % Levels.Count;
+            Progress.CurrentLevel = (LevelIndex + 1) % LevelPlan.Count;
             BuildWorld(startedFromMenu);
         }
 
@@ -180,6 +184,12 @@ namespace TerritoryIO.Gameplay
             PlayerOptions menuOptions = useMenuOptions ? PlayerOptions.Load(Tuned) : null;
             botSpeedFactor = menuOptions != null ? menuOptions.ApplyTo(run) : 1f;
             minimapChoice = menuOptions != null ? menuOptions.minimap : 0;
+            Haptics.Enabled = menuOptions == null || menuOptions.vibration == 0;
+            UsingLevels = run.useLevels && LevelPlan.Count > 0;
+            LevelIndex = UsingLevels ? Progress.CurrentLevel : 0;
+            // This level's numbers and features from the back office (enemies, speed, goal, which prizes, ads).
+            levelRow = UsingLevels ? LevelPlan.Row(LevelIndex) : null;
+            if (levelRow != null) levelRow.ApplyTo(run);
             CopyLiveSettings();
 
             rng = run.seed == 0 ? new System.Random() : new System.Random(run.seed);
@@ -191,14 +201,12 @@ namespace TerritoryIO.Gameplay
             // Resolution R makes the grid R times finer, so settings in units are multiplied by R.
             Res = Mathf.Clamp(run.resolution, 1, 8);
             NeckCells = 2 + Mathf.CeilToInt(2.5f * Res);
-            UsingLevels = run.useLevels && Levels.Count > 0;
             bool[] mask;
             int w, h;
             if (UsingLevels)
             {
                 // The map is the level's outline, its longest side Level.Size units, plus a margin of wall.
-                LevelIndex = Progress.CurrentLevel;
-                Level = Levels.Get(LevelIndex);
+                Level = LevelPlan.MapFor(LevelIndex);
                 Vector2 extent = Level.Extent;
                 const int marginUnits = 3;
                 w = (Mathf.Max(20, Mathf.RoundToInt(Level.Size * extent.x)) + 2 * marginUnits) * Res;
@@ -233,6 +241,7 @@ namespace TerritoryIO.Gameplay
         private void CopyLiveSettings()
         {
             run.CopyLiveFrom(Tuned, botSpeedFactor);
+            if (levelRow != null) run.botSpeed = Mathf.Clamp(levelRow.botSpeed, 2f, 25f) * botSpeedFactor;
             if (minimapChoice != 0) run.showMinimap = minimapChoice == 1;
         }
 
@@ -332,6 +341,7 @@ namespace TerritoryIO.Gameplay
             RemoveCrown();
             ResetChallenge();
             RoundTime = 0f;
+            nextTickTime = 0f;
             nextCrownTime = run.crownInterval;
             News = null;
             Lives = Mathf.Max(1, run.livesPerLevel);
@@ -460,6 +470,7 @@ namespace TerritoryIO.Gameplay
                 UpdateCrown(dt);
                 UpdatePrizes(dt);
                 UpdateChallenge(dt);
+                UpdateProximityVibration();
 
                 if (Human.Alive)
                     Human.BestPercent = Mathf.Max(Human.BestPercent, Grid.AreaPercent(Human.Id));
@@ -598,7 +609,7 @@ namespace TerritoryIO.Gameplay
             if (UsingLevels)
             {
                 Progress.Unlocked = LevelIndex + 1;
-                Progress.CurrentLevel = (LevelIndex + 1) % Levels.Count;
+                Progress.CurrentLevel = (LevelIndex + 1) % LevelPlan.Count;
             }
             string where = Level != null ? Level.Name : "the arena";
             EndRound(GameState.Victory, $"You own {run.winPercent:0}% of {where}!", Grid.AreaPercent(p.Id));
@@ -636,6 +647,7 @@ namespace TerritoryIO.Gameplay
                 CheckVictory(killer);
             }
             ChallengeOnKill(victim, killer);
+            VibrateOnKill(victim, killer);
 
             if (victim == Human)
             {
@@ -1068,6 +1080,14 @@ namespace TerritoryIO.Gameplay
         /// <summary>The rocket: the game holds for an ad (timer at the bottom), then nitro starts.</summary>
         private void GrabNitro()
         {
+            if (!AdsAllowed)
+            {
+                // No-ads level: the rocket is free.
+                Human.SetNitro(run.nitroDuration);
+                ApplyLiveSettings(Human);
+                SetNews("NITRO!  Touch ANY enemy to take ALL its land!");
+                return;
+            }
             ShowAd("Nitro", run.nitroAdSeconds, false, watched =>
             {
                 if (!Human.Alive || State != GameState.Playing) return;

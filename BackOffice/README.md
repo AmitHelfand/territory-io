@@ -1,45 +1,49 @@
 # Back office
 
-`settings.json` in this folder is the game's **back office**. Every player's game downloads it when it
-opens, so when you change a value here, every player gets the new value without a new version of the game.
+The back office is the Excel file **`Territory_BackOffice.xlsx`** in this folder. Every player's game
+downloads the values when it opens, so when you change a value, every player gets it without a new version
+of the game.
 
-## Change a value (2 minutes, in your web browser)
+`settings.json` is made **automatically** from the Excel file by GitHub (the "Back office" action, about
+1 minute after you upload). Don't edit `settings.json` by hand any more: the next Excel upload replaces it.
 
-1. Open https://github.com/AmitHelfand/territory-io/blob/main/BackOffice/settings.json
-2. Click the **pencil** icon (top right of the file, "Edit this file").
-3. Change only the number (or `true` / `false`). Example: `"lifePrice": 40,` becomes `"lifePrice": 35,`
-4. Click the green **Commit changes...** button, then **Commit changes** again in the window that opens.
-5. Done. Players get it within about **5 minutes**, from their **next game or level** (a game that is
-   already running keeps its values).
+## Change a value (5 minutes)
+
+1. Open the Excel file from your GitHub Desktop folder: `Documents\GitHub\territory-io\BackOffice\Territory_BackOffice.xlsx`
+   (first click **Fetch origin** / **Pull origin** in GitHub Desktop so you have the newest copy).
+2. Change what you want and **save** (keep the name and the .xlsx format).
+3. In GitHub Desktop: write a summary (for example "Level 10 harder"), click **Commit to main**, then **Push origin**.
+   (Or on github.com: open the BackOffice folder, **Add file > Upload files**, drop the Excel file, **Commit changes**.)
+4. About 1 minute later GitHub adds a commit "Back office: settings.json from the Excel file" (click
+   **Fetch origin** to see it). Players get the new values within about **5 minutes**, from their next game or level.
+
+## The sheets
+
+| Sheet | What is in it |
+|---|---|
+| Read me | These rules, short |
+| Levels | One row per level (75 now): Map, Land to win %, Enemies, Enemy speed, Aggression min/max, Greed min/max, Caution, Enemies hunt you, Ads (No in levels 1-3) |
+| Features per level | One row per level: Crown, Sword, Nitro rocket, Ghost, Explosion, Enemy against the clock (Yes / No) |
+| Main settings | Same in every level: lives, coins, your speed, prize timings, ad for a life |
+| Vibration | Phone vibration on kill, on death, and the warning when an enemy gets close |
 
 ### Rules so nothing breaks
 
-- Keep the quotes around names and the comma at the end of each line (except the very last line before `}`).
-- Whole numbers only for coins, lives and counts (`40`, not `40.5`). Seconds can have a dot (`12.5`).
-- `true` / `false` are lowercase, without quotes. `"enableGhost": false` switches ghosts off for everyone.
-- Lines whose name starts with `_` are notes for you. The game ignores them.
-- Made a mistake? The game ignores a broken file and keeps the last good values, and Unity's Console
-  says what is wrong (for example a misspelled name). Fix the file and commit again.
-- To undo: GitHub keeps every version. Open the file, click **History**, pick an older version.
+- Don't rename the sheets, the column titles (row 1) or anything in the **Key** column.
+- Yes / No and true / false cells: pick from the little list in the cell.
+- More levels: add rows at the bottom with the next numbers (on both level sheets). Fewer: delete rows at the bottom.
+- **Map** must be one of: Australia, Texas, Africa, South America, California, Europe, North America, Asia.
+- A feature is on in a level only when its main switch in Main settings (for example `enableCrown`) is also `true`.
+- Made a mistake? The action fails: a red X next to the commit on GitHub, and GitHub emails you. Click the red X,
+  then **Details**, to read what is wrong (for example "Levels, level 12, Enemy speed: 'fast' should be a number").
+  `settings.json` is not changed, so players keep the last good values. Fix the Excel file and upload again.
+- To undo: GitHub keeps every version. Open the file on github.com, click **History**, pick an older version.
 
-## Which values can I put here?
+## Which values can I put in Main settings?
 
 Any field of the **GameSettings** file in Unity, with exactly the same name as in the code
-(`Assets/Scripts/TerritoryIO/Gameplay/GameSettings.cs`). The Inspector shows names with spaces and
-capitals ("Life Price"); here you write them like the code: `lifePrice`. A name that is not in the file
-keeps the value of your GameSettings file in Unity.
-
-| What | Names |
-|---|---|
-| Lives and coins | `lifePrice`, `maxLives`, `livesPerLevel`, `coinsPerKill`, `coinsPerLevel`, `winPercent` |
-| Difficulty | `botCount`, `botSpeed`, `aggressionMin`, `aggressionMax` |
-| Crown | `enableCrown`, `crownInterval` (how often), `crownLifetime` (how long on the map), `crownDuration` (how long it works), `crownInsideEnemy`, `crownMaxDistance` |
-| Sword | `enableSword`, `swordInterval`, `swordAfterCrown`, `swordLifetime`, `coinsPerSword`, `minPrizeGap` |
-| Nitro rocket | `enableNitro`, `nitroInterval`, `nitroLifetime`, `nitroDuration`, `nitroSpeedMultiplier`, `nitroAdSeconds` |
-| Ghost | `enableGhost`, `ghostInterval`, `ghostLifetime`, `ghostDuration` |
-| Explosion | `enableExplosion`, `explosionInterval`, `explosionLifetime`, `explosionGrow` |
-| Enemy against the clock | `enableChallenge`, `challengeInterval`, `challengeSeconds`, `challengeCoins`, `challengeReach` |
-| Ads | `offerAdForLife`, `adLivesPerLevel`, `adForLifeSeconds` |
+(`Assets/Scripts/TerritoryIO/Gameplay/GameSettings.cs`): add a row with the name in **Key** and the value
+in **Value**. The Inspector shows names with spaces ("Life Price"); here you write them like the code: `lifePrice`.
 
 ## Good to know
 

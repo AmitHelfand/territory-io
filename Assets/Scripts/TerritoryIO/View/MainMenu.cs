@@ -109,10 +109,10 @@ namespace TerritoryIO.View
 
         private void RefreshLevel()
         {
-            LevelInfo level = Levels.Get(Progress.CurrentLevel);
-            bool locked = Progress.Unlocked < Levels.Count - 1;
+            LevelInfo level = LevelPlan.MapFor(Progress.CurrentLevel);
+            bool locked = Progress.Unlocked < LevelPlan.Count - 1;
             levelText.text = $"<b>LEVEL {Progress.CurrentLevel + 1}: {level.Name.ToUpperInvariant()}</b>  " +
-                             $"<size=28><color=#FFFFFF88>{level.Kind}{(locked ? $"  ·  {Progress.Unlocked + 1}/{Levels.Count} open" : "")}</color></size>";
+                             $"<size=28><color=#FFFFFF88>{level.Kind}{(locked ? $"  ·  {Progress.Unlocked + 1}/{LevelPlan.Count} open" : "")}</color></size>";
             levelRow.SetActive(options.levels);
             coinsText.text = $"<color=#FFD54A>\u25CF</color> <b>{Progress.Coins}</b> coins";
         }
@@ -138,13 +138,13 @@ namespace TerritoryIO.View
         private void BuildSettings()
         {
             settingsPanel = Container("Settings");
-            var box = UiKit.Panel(settingsPanel.transform, "Box", new Vector2(1200, 1040), UiKit.PanelColor);
+            var box = UiKit.Panel(settingsPanel.transform, "Box", new Vector2(1200, 1140), UiKit.PanelColor);
             Transform t = box;
 
             UiKit.Text(t, "Header", "<b>SETTINGS</b>", 64, TextAnchor.MiddleCenter,
                 new Vector2(0.5f, 1f), new Vector2(0f, -70f), new Vector2(1000, 90));
 
-            float y = 320f;
+            float y = 370f;
             const float step = 80f;
 
             Label(t, "Name", y);
@@ -180,6 +180,10 @@ namespace TerritoryIO.View
             // "Enemy against the clock": shows the CHALLENGE button while playing.
             Stepper(t, "Challenge", y, () => PlayerOptions.ChallengeNames[options.challenge],
                 d => options.challenge = Wrap(options.challenge + d, PlayerOptions.ChallengeNames.Length));
+            y -= step;
+
+            Stepper(t, "Vibration", y, () => PlayerOptions.VibrationNames[options.vibration],
+                d => options.vibration = Wrap(options.vibration + d, PlayerOptions.VibrationNames.Length));
 
             UiKit.Text(t, "Hint", "\"Default\" uses the values from your GameSettings file.", 26,
                 TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0f, 140f), new Vector2(1100, 40))

@@ -53,10 +53,13 @@ namespace TerritoryIO.Gameplay
         {
             if (tuned != null) Destroy(tuned);
             tuned = null;
-            if (!UseBackOffice) return;
-            tuned = Instantiate(settings);
-            tuned.name = settings.name + " (back office)";
-            BackOffice.ApplyTo(tuned);
+            if (UseBackOffice)
+            {
+                tuned = Instantiate(settings);
+                tuned.name = settings.name + " (back office)";
+                BackOffice.ApplyTo(tuned);
+            }
+            LevelPlan.SetRows(Tuned.levels); // the level list (75 levels from the Excel file)
         }
 
         private void OnConnectionChanged(OnlineGate.State state)
