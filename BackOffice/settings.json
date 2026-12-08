@@ -52,6 +52,8 @@
  "giftHours": 4.0,
  "giftCoins": 10,
  "giftAdMultiplier": 2,
+ "levelPlayAppKey": "",
+ "rewardedAdUnitId": "",
  "_vibration": "from sheet Vibration",
  "enableVibration": true,
  "vibrateKillMs": 80,
