@@ -253,9 +253,9 @@ namespace TerritoryIO.Gameplay
         [Header("Ads (Unity LevelPlay, rewarded ads only)")]
         [Tooltip("LevelPlay App Key of the Android app (LevelPlay dashboard > Apps). Empty = placeholder ads. " +
                  "Real ads start on the phone at the next launch after this is set.")]
-        public string levelPlayAppKey = "";
+        public string levelPlayAppKey = "2a5c6e10d";
         [Tooltip("LevelPlay rewarded ad unit id (LevelPlay dashboard > Ad units > Rewarded).")]
-        public string rewardedAdUnitId = "";
+        public string rewardedAdUnitId = "nbbsueknnlan70ht";
         [Tooltip("Out of lives: offer an ad that gives one more life.")]
         public bool offerAdForLife = true;
         [Tooltip("How many times per level the ad can give a life.")]
