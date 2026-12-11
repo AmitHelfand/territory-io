@@ -75,9 +75,9 @@ namespace TerritoryIO.Gameplay
         [Header("Human player")]
         public string humanName = "You";
         [Tooltip("(live) Units per second.")]
-        [Range(2f, 25f)] public float humanSpeed = 9f;
+        [Range(2f, 25f)] public float humanSpeed = 12f;
         [Tooltip("(live) Degrees per second. Higher = tighter circles. 720+ feels almost instant.")]
-        [Range(60f, 1080f)] public float humanTurnRate = 300f;
+        [Range(60f, 1080f)] public float humanTurnRate = 380f;
         [Tooltip("FloatingJoystick: drag from where you touch. PointTowardFinger: head toward your finger/cursor.")]
         public ControlScheme controlScheme = ControlScheme.FloatingJoystick;
         [Tooltip("Your tractor and trail colour (your field is corn).")]
@@ -101,9 +101,9 @@ namespace TerritoryIO.Gameplay
         [Tooltip("Number of enemies.")]
         [Range(0, 15)] public int botCount = 6;
         [Tooltip("(live) Units per second.")]
-        [Range(2f, 25f)] public float botSpeed = 8f;
+        [Range(2f, 25f)] public float botSpeed = 10.5f;
         [Tooltip("(live) Degrees per second.")]
-        [Range(60f, 1080f)] public float botTurnRate = 240f;
+        [Range(60f, 1080f)] public float botTurnRate = 300f;
         [Tooltip("How much bots chase and cut other trails. Each bot gets a random value in this range.")]
         [Range(0f, 1f)] public float aggressionMin = 0.2f;
         [Range(0f, 1f)] public float aggressionMax = 0.7f;
@@ -150,7 +150,7 @@ namespace TerritoryIO.Gameplay
         [Header("Crown challenge")]
         [Tooltip("A crown appears close to you. Take the land around it (circle it with your trail, or drive over it " +
                  "and get home) to win crownCoins coins.")]
-        public bool enableCrown = true;
+        public bool enableCrown = false;
         [Tooltip("(live) Seconds between crowns. The first one appears this long after the round starts.")]
         [Range(5f, 120f)] public float crownInterval = 45f;
         [Tooltip("(live) Seconds a crown stays on the map before it disappears.")]
@@ -195,7 +195,7 @@ namespace TerritoryIO.Gameplay
         [Tooltip("(live) Seconds a rocket stays on the map.")]
         [Range(3f, 30f)] public float nitroLifetime = 12f;
         [Tooltip("Seconds the ad lasts before nitro starts (the game is on hold).")]
-        [Range(1f, 30f)] public float nitroAdSeconds = 10f;
+        [Range(1f, 30f)] public float nitroAdSeconds = 15f;
         [Tooltip("(live) Seconds of nitro. It also ends at the first enemy you touch.")]
         [Range(3f, 60f)] public float nitroDuration = 12f;
         [Tooltip("(live) Your speed during nitro, times normal speed.")]
@@ -248,16 +248,18 @@ namespace TerritoryIO.Gameplay
         [Tooltip("Take this much of the map in ONE life (without dying) and the level is finished: a big sign rises " +
                  "and you go to the bonus level.")]
         [Range(10f, 100f)] public float bonusPercent = 75f;
-        [Tooltip("Seconds the bonus level lasts.")]
-        [Range(10f, 180f)] public float bonusSeconds = 40f;
+        [Tooltip("Seconds the bonus level (team battle) lasts.")]
+        [Range(10f, 180f)] public float bonusSeconds = 60f;
         [Tooltip("Size of the Antarctica map, in units (longest side).")]
-        [Range(30, 150)] public int bonusMapSize = 60;
-        [Tooltip("Crops lying on the bonus map (yours and others mixed).")]
-        [Range(5, 300)] public int bonusCrops = 60;
-        [Tooltip("How many of those crops are your crop (corn), in %.")]
-        [Range(5f, 100f)] public float bonusOwnCropPercent = 40f;
-        [Tooltip("Coins for every one of YOUR crops (corn) you take into your land.")]
-        [Range(0, 50)] public int bonusCoinsPerCrop = 2;
+        [Range(30, 250)] public int bonusMapSize = 110;
+        [Tooltip("Players per team: your team (corn, you + tractors) against the potato team.")]
+        [Range(1, 8)] public int bonusTeamSize = 4;
+        [Tooltip("Coins for every enemy you kill in the bonus level.")]
+        [Range(0, 100)] public int bonusKillCoins = 5;
+        [Tooltip("Your team owns this much of the map (%) = you win the bonus level.")]
+        [Range(10f, 100f)] public float bonusTeamPercent = 75f;
+        [Tooltip("Coins when your team wins the bonus level.")]
+        [Range(0, 1000)] public int bonusWinCoins = 30;
 
         [Header("Daily challenges")]
         [Tooltip("Play at least dailyChallengeMinutes a day, this many days in a row, to get the daily challenges.")]
@@ -277,6 +279,10 @@ namespace TerritoryIO.Gameplay
         public string levelPlayAppKey = "2a5c6e10d";
         [Tooltip("LevelPlay rewarded ad unit id (LevelPlay dashboard > Ad units > Rewarded).")]
         public string rewardedAdUnitId = "nbbsueknnlan70ht";
+        [Tooltip("After this many deaths in a level, an ad plays (once a level). 0 = never.")]
+        [Range(0, 9)] public int deathAdAfter = 2;
+        [Tooltip("Seconds of the ad after dying (placeholder ads; real LevelPlay ads last as long as the ad).")]
+        [Range(5f, 60f)] public float deathAdSeconds = 30f;
         [Tooltip("Out of lives: offer an ad that gives one more life.")]
         public bool offerAdForLife = true;
         [Tooltip("How many times per level the ad can give a life.")]

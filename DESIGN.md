@@ -406,3 +406,16 @@ angle offset.
   screen); later levels use each map's own size (110-170), as before. Excel Levels columns "Map size", "Tutorial tip".
 - The start screen has no Difficulty setting any more (v0.12.1): difficulty comes only from the back office.
 
+
+## v0.13 Second round of farm changes (2026-12-11)
+
+- Bigger maps: Excel "Map size" x1.3 (143-221 units). 6 enemies in every level (tutorials too).
+- Faster: humanSpeed 12, enemy speed 10.5, turning 380 / 300 degrees per second (Excel).
+- Walls don't kill: heads slide along the map edge (GameManager.SlideAlongWall), or turn round in a corner.
+- Kill an enemy: its land AND its trail become yours, so its land joins yours.
+- No crown (enableCrown false, Crown = No in every level).
+- Explosion prize: flash, shock wave, sparks and a camera shake (View/ExplosionEffect.cs).
+- Ads: nitro ad 15 s; after the 2nd death in a level a 30 s ad (deathAdAfter, deathAdSeconds; only where Ads = Yes).
+- Bonus level = team battle in Antarctica: you + 3 corn tractors vs 4 potatoes, 60 s; teammates can't kill each
+  other; 5 coins a kill; your team owns 75% = 30 coins and it ends; you die = it ends.
+- Daily challenges: the lobby button shows only when they are open; how to open them is not shown.

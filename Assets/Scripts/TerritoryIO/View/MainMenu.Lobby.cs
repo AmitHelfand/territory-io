@@ -291,16 +291,9 @@ namespace TerritoryIO.View
         private void RefreshChallenges()
         {
             GameSettings v = Values;
-            int days = Mathf.Max(1, v.dailyChallengeDays);
-            string today = $"Today you played <b>{Mathf.FloorToInt(DailyChallenges.MinutesToday)}</b> of {v.dailyChallengeMinutes:0} minutes" +
-                           (DailyChallenges.TodayCounted ? "  <color=#7CFF5C>(done)</color>" : "");
             if (!DailyChallenges.Open(v))
             {
-                challengeInfo.text =
-                    $"Play at least <b>{v.dailyChallengeMinutes:0} minutes</b> a day, <b>{days} days in a row</b>,\n" +
-                    "and the daily challenges open.\n\n" +
-                    $"Days in a row: <color=#FFD54A><b>{DailyChallenges.Streak} / {days}</b></color>\n" +
-                    $"<size=30>{today}</size>";
+                challengeInfo.text = "No challenges today.";
                 return;
             }
             challengeInfo.text =
@@ -308,7 +301,7 @@ namespace TerritoryIO.View
                     v.dailyKillsCoins, DailyChallenges.KillsDone) + "\n\n" +
                 ChallengeLine($"Own {v.dailyPercentGoal:0}% of a map in one life", $"best {DailyChallenges.BestToday:0}%",
                     v.dailyPercentCoins, DailyChallenges.PercentDone) + "\n\n" +
-                $"<size=28><color=#FFFFFF88>New challenges every day.  Days in a row: {DailyChallenges.Streak}</color></size>";
+                "<size=28><color=#FFFFFF88>New challenges every day.</color></size>";
         }
 
         private static string ChallengeLine(string what, string progress, int coins, bool done)
@@ -321,13 +314,13 @@ namespace TerritoryIO.View
         private void RefreshChallengeButton()
         {
             if (challengeButtonText == null) return;
-            GameSettings v = Values;
-            bool open = DailyChallenges.Open(v);
+            // The button shows only on days the challenges are open (how to open them is not shown).
+            bool open = DailyChallenges.Open(Values);
+            if (challengeButtonImage.gameObject.activeSelf != open) challengeButtonImage.gameObject.SetActive(open);
+            if (!open) return;
             int done = (DailyChallenges.KillsDone ? 1 : 0) + (DailyChallenges.PercentDone ? 1 : 0);
-            challengeButtonText.text = open
-                ? $"<b>TODAY'S\nCHALLENGES</b>\n<color=#FFD54A>{done} / 2 done</color>"
-                : $"<b>DAILY\nCHALLENGES</b>\n<size=26>{DailyChallenges.Streak} / {Mathf.Max(1, v.dailyChallengeDays)} days</size>";
-            challengeButtonImage.color = open && done < 2 ? ReadyColor : UiKit.ButtonColor;
+            challengeButtonText.text = $"<b>TODAY'S\nCHALLENGES</b>\n<color=#FFD54A>{done} / 2 done</color>";
+            challengeButtonImage.color = done < 2 ? ReadyColor : UiKit.ButtonColor;
         }
 
         private void BuildDaily()

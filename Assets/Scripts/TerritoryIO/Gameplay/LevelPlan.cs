@@ -24,7 +24,7 @@ namespace TerritoryIO.Gameplay
         [Tooltip("Number of enemies.")]
         public int botCount = 6;
         [Tooltip("Enemy speed, units per second (your speed is humanSpeed).")]
-        public float botSpeed = 8f;
+        public float botSpeed = 10.5f;
         public float aggressionMin = 0.2f;
         public float aggressionMax = 0.7f;
         public float greedMin = 0.2f;
@@ -107,7 +107,7 @@ namespace TerritoryIO.Gameplay
         public static int MapSizeFor(int index)
         {
             LevelTuning row = Row(index);
-            return row != null && row.mapSize > 0 ? Mathf.Clamp(row.mapSize, 20, 200) : MapFor(index).Size;
+            return row != null && row.mapSize > 0 ? Mathf.Clamp(row.mapSize, 20, 250) : MapFor(index).Size;
         }
 
         /// <summary>The tutorial tip of level index, or "" for a normal level.</summary>

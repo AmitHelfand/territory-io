@@ -46,6 +46,7 @@ namespace TerritoryIO.View
         private readonly int[] keys = new int[9]; // 3×3 neighbourhood of the cell being drawn
         private Color32[] landColors;
         private float cropTileCells = 24f;
+        private Func<int, int> cropOf = Crops.ForPlayer;
 
         // Shader mode
         private const byte EdgeWallKey = 254;
@@ -68,8 +69,10 @@ namespace TerritoryIO.View
         /// <param name="preferShader">Use the smooth land shader when the device supports it (GameSettings.landShader).</param>
         /// <param name="cropTile">Size (in cells) of one crop picture on the fields.</param>
         public void Init(GridMap map, Func<int, Color32> colorForPlayer, bool smoothEdges, bool drawFrame,
-            bool drawTrails, int checkerSize, int pixelsPerCell = 1, bool preferShader = true, float cropTile = 24f)
+            bool drawTrails, int checkerSize, int pixelsPerCell = 1, bool preferShader = true, float cropTile = 24f,
+            Func<int, int> cropForPlayer = null)
         {
+            cropOf = cropForPlayer ?? Crops.ForPlayer;
             cropTileCells = Mathf.Max(2f, cropTile);
             drawTrailCells = drawTrails;
             checkerCells = Mathf.Max(1, checkerSize);
@@ -144,7 +147,7 @@ namespace TerritoryIO.View
             for (int id = 1; id <= grid.MaxPlayers; id++)
             {
                 pal[id] = landColors[id];
-                pal[id].a = (byte)Crops.ForPlayer(id); // alpha = which crop is drawn on this land (Crops.cs)
+                pal[id].a = (byte)cropOf(id); // alpha = which crop is drawn on this land (Crops.cs)
                 pal[256 + id] = Palette.TrailColor(playerColor(id));
             }
             for (int key = grid.MaxPlayers + 1; key < 256; key++) pal[key].a = 255; // 255 = no crop pictures
