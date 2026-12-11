@@ -22,8 +22,10 @@ namespace TerritoryIO.View
         private float previewAngle;
         private float lobbyClock;
 
-        private GameObject dailyPanel, giftPanel, shopPanel;
-        private Button dailyClaim, dailyBack, giftOpen, giftAd, giftBack, shopBack;
+        private GameObject dailyPanel, giftPanel, shopPanel, challengePanel;
+        private Button dailyClaim, dailyBack, giftOpen, giftAd, giftBack, shopBack, challengeBack;
+        private Text challengeButtonText, challengeInfo;
+        private Image challengeButtonImage;
         private readonly List<Image> dayCards = new List<Image>();
         private readonly List<Text> dayTexts = new List<Text>();
         private Text dailyInfo, giftInfo;
@@ -90,6 +92,11 @@ namespace TerritoryIO.View
             giftButtonText = gift.GetComponentInChildren<Text>();
             giftButtonImage = gift.GetComponent<Image>();
 
+            // Today's challenges (under the daily reward): open after 3 days in a row of 10+ minutes.
+            Button challenge = UiKit.Button(t, "", new Vector2(-640f, -80f), new Vector2(340, 170), () => Show(challengePanel), 30);
+            challengeButtonText = challenge.GetComponentInChildren<Text>();
+            challengeButtonImage = challenge.GetComponent<Image>();
+
             // Bottom row.
             var small = new Vector2(300, 84);
             UiKit.Button(t, "SHOP", new Vector2(-330f, -432f), small, () => Show(shopPanel), 40);
@@ -128,11 +135,23 @@ namespace TerritoryIO.View
             landImg.color = (Color)Palette.Land(player);
             landImg.raycastTarget = false;
 
+            // A few corn pictures on your field.
+            Vector2[] spots = { new Vector2(-50f, 30f), new Vector2(45f, 45f), new Vector2(0f, -40f), new Vector2(-30f, -95f), new Vector2(70f, -40f) };
+            foreach (Vector2 spot in spots)
+            {
+                var corn = new GameObject("Corn", typeof(RectTransform), typeof(Image));
+                UiKit.Rect(corn, holder.transform, new Vector2(0.5f, 0.5f), spot, new Vector2(64, 64));
+                var cornImg = corn.GetComponent<Image>();
+                cornImg.sprite = SpriteFactory.Crop(Crops.Corn);
+                cornImg.raycastTarget = false;
+            }
+
+            // Your tractor (or your own picture, if one is set in GameSettings).
             var head = new GameObject("Head", typeof(RectTransform), typeof(Image));
-            previewHead = UiKit.Rect(head, holder.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(70, 70));
+            previewHead = UiKit.Rect(head, holder.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(110, 110));
             var headImg = head.GetComponent<Image>();
-            headImg.sprite = game.settings.humanSprite != null ? game.settings.humanSprite : SpriteFactory.RoundedSquare;
-            headImg.color = game.settings.humanSprite != null && !game.settings.tintSprites ? Color.white : player;
+            headImg.sprite = game.settings.humanSprite != null ? game.settings.humanSprite : SpriteFactory.Tractor(player);
+            headImg.color = game.settings.humanSprite != null && game.settings.tintSprites ? player : Color.white;
             headImg.raycastTarget = false;
         }
 
@@ -166,6 +185,7 @@ namespace TerritoryIO.View
             dailyButtonText.text = $"<b>DAILY REWARD</b>\n<size=30>Day {Rewards.DailyToday + 1} of {Rewards.Days}</size>\n" +
                                    (dailyReady ? "<color=#FFD54A><b>READY!</b></color>" : "<size=28><color=#FFFFFF88>Come back tomorrow</color></size>");
             dailyButtonImage.color = dailyReady ? ReadyColor : UiKit.ButtonColor;
+            RefreshChallengeButton();
             RefreshGiftButton();
         }
 
@@ -228,6 +248,7 @@ namespace TerritoryIO.View
 
         private void BuildLobbyPanels()
         {
+            BuildChallenges();
             BuildDaily();
             BuildGift();
             BuildShop();
@@ -239,6 +260,8 @@ namespace TerritoryIO.View
             dailyPanel.SetActive(panel == dailyPanel);
             giftPanel.SetActive(panel == giftPanel);
             shopPanel.SetActive(panel == shopPanel);
+            challengePanel.SetActive(panel == challengePanel);
+            if (panel == challengePanel) RefreshChallenges();
             if (panel == dailyPanel) RefreshDaily();
             if (panel == giftPanel) RefreshGiftPanel();
         }
@@ -247,7 +270,64 @@ namespace TerritoryIO.View
         {
             if (panel == dailyPanel) return (Rewards.DailyReady ? dailyClaim : dailyBack).gameObject;
             if (panel == giftPanel) return (Rewards.GiftReady ? giftOpen : giftBack).gameObject;
+            if (panel == challengePanel) return challengeBack.gameObject;
             return shopBack.gameObject;
+        }
+
+        // ------------------------------------------------------------------ today's challenges
+
+        private void BuildChallenges()
+        {
+            challengePanel = Container("Challenges");
+            Transform t = UiKit.Panel(challengePanel.transform, "Box", new Vector2(1300, 680), UiKit.PanelColor);
+            UiKit.Text(t, "Header", "<b>TODAY'S CHALLENGES</b>", 64, TextAnchor.MiddleCenter,
+                new Vector2(0.5f, 1f), new Vector2(0f, -70f), new Vector2(1200, 90));
+            challengeInfo = UiKit.Text(t, "Info", "", 36, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f),
+                new Vector2(0f, 30f), new Vector2(1200, 380));
+            challengeBack = UiKit.Button(t, "BACK", new Vector2(0f, 80f), new Vector2(340, 96), () => Show(mainPanel),
+                40, new Vector2(0.5f, 0f));
+        }
+
+        private void RefreshChallenges()
+        {
+            GameSettings v = Values;
+            int days = Mathf.Max(1, v.dailyChallengeDays);
+            string today = $"Today you played <b>{Mathf.FloorToInt(DailyChallenges.MinutesToday)}</b> of {v.dailyChallengeMinutes:0} minutes" +
+                           (DailyChallenges.TodayCounted ? "  <color=#7CFF5C>(done)</color>" : "");
+            if (!DailyChallenges.Open(v))
+            {
+                challengeInfo.text =
+                    $"Play at least <b>{v.dailyChallengeMinutes:0} minutes</b> a day, <b>{days} days in a row</b>,\n" +
+                    "and the daily challenges open.\n\n" +
+                    $"Days in a row: <color=#FFD54A><b>{DailyChallenges.Streak} / {days}</b></color>\n" +
+                    $"<size=30>{today}</size>";
+                return;
+            }
+            challengeInfo.text =
+                ChallengeLine($"Kill {v.dailyKillsGoal} enemies", $"{Mathf.Min(DailyChallenges.KillsToday, v.dailyKillsGoal)} / {v.dailyKillsGoal}",
+                    v.dailyKillsCoins, DailyChallenges.KillsDone) + "\n\n" +
+                ChallengeLine($"Own {v.dailyPercentGoal:0}% of a map in one life", $"best {DailyChallenges.BestToday:0}%",
+                    v.dailyPercentCoins, DailyChallenges.PercentDone) + "\n\n" +
+                $"<size=28><color=#FFFFFF88>New challenges every day.  Days in a row: {DailyChallenges.Streak}</color></size>";
+        }
+
+        private static string ChallengeLine(string what, string progress, int coins, bool done)
+        {
+            string prize = $"<color=#FFD54A>●</color> {coins}";
+            return done ? $"<b>{what}</b>   <color=#7CFF5C>DONE</color>  {prize}"
+                : $"<b>{what}</b>   <color=#FFD54A>{progress}</color>   {prize}";
+        }
+
+        private void RefreshChallengeButton()
+        {
+            if (challengeButtonText == null) return;
+            GameSettings v = Values;
+            bool open = DailyChallenges.Open(v);
+            int done = (DailyChallenges.KillsDone ? 1 : 0) + (DailyChallenges.PercentDone ? 1 : 0);
+            challengeButtonText.text = open
+                ? $"<b>TODAY'S\nCHALLENGES</b>\n<color=#FFD54A>{done} / 2 done</color>"
+                : $"<b>DAILY\nCHALLENGES</b>\n<size=26>{DailyChallenges.Streak} / {Mathf.Max(1, v.dailyChallengeDays)} days</size>";
+            challengeButtonImage.color = open && done < 2 ? ReadyColor : UiKit.ButtonColor;
         }
 
         private void BuildDaily()

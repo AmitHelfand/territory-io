@@ -2,49 +2,62 @@ using UnityEngine;
 
 namespace TerritoryIO.View
 {
-    /// <summary>Territory.io colour theme: dark ink-blue arena, neon players.</summary>
+    /// <summary>The colours of one kind of map: grass, fence, what lies outside the map.</summary>
+    public struct ArenaTheme
+    {
+        /// <summary>Empty land: a checkerboard of these two colours.</summary>
+        public Color32 FloorA, FloorB;
+        /// <summary>The map's edge (a fence on the farm, ice in Antarctica).</summary>
+        public Color32 Wall;
+        /// <summary>Everything outside the map (and the camera background).</summary>
+        public Color32 Outside;
+    }
+
+    /// <summary>Territory.io colour theme: a bright, happy farm. Every player is a crop (see Crops.cs).</summary>
     public static class Palette
     {
-        public static readonly Color32 Background = new Color32(10, 14, 28, 255);
-        public static readonly Color32 Wall = new Color32(255, 70, 110, 255);
-        public static readonly Color32 EmptyA = new Color32(22, 28, 48, 255);
-        public static readonly Color32 EmptyB = new Color32(26, 33, 56, 255);
-        public static readonly Color32 HeadOutline = new Color32(8, 10, 20, 255);
-
-        public static readonly Color32[] Players =
+        /// <summary>Normal levels: green grass, wooden fence, blue water around.</summary>
+        public static readonly ArenaTheme Farm = new ArenaTheme
         {
-            new Color32(0, 229, 255, 255),   // cyan (human by default)
-            new Color32(255, 196, 0, 255),   // amber
-            new Color32(124, 255, 92, 255),  // lime
-            new Color32(255, 92, 205, 255),  // magenta
-            new Color32(160, 120, 255, 255), // violet
-            new Color32(255, 128, 64, 255),  // orange
-            new Color32(64, 160, 255, 255),  // azure
-            new Color32(255, 240, 120, 255), // lemon
-            new Color32(64, 255, 190, 255),  // mint
-            new Color32(255, 96, 96, 255),   // coral
-            new Color32(200, 255, 255, 255), // ice
-            new Color32(190, 140, 90, 255),  // copper
+            FloorA = new Color32(150, 208, 96, 255),
+            FloorB = new Color32(138, 198, 88, 255),
+            Wall = new Color32(150, 98, 52, 255),
+            Outside = new Color32(110, 190, 235, 255),
         };
 
-        public static Color32 ForPlayer(int playerId)
+        /// <summary>The bonus level: snow and ice, dark sea around.</summary>
+        public static readonly ArenaTheme Snow = new ArenaTheme
         {
-            return Players[(playerId - 1) % Players.Length];
-        }
+            FloorA = new Color32(236, 246, 252, 255),
+            FloorB = new Color32(220, 236, 248, 255),
+            Wall = new Color32(150, 200, 230, 255),
+            Outside = new Color32(40, 96, 150, 255),
+        };
 
-        /// <summary>Land tint: slightly darker than the head colour.</summary>
-        public static Color32 Land(Color32 c) => Scale(c, 0.78f);
+        /// <summary>The theme of the map being played (GameManager sets it when it builds a map).</summary>
+        public static ArenaTheme Current = Farm;
 
-        /// <summary>Trail: lighter tint blended over what is underneath.</summary>
-        public static Color32 Trail(Color32 player, Color32 under)
-        {
-            Color32 light = Color32.Lerp(player, new Color32(255, 255, 255, 255), 0.35f);
-            return Color32.Lerp(under, light, 0.75f);
-        }
+        public static Color32 Background => Current.Outside;
+        public static Color32 Wall => Current.Wall;
+        public static Color32 EmptyA => Current.FloorA;
+        public static Color32 EmptyB => Current.FloorB;
+        /// <summary>Dark outline around heads, prizes and icons.</summary>
+        public static readonly Color32 HeadOutline = new Color32(40, 30, 24, 255);
+        /// <summary>The lobby and menus: a sunny farm green.</summary>
+        public static readonly Color32 MenuBackground = new Color32(96, 168, 74, 255);
 
-        private static Color32 Scale(Color32 c, float k)
-        {
-            return new Color32((byte)(c.r * k), (byte)(c.g * k), (byte)(c.b * k), 255);
-        }
+        /// <summary>Player colours = crop colours (player 1 = corn, then tomato, potato...).</summary>
+        public static Color32[] Players => Crops.Colors;
+
+        public static Color32 ForPlayer(int playerId) => Crops.Colors[Crops.ForPlayer(playerId)];
+
+        /// <summary>Land tint: a light, sunny version of the crop colour (the crop pictures are drawn on top).</summary>
+        public static Color32 Land(Color32 c) => Color32.Lerp(c, new Color32(255, 250, 230, 255), 0.5f);
+
+        /// <summary>Trail colour: the crop colour itself, so it stands out on the land.</summary>
+        public static Color32 TrailColor(Color32 player) => player;
+
+        /// <summary>Trail blended over what is underneath (texture fallback).</summary>
+        public static Color32 Trail(Color32 player, Color32 under) => Color32.Lerp(under, player, 0.8f);
     }
 }

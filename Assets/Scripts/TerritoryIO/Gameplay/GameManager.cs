@@ -43,6 +43,7 @@ namespace TerritoryIO.Gameplay
         /// <summary>Short news line for the HUD (crown appeared, land stolen...) and when it was set (RoundTime).</summary>
         public string News { get; private set; }
         public float NewsTime { get; private set; }
+        public float NewsSeconds { get; private set; } = 2.5f;
 
         /// <summary>True when playing the levels (maps shaped like continents and states).</summary>
         public bool UsingLevels { get; private set; }
@@ -67,6 +68,17 @@ namespace TerritoryIO.Gameplay
         public Pickup Ghost => ghost;
         public Pickup Explosion => explosion;
         public bool CanBuyLife => InGame && State != GameState.Victory && Lives < Settings.maxLives;
+
+        /// <summary>Level progress (%) banked from the lives you already lost (the most land you had in each).</summary>
+        public float BankedPercent { get; private set; }
+        /// <summary>The most land (%) you had in the life you are playing now.</summary>
+        public float TryPercent { get; private set; }
+        /// <summary>Level progress in %: banked lives + this life. The level is finished at winPercent (100).</summary>
+        public float LevelProgress => Mathf.Min(100f, BankedPercent + TryPercent);
+        /// <summary>The level's tutorial tip ("" = not a tutorial level).</summary>
+        public string Tip { get; private set; } = "";
+        /// <summary>The level was finished with bonusPercent (75%) in one life: the bonus level comes next.</summary>
+        public bool BonusEarned { get; private set; }
 
         /// <summary>Grid cells per world unit (GameSettings.resolution). All "units" settings are multiplied by it.</summary>
         public int Res { get; private set; } = 1;
@@ -138,6 +150,7 @@ namespace TerritoryIO.Gameplay
         /// <summary>Removes the running game (if any) and shows the start screen.</summary>
         public void ShowMenu()
         {
+            InBonus = false;
             TearDownWorld();
             if (menu != null) return;
             menu = new GameObject("StartScreen").AddComponent<MainMenu>();
@@ -168,6 +181,18 @@ namespace TerritoryIO.Gameplay
         /// <summary>Victory panel's NEXT LEVEL: builds the next level's map (back to level 1 after the last).</summary>
         public void NextLevel()
         {
+            if (InBonus)
+            {
+                // After the bonus level: the next level (it was already chosen when the level was finished).
+                InBonus = false;
+                BuildWorld(startedFromMenu);
+                return;
+            }
+            if (BonusEarned && State == GameState.Victory)
+            {
+                StartBonusLevel(); // GameManager.Bonus.cs
+                return;
+            }
             if (!UsingLevels)
             {
                 StartRound();
@@ -204,6 +229,7 @@ namespace TerritoryIO.Gameplay
             // This level's numbers and features from the back office (enemies, speed, goal, which prizes, ads).
             levelRow = UsingLevels ? LevelPlan.Row(LevelIndex) : null;
             if (levelRow != null) levelRow.ApplyTo(run);
+            if (InBonus) SetUpBonusSettings(); // GameManager.Bonus.cs: no enemies, no prizes, one life
             CopyLiveSettings();
 
             rng = run.seed == 0 ? new System.Random() : new System.Random(run.seed);
@@ -220,11 +246,13 @@ namespace TerritoryIO.Gameplay
             if (UsingLevels)
             {
                 // The map is the level's outline, its longest side Level.Size units, plus a margin of wall.
-                Level = LevelPlan.MapFor(LevelIndex);
+                // Map size grows from level to level (back office "Map size"); the bonus level is Antarctica.
+                Level = InBonus ? Levels.Antarctica : LevelPlan.MapFor(LevelIndex);
+                int size = InBonus ? Mathf.Clamp(run.bonusMapSize, 30, 150) : LevelPlan.MapSizeFor(LevelIndex);
                 Vector2 extent = Level.Extent;
                 const int marginUnits = 3;
-                w = (Mathf.Max(20, Mathf.RoundToInt(Level.Size * extent.x)) + 2 * marginUnits) * Res;
-                h = (Mathf.Max(20, Mathf.RoundToInt(Level.Size * extent.y)) + 2 * marginUnits) * Res;
+                w = (Mathf.Max(20, Mathf.RoundToInt(size * extent.x)) + 2 * marginUnits) * Res;
+                h = (Mathf.Max(20, Mathf.RoundToInt(size * extent.y)) + 2 * marginUnits) * Res;
                 mask = MapShapes.BuildLevel(Level, w, h, marginUnits * Res);
             }
             else
@@ -236,13 +264,16 @@ namespace TerritoryIO.Gameplay
                 mask = MapShapes.Build(run, w, h);
             }
             Grid = new GridMap(w, h, run.botCount + 1, mask);
+            Tip = UsingLevels && !InBonus ? LevelPlan.TipFor(LevelIndex) : "";
+            Palette.Current = InBonus ? Palette.Snow : Palette.Farm;
 
             SetupCamera();
             CreatePlayers();
 
             territory = new GameObject("Territory").AddComponent<TerritoryRenderer>();
             territory.Init(Grid, id => players[id - 1].Color, run.smoothLandEdges,
-                !UsingLevels && run.mapShape == MapShape.Rectangle, !run.smoothTrails, 4 * Res, run.landDetail, run.landShader);
+                !UsingLevels && run.mapShape == MapShape.Rectangle, !run.smoothTrails, 4 * Res, run.landDetail, run.landShader,
+                3f * Res);
 
             hud = new GameObject("HUD").AddComponent<HudController>();
             hud.Init(this);
@@ -281,6 +312,7 @@ namespace TerritoryIO.Gameplay
             RemovePrize(ref ghost);
             RemovePrize(ref explosion);
             ResetChallenge();
+            ClearBonusItems();
             InAd = false;
             if (cameraFollow != null) cameraFollow.Target = null;
             if (run != null) Destroy(run);
@@ -360,6 +392,9 @@ namespace TerritoryIO.Gameplay
             News = null;
             Lives = Mathf.Max(1, run.livesPerLevel);
             CoinsThisRound = 0;
+            BankedPercent = 0f;
+            TryPercent = 0f;
+            BonusEarned = false;
             adLivesUsed = 0;
             RemovePrize(ref sword);
             RemovePrize(ref nitro);
@@ -371,7 +406,8 @@ namespace TerritoryIO.Gameplay
             lastPrizeTime = -999f;
             nextNitroTime = run.nitroInterval;
             foreach (Player p in players) SpawnPlayer(p, true);
-            if (Level != null) SetNews($"Level {LevelIndex + 1}: {Level.Name}");
+            if (InBonus) StartBonus(); // GameManager.Bonus.cs: crops on the map, the clock
+            else if (Level != null) SetNews($"Level {LevelIndex + 1}: {Level.Name}");
 
             State = GameState.Playing;
             EndReason = null;
@@ -487,7 +523,20 @@ namespace TerritoryIO.Gameplay
                 UpdateProximityVibration();
 
                 if (Human.Alive)
-                    Human.BestPercent = Mathf.Max(Human.BestPercent, Grid.AreaPercent(Human.Id));
+                {
+                    float now = Grid.AreaPercent(Human.Id);
+                    Human.BestPercent = Mathf.Max(Human.BestPercent, now);
+                    TryPercent = Mathf.Max(TryPercent, now);
+                }
+                if (InBonus) UpdateBonus(dt);
+                UpdateDaily(dt); // GameManager.Daily.cs: play time and today's challenges
+            }
+
+            // 75% in one life: the sign rises, then the bonus level starts by itself.
+            if (ShowingBonusSign && Time.unscaledTime - endTime > BonusSignSeconds)
+            {
+                StartBonusLevel();
+                return;
             }
 
             // Space / Enter on the end panel: next level after a win, restart the level when out of lives.
@@ -614,9 +663,20 @@ namespace TerritoryIO.Gameplay
             CheckVictory(p);
         }
 
+        /// <summary>
+        /// The level is finished when the level progress (the land of every life added up) reaches winPercent (100%),
+        /// or at once when you own bonusPercent (75%) in one life: then the bonus level comes next.
+        /// </summary>
         private void CheckVictory(Player p)
         {
-            if (p != Human || !p.Alive || State != GameState.Playing || Grid.AreaPercent(p.Id) < run.winPercent) return;
+            if (p != Human || !p.Alive || State != GameState.Playing) return;
+            float now = Grid.AreaPercent(p.Id);
+            TryPercent = Mathf.Max(TryPercent, now);
+            if (InBonus) return;  // the bonus level ends by its clock (GameManager.Bonus.cs)
+            DailyOnePercent(now); // daily challenge "80% in one shot"
+
+            bool bonus = UsingLevels && now >= run.bonusPercent;
+            if (!bonus && BankedPercent + TryPercent < run.winPercent - 0.001f) return;
 
             // Level finished: coins, and the next level opens.
             AddCoins(run.coinsPerLevel);
@@ -626,7 +686,9 @@ namespace TerritoryIO.Gameplay
                 Progress.CurrentLevel = (LevelIndex + 1) % LevelPlan.Count;
             }
             string where = Level != null ? Level.Name : "the arena";
-            EndRound(GameState.Victory, $"You own {run.winPercent:0}% of {where}!", Grid.AreaPercent(p.Id));
+            BonusEarned = bonus;
+            EndRound(GameState.Victory, bonus ? $"{run.bonusPercent:0}% of {where} in one life!  BONUS LEVEL!"
+                : $"You finished {where}!", bonus ? now : LevelProgress);
         }
 
         private void Kill(Player victim, Player killer, string reason)
@@ -637,11 +699,11 @@ namespace TerritoryIO.Gameplay
             foreach (Vector2Int c in victim.Trail)
                 if (Grid.GetTrail(c.x, c.y) == victim.Id) Grid.SetTrail(c.x, c.y, 0);
 
-            // Your land stays when you lose a life (until the level starts over).
-            // Crown mode: the killer gets ALL of the victim's land instead of it turning neutral.
-            bool keepLand = victim == Human;
-            bool steal = !keepLand && killer != null && killer != victim && killer.Alive && killer.HasCrown;
-            int stolen = keepLand ? 0 : steal ? Grid.TransferOwner(victim.Id, killer.Id) : Grid.ClearOwner(victim.Id);
+            // You kill an enemy = ALL of its land becomes yours. Enemies killed by others lose their land.
+            // You lose a life = your land is cleared (you start again small), but it is kept in your level progress.
+            bool steal = victim != Human && killer == Human && killer.Alive;
+            if (victim == Human) BankLife();
+            int stolen = steal ? Grid.TransferOwner(victim.Id, killer.Id) : Grid.ClearOwner(victim.Id);
             victim.Die();
 
             if (killer != null && killer != victim)
@@ -653,11 +715,12 @@ namespace TerritoryIO.Gameplay
                     SetNews($"You got {victim.DisplayName}!  +{run.coinsPerKill} coins");
                 }
             }
+            if (killer == Human && victim != Human) DailyOnKill(); // daily challenge "100 kills"
             if (steal && stolen > 0)
             {
-                SetNews(killer == Human ? $"You took {victim.DisplayName}'s land!"
-                    : victim == Human ? $"{killer.DisplayName} took your land with the crown!"
-                    : $"{killer.DisplayName} took {victim.DisplayName}'s land!");
+                SetNews($"You got {victim.DisplayName}!  Its land is yours" +
+                        (run.coinsPerKill > 0 ? $"  +{run.coinsPerKill} coins" : ""));
+                solver.FillEnclosed(Grid, killer.Id); // holes inside the new land are yours too
                 CheckVictory(killer);
             }
             ChallengeOnKill(victim, killer);
@@ -682,21 +745,36 @@ namespace TerritoryIO.Gameplay
             CoinsThisRound += amount;
         }
 
-        /// <summary>You lost a life: come back inside your land, or (no lives left) the game waits for your choice.</summary>
+        /// <summary>You are losing a life: the most land you had in it is added to the level progress.</summary>
+        private void BankLife()
+        {
+            if (State != GameState.Playing || Grid == null || InBonus) return;
+            TryPercent = Mathf.Max(TryPercent, Grid.AreaPercent(Human.Id));
+            BankedPercent = Mathf.Min(100f, BankedPercent + TryPercent);
+            TryPercent = 0f;
+        }
+
+        /// <summary>You lost a life: come back on a small new piece of land, or (no lives left) the game waits for your choice.</summary>
         private void HumanDied(string reason, float percent)
         {
+            if (InBonus)
+            {
+                EndBonus(reason); // GameManager.Bonus.cs: one life only, the bonus is over
+                return;
+            }
             Lives--;
             if (Lives > 0)
             {
-                SetNews(Lives == 1 ? $"{reason}!  Last life!" : $"{reason}!  {Lives} lives left");
+                SetNews((Lives == 1 ? $"{reason}!  Last life!" : $"{reason}!  {Lives} lives left") +
+                        $"  Progress {LevelProgress:0}%", 3.5f);
                 StartCoroutine(RespawnHumanLater());
                 return;
             }
 
-            // Out of lives. Your land stays until you choose: buy a life, or restart the level.
+            // Out of lives. Your level progress stays until you choose: buy a life, or restart the level.
             State = GameState.GameOver;
             EndReason = reason;
-            EndPercent = percent;
+            EndPercent = LevelProgress;
             EndRank = 0;
             endTime = Time.unscaledTime;
         }
@@ -825,19 +903,21 @@ namespace TerritoryIO.Gameplay
 
         // ------------------------------------------------------------------ crown power-up
 
-        private void SetNews(string text)
+        /// <param name="seconds">How long the HUD shows it.</param>
+        private void SetNews(string text, float seconds = 2.5f)
         {
             News = text;
             NewsTime = RoundTime;
+            NewsSeconds = seconds;
         }
 
-        /// <summary>Runs the crown: counts down crown mode, spawns, expires and hands out crowns.</summary>
+        /// <summary>
+        /// The crown challenge: a crown appears close to you. Take the land under it (circle it with your trail,
+        /// or drive over it and get back home) before it disappears = crownCoins coins.
+        /// </summary>
         private void UpdateCrown(float dt)
         {
             RoundTime += dt;
-            float headSize = run.headSize * Res;
-            foreach (Player p in players)
-                if (p.Alive) p.TickCrown(dt, headSize);
 
             if (!run.enableCrown)
             {
@@ -847,7 +927,7 @@ namespace TerritoryIO.Gameplay
 
             if (crown == null)
             {
-                if (RoundTime >= nextCrownTime)
+                if (RoundTime >= nextCrownTime && Human.Alive)
                 {
                     SpawnCrown();
                     lastPrizeTime = RoundTime;
@@ -862,16 +942,14 @@ namespace TerritoryIO.Gameplay
                 return;
             }
 
-            float r = run.crownPickupRadius * Res;
-            foreach (Player p in players)
+            // Is the land under the crown yours now?
+            var cell = new Vector2Int(Mathf.FloorToInt(crown.Position.x), Mathf.FloorToInt(crown.Position.y));
+            if (Human.Alive && Grid.GetOwner(cell.x, cell.y) == Human.Id)
             {
-                if (!p.Alive || !(p.IsHuman || run.botsCanGrabCrown)) continue;
-                if ((p.Position - crown.Position).sqrMagnitude > r * r) continue;
-                p.SetCrown(run.crownDuration);
-                SetNews(p == Human ? "CROWN! Kill enemies now to take ALL their land!"
-                    : $"{p.DisplayName} grabbed the crown!");
                 RemoveCrown();
-                return;
+                AddCoins(run.crownCoins);
+                SetNews($"CROWN!  You took the land around it.  +{run.crownCoins} coins");
+                VibrateOnPrize();
             }
         }
 
@@ -881,7 +959,7 @@ namespace TerritoryIO.Gameplay
             crown = new GameObject("Crown").AddComponent<Pickup>();
             crown.Setup(PickupKind.Crown, SpriteFactory.Crown, SpriteFactory.Arrow, Player.CellCenter(cell),
                 run.crownSize * Res, run.crownLifetime, run.crownBlinkTime);
-            SetNews("A crown appeared!");
+            SetNews($"A crown!  Take the land around it for +{run.crownCoins} coins", 3.5f);
         }
 
         private void RemoveCrown()
@@ -890,84 +968,15 @@ namespace TerritoryIO.Gameplay
             crown = null;
         }
 
-        /// <summary>
-        /// Early in the round: a random free spot. As the round goes on it gets more and more likely
-        /// to appear at an enemy's land (always, after crownNearEnemyAfter seconds; default 0 = always):
-        /// inside it (crownInsideEnemy, hard to get) or just outside its border.
-        /// </summary>
+        /// <summary>A spot close to you (crownMaxDistance), on land that is not yours yet.</summary>
         private Vector2Int FindCrownCell()
         {
-            float progress = run.crownNearEnemyAfter <= 0f ? 1f : Mathf.Clamp01(RoundTime / run.crownNearEnemyAfter);
-            if (rng.NextDouble() < progress && TryCellNearEnemy(out Vector2Int near)) return near;
+            for (int attempt = 0; attempt < 400; attempt++)
+            {
+                Vector2Int c = RandomCellInReach();
+                if (IsGoodCrownCell(c, Human.Id) && Grid.GetOwner(c.x, c.y) == 0) return c;
+            }
             return FindFreeCrownCell();
-        }
-
-        private bool TryCellNearEnemy(out Vector2Int result)
-        {
-            result = default;
-            var enemies = new List<Player>();
-            float reach = CrownReach;
-            foreach (Player q in players)
-            {
-                if (!q.Alive || q == Human || Grid.Area(q.Id) == 0) continue;
-                if (reach > 0f && Grid.GetOwnerBounds(q.Id, out int x0, out int y0, out int x1, out int y1))
-                {
-                    // Skip enemies whose land is nowhere near you.
-                    float nx = Mathf.Clamp(Human.Position.x, x0, x1 + 1), ny = Mathf.Clamp(Human.Position.y, y0, y1 + 1);
-                    if ((new Vector2(nx, ny) - Human.Position).sqrMagnitude > reach * reach) continue;
-                }
-                enemies.Add(q);
-            }
-            if (enemies.Count == 0) return false;
-
-            int extra = Mathf.Max(1, Mathf.RoundToInt(run.crownEnemyDistance * Res));
-            for (int attempt = 0; attempt < 60; attempt++)
-            {
-                Player enemy = enemies[rng.Next(enemies.Count)];
-                if (!Grid.GetOwnerBounds(enemy.Id, out int minX, out int minY, out int maxX, out int maxY)) continue;
-
-                // A random cell of the enemy's land...
-                Vector2Int start = default;
-                bool found = false;
-                for (int i = 0; i < 60 && !found; i++)
-                {
-                    start = new Vector2Int(rng.Next(minX, maxX + 1), rng.Next(minY, maxY + 1));
-                    found = Grid.GetOwner(start.x, start.y) == enemy.Id;
-                }
-                if (!found) continue;
-
-                // ...then walk in a random direction until we leave their land, and a little further.
-                float a = (float)rng.NextDouble() * Mathf.PI * 2f;
-                Vector2 dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
-                Vector2 pos = Player.CellCenter(start);
-                int outside = -1;
-                for (int step = 0; step < Grid.Width + Grid.Height; step++)
-                {
-                    pos += dir;
-                    int x = Mathf.FloorToInt(pos.x), y = Mathf.FloorToInt(pos.y);
-                    if (!Grid.IsPlayable(x, y)) break;
-                    if (outside < 0 && Grid.GetOwner(x, y) != enemy.Id)
-                    {
-                        outside = 0;
-                        if (run.crownInsideEnemy)
-                        {
-                            // Hard to get: step back INTO their land, crownEnemyDistance from the border.
-                            Vector2 back = pos - dir * extra;
-                            var inside = new Vector2Int(Mathf.FloorToInt(back.x), Mathf.FloorToInt(back.y));
-                            if (Grid.IsPlayable(inside.x, inside.y) && Grid.GetOwner(inside.x, inside.y) == enemy.Id &&
-                                IsGoodCrownCell(inside, -1) && InCrownReach(inside)) { result = inside; return true; }
-                            break;
-                        }
-                    }
-                    if (outside >= 0 && ++outside >= extra)
-                    {
-                        var c = new Vector2Int(x, y);
-                        if (IsGoodCrownCell(c, enemy.Id) && InCrownReach(c)) { result = c; return true; }
-                        break;
-                    }
-                }
-            }
-            return false;
         }
 
         private Vector2Int FindFreeCrownCell()
@@ -1000,9 +1009,9 @@ namespace TerritoryIO.Gameplay
         {
             float reach = CrownReach;
             if (reach <= 0f) return new Vector2Int(rng.Next(1, Grid.Width - 1), rng.Next(1, Grid.Height - 1));
-            // Not right on top of you either: between 30% and 100% of the reach.
+            // Not right on top of you either: between 40% and 100% of the reach.
             float a = (float)rng.NextDouble() * Mathf.PI * 2f;
-            float r = reach * Mathf.Lerp(0.3f, 1f, (float)rng.NextDouble());
+            float r = reach * Mathf.Lerp(0.4f, 1f, (float)rng.NextDouble());
             Vector2 p = Human.Position + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r;
             return new Vector2Int(Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.y));
         }

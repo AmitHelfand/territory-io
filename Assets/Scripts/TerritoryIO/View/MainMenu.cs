@@ -51,7 +51,7 @@ namespace TerritoryIO.View
             var bg = new GameObject("Background", typeof(RectTransform), typeof(Image));
             bg.transform.SetParent(transform, false);
             UiKit.Stretch((RectTransform)bg.transform);
-            bg.GetComponent<Image>().color = Palette.Background;
+            bg.GetComponent<Image>().color = Palette.MenuBackground;
             MakeFloaters(bg.transform);
 
             options.ApplySound();

@@ -22,7 +22,7 @@ of the game.
 | Sheet | What is in it |
 |---|---|
 | Read me | These rules, short |
-| Levels | One row per level (75 now): Map, Land to win %, Enemies, Enemy speed, Aggression min/max, Greed min/max, Caution, Enemies hunt you, Ads (No in levels 1-3) |
+| Levels | One row per level (75 now): Map, Land to win % (100 = the whole map, added up over your lives), Enemies, Enemy speed, Aggression min/max, Greed min/max, Caution, Enemies hunt you, Ads (No in levels 1-3), Map size (units, grows level by level), Tutorial tip (text shown at the start; levels 1-3) |
 | Features per level | One row per level: Crown, Sword, Nitro rocket, Ghost, Explosion, Enemy against the clock (Yes / No) |
 | Main settings | Same in every level: lives, coins, your speed, prize timings, ad for a life |
 | Vibration | Phone vibration on kill, on death, and the warning when an enemy gets close |
@@ -32,7 +32,7 @@ of the game.
 - Don't rename the sheets, the column titles (row 1) or anything in the **Key** column.
 - Yes / No and true / false cells: pick from the little list in the cell.
 - More levels: add rows at the bottom with the next numbers (on both level sheets). Fewer: delete rows at the bottom.
-- **Map** must be one of: Australia, Texas, Africa, South America, California, Europe, North America, Asia.
+- **Map** must be one of: Colorado, Wyoming, Utah, California, Texas, Australia, South America, Africa, Europe, North America, Asia.
 - A feature is on in a level only when its main switch in Main settings (for example `enableCrown`) is also `true`.
 - Made a mistake? The action fails: a red X next to the commit on GitHub, and GitHub emails you. Click the red X,
   then **Details**, to read what is wrong (for example "Levels, level 12, Enemy speed: 'fast' should be a number").

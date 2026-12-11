@@ -31,7 +31,7 @@ namespace TerritoryIO.Gameplay
 
     /// <summary>
     /// The levels, in order. Each map is the outline of a real continent or US state
-    /// (simplified from the public-domain Natural Earth map data, largest landmass only, so every
+    /// (simplified from the public-domain Natural Earth map data; Colorado, Wyoming and Utah are their straight borders; largest landmass only, so every
     /// part of the map can be reached). To add a level: copy one block and change the numbers,
     /// or draw your own outline with x, y pairs from 0 to 1.
     /// </summary>
@@ -43,6 +43,22 @@ namespace TerritoryIO.Gameplay
 
         public static readonly LevelInfo[] All =
         {
+            // Simple, small states first: the tutorial levels (levels 1-3).
+            new LevelInfo
+            {
+                Name = "Colorado", Kind = "US state", Size = 40,
+                Outline = new[] { 0.000f, 0.000f, 1.000f, 0.000f, 1.000f, 0.735f, 0.000f, 0.735f }
+            },
+            new LevelInfo
+            {
+                Name = "Wyoming", Kind = "US state", Size = 50,
+                Outline = new[] { 0.000f, 0.000f, 1.000f, 0.000f, 1.000f, 0.780f, 0.000f, 0.780f }
+            },
+            new LevelInfo
+            {
+                Name = "Utah", Kind = "US state", Size = 60,
+                Outline = new[] { 0.000f, 0.000f, 0.772f, 0.000f, 0.772f, 0.800f, 0.463f, 0.800f, 0.463f, 1.000f, 0.000f, 1.000f }
+            },
             new LevelInfo
             {
                 Name = "Australia", Kind = "Continent", Size = 110,
@@ -245,6 +261,24 @@ namespace TerritoryIO.Gameplay
                     0.166f, 0.319f, 0.182f, 0.317f, 0.197f, 0.339f, 0.200f, 0.318f, 0.219f, 0.299f, 0.190f, 0.250f,
                     0.113f, 0.206f, 0.105f, 0.252f, 0.056f, 0.355f, 0.065f, 0.431f, 0.057f, 0.439f, 0.010f, 0.438f
                 }
+            }
+        };
+
+        /// <summary>The bonus level's map (not one of the normal levels). A simplified, hand-drawn outline.</summary>
+        public static readonly LevelInfo Antarctica = new LevelInfo
+        {
+            Name = "Antarctica", Kind = "Bonus", Size = 60,
+            Outline = new[]
+            {
+                1.000f, 0.374f, 0.996f, 0.428f, 0.983f, 0.481f, 0.966f, 0.533f, 0.945f, 0.583f, 0.919f, 0.632f,
+                0.886f, 0.677f, 0.845f, 0.715f, 0.795f, 0.741f, 0.741f, 0.755f, 0.686f, 0.756f, 0.633f, 0.750f,
+                0.583f, 0.742f, 0.536f, 0.731f, 0.492f, 0.714f, 0.453f, 0.688f, 0.417f, 0.662f, 0.374f, 0.647f,
+                0.318f, 0.639f, 0.261f, 0.621f, 0.161f, 0.659f, 0.032f, 0.723f, 0.000f, 0.684f, 0.147f, 0.595f,
+                0.220f, 0.584f, 0.197f, 0.534f, 0.188f, 0.480f, 0.185f, 0.426f, 0.184f, 0.374f, 0.187f, 0.322f,
+                0.196f, 0.270f, 0.213f, 0.220f, 0.239f, 0.175f, 0.273f, 0.136f, 0.313f, 0.103f, 0.356f, 0.078f,
+                0.403f, 0.062f, 0.452f, 0.057f, 0.499f, 0.058f, 0.541f, 0.054f, 0.583f, 0.036f, 0.631f, 0.013f,
+                0.684f, 0.000f, 0.735f, 0.008f, 0.779f, 0.035f, 0.815f, 0.072f, 0.848f, 0.110f, 0.881f, 0.146f,
+                0.915f, 0.183f, 0.948f, 0.223f, 0.976f, 0.269f, 0.994f, 0.320f
             }
         };
     }
