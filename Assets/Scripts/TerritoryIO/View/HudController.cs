@@ -43,7 +43,7 @@ namespace TerritoryIO.View
             // Title tag: the level's name when playing levels.
             titleText = MakeText(transform, "Title", 30, TextAnchor.UpperCenter,
                 new Vector2(0.5f, 1f), new Vector2(0f, -20f), new Vector2(900, 50));
-            titleText.text = game.InBonus ? $"<b>BONUS LEVEL · {game.Level.Name.ToUpperInvariant()}</b>"
+            titleText.text = game.InBonus ? $"<b>BONUS TEAM BATTLE · {game.Level.Name.ToUpperInvariant()}</b>"
                 : game.Level != null ? $"<b>LEVEL {game.LevelIndex + 1} · {game.Level.Name.ToUpperInvariant()}</b>"
                 : "<b>TERRITORY.IO</b>";
             titleText.color = new Color(1f, 1f, 1f, game.Level != null ? 0.6f : 0.35f);
@@ -142,11 +142,12 @@ namespace TerritoryIO.View
             string coinLine = $"<color=#FFD54A>\u25CF</color> {Progress.Coins}";
             if (game.InBonus)
             {
-                // Bonus level: the clock and the corn you took.
+                // Bonus level (team battle): the clock, both teams' land and your kills.
                 int left = Mathf.CeilToInt(game.BonusTimeLeft);
                 string clock = left <= 5 ? $"<color=#FF5C7A>{left}s</color>" : $"{left}s";
                 scoreText.text = $"<color=#{Hex(human.Color)}><b>{clock}</b></color>\n" +
-                                 $"<size=30>{Crops.Names[game.BonusCrop]}: <b>{game.BonusTaken}</b> / {game.BonusTotal}</size>\n" +
+                                 $"<size=30>{Crops.Names[game.MyTeamCrop]} <b>{game.TeamPercent(true):0}%</b>  vs  " +
+                                 $"{Crops.Names[game.OtherTeamCrop]} {game.TeamPercent(false):0}%   ·   Kills {game.BonusKills}</size>\n" +
                                  $"<size=34>{coinLine}</size>";
             }
             else

@@ -112,6 +112,8 @@ namespace TerritoryIO.Gameplay
         /// <summary>RoundTime when the last prize (crown, sword or rocket) appeared.</summary>
         private float lastPrizeTime;
         private int adLivesUsed;
+        /// <summary>Times you died in this level (the ad comes after the deathAdAfter-th).</summary>
+        private int deathsThisLevel;
 
         private static readonly string[] BotNames =
         {
@@ -248,7 +250,7 @@ namespace TerritoryIO.Gameplay
                 // The map is the level's outline, its longest side Level.Size units, plus a margin of wall.
                 // Map size grows from level to level (back office "Map size"); the bonus level is Antarctica.
                 Level = InBonus ? Levels.Antarctica : LevelPlan.MapFor(LevelIndex);
-                int size = InBonus ? Mathf.Clamp(run.bonusMapSize, 30, 150) : LevelPlan.MapSizeFor(LevelIndex);
+                int size = InBonus ? Mathf.Clamp(run.bonusMapSize, 30, 250) : LevelPlan.MapSizeFor(LevelIndex);
                 Vector2 extent = Level.Extent;
                 const int marginUnits = 3;
                 w = (Mathf.Max(20, Mathf.RoundToInt(size * extent.x)) + 2 * marginUnits) * Res;
@@ -273,7 +275,7 @@ namespace TerritoryIO.Gameplay
             territory = new GameObject("Territory").AddComponent<TerritoryRenderer>();
             territory.Init(Grid, id => players[id - 1].Color, run.smoothLandEdges,
                 !UsingLevels && run.mapShape == MapShape.Rectangle, !run.smoothTrails, 4 * Res, run.landDetail, run.landShader,
-                3f * Res);
+                3f * Res, CropOf);
 
             hud = new GameObject("HUD").AddComponent<HudController>();
             hud.Init(this);
@@ -366,7 +368,7 @@ namespace TerritoryIO.Gameplay
                     brain = new BotBrain(rng.Next(), aggression, greed);
                     var sprites = run.botSprites;
                     sprite = sprites != null && sprites.Length > 0 ? sprites[(id - 2) % sprites.Length] : null;
-                    color = Palette.ForPlayer(id);
+                    color = Crops.Colors[CropOf(id)]; // the bonus level: teams share a crop
                 }
 
                 string name = human ? run.humanName : BotNames[(id - 2) % BotNames.Length];
@@ -394,6 +396,7 @@ namespace TerritoryIO.Gameplay
             CoinsThisRound = 0;
             BankedPercent = 0f;
             TryPercent = 0f;
+            deathsThisLevel = 0;
             BonusEarned = false;
             adLivesUsed = 0;
             RemovePrize(ref sword);
@@ -558,6 +561,15 @@ namespace TerritoryIO.Gameplay
                 var cell = new Vector2Int(Mathf.FloorToInt(p.Position.x), Mathf.FloorToInt(p.Position.y));
                 if (cell == p.Cell) continue;
 
+                // The edge of the map doesn't kill: you slide along it (or turn back in a corner).
+                if (!CanEnter(p.Cell, cell))
+                {
+                    p.Position -= p.Heading * stepLen;
+                    if (!SlideAlongWall(p, stepLen)) continue;
+                    cell = new Vector2Int(Mathf.FloorToInt(p.Position.x), Mathf.FloorToInt(p.Position.y));
+                    if (cell == p.Cell) continue;
+                }
+
                 // Moving diagonally: also visit the corner cell between, so trails are always
                 // 4-connected. Otherwise players could slip through a diagonal trail.
                 if (cell.x != p.Cell.x && cell.y != p.Cell.y)
@@ -573,14 +585,44 @@ namespace TerritoryIO.Gameplay
             }
         }
 
+        /// <summary>The cell is on the map (and, moving diagonally, at least one of the two corner cells is too).</summary>
+        private bool CanEnter(Vector2Int from, Vector2Int to)
+        {
+            if (!Grid.IsPlayable(to.x, to.y)) return false;
+            if (to.x == from.x || to.y == from.y) return true;
+            return Grid.IsPlayable(to.x, from.y) || Grid.IsPlayable(from.x, to.y);
+        }
+
+        /// <summary>
+        /// The head would go into the wall: move along the wall instead (left/right or up/down, whichever is
+        /// closer to where you were heading). In a corner with no way along it, turn round. Returns true if it moved.
+        /// </summary>
+        private bool SlideAlongWall(Player p, float stepLen)
+        {
+            Vector2 h = p.Heading;
+            var alongX = new Vector2(Mathf.Sign(h.x), 0f);
+            var alongY = new Vector2(0f, Mathf.Sign(h.y));
+            bool xFirst = Mathf.Abs(h.x) >= Mathf.Abs(h.y);
+            for (int i = 0; i < 2; i++)
+            {
+                bool useX = (i == 0) == xFirst;
+                if (Mathf.Abs(useX ? h.x : h.y) < 0.05f) continue;
+                Vector2 dir = useX ? alongX : alongY;
+                Vector2 pos = p.Position + dir * stepLen;
+                var c = new Vector2Int(Mathf.FloorToInt(pos.x), Mathf.FloorToInt(pos.y));
+                if (c != p.Cell && !Grid.IsPlayable(c.x, c.y)) continue;
+                p.Heading = dir;
+                p.Position = pos;
+                return true;
+            }
+            p.Heading = -h; // a corner: turn round
+            return false;
+        }
+
         /// <summary>The rule pipeline, run each time a head enters a new cell.</summary>
         private void EnterCell(Player p, Vector2Int cell)
         {
-            if (!Grid.IsPlayable(cell.x, cell.y))
-            {
-                Kill(p, null, "You hit the wall");
-                return;
-            }
+            if (!Grid.IsPlayable(cell.x, cell.y)) return; // never happens: Move() slides along walls
             p.Cell = cell;
 
             // Nitro: the first enemy you touch (its land, its trail or its head) loses everything to you.
@@ -603,7 +645,7 @@ namespace TerritoryIO.Gameplay
             {
                 // A ghost's trail can't be cut: you just drive over it. (A ghost CAN cut yours.)
                 Player victim = players[trailOwner - 1];
-                if (!victim.HasGhost) Kill(victim, p, $"Cut by {p.DisplayName}");
+                if (!victim.HasGhost && !SameTeam(victim, p)) Kill(victim, p, $"Cut by {p.DisplayName}"); // teammates can't
             }
 
             // Head-on: touching the head of a player standing in its own land kills you;
@@ -615,6 +657,7 @@ namespace TerritoryIO.Gameplay
                 Player q = players[i];
                 if (q == p || !q.Alive || (q.Position - p.Position).sqrMagnitude > touch * touch) continue;
                 if (p.HasGhost || q.HasGhost) continue; // heads pass through a ghost
+                if (SameTeam(p, q)) continue;           // and through a teammate (bonus level)
                 bool qHome = Grid.GetOwner(q.Cell.x, q.Cell.y) == q.Id;
                 bool pHome = cellOwner == p.Id;
                 if (qHome && pHome) continue; // both safe at home
@@ -657,7 +700,7 @@ namespace TerritoryIO.Gameplay
             solver.FillEnclosed(Grid, p.Id);
 
             foreach (Player q in players)
-                if (q != p && q.Alive && Grid.Area(q.Id) == 0)
+                if (q != p && q.Alive && Grid.Area(q.Id) == 0 && !SameTeam(q, p))
                     Kill(q, p, $"{p.DisplayName} took all your land");
 
             CheckVictory(p);
@@ -696,12 +739,16 @@ namespace TerritoryIO.Gameplay
             if (!victim.Alive) return;
 
             float percent = Grid.AreaPercent(victim.Id);
-            foreach (Vector2Int c in victim.Trail)
-                if (Grid.GetTrail(c.x, c.y) == victim.Id) Grid.SetTrail(c.x, c.y, 0);
-
-            // You kill an enemy = ALL of its land becomes yours. Enemies killed by others lose their land.
-            // You lose a life = your land is cleared (you start again small), but it is kept in your level progress.
+            // You kill an enemy = ALL of its land becomes yours, and its trail too (so its land joins yours).
+            // Enemies killed by others lose their land. You lose a life = your land is cleared (you start again
+            // small), but it is kept in your level progress.
             bool steal = victim != Human && killer == Human && killer.Alive;
+            foreach (Vector2Int c in victim.Trail)
+            {
+                if (Grid.GetTrail(c.x, c.y) != victim.Id) continue;
+                Grid.SetTrail(c.x, c.y, 0);
+                if (steal) Grid.SetOwner(c.x, c.y, killer.Id);
+            }
             if (victim == Human) BankLife();
             int stolen = steal ? Grid.TransferOwner(victim.Id, killer.Id) : Grid.ClearOwner(victim.Id);
             victim.Die();
@@ -724,6 +771,7 @@ namespace TerritoryIO.Gameplay
                 CheckVictory(killer);
             }
             ChallengeOnKill(victim, killer);
+            BonusOnKill(victim, killer);
             VibrateOnKill(victim, killer);
 
             if (victim == Human)
@@ -763,6 +811,10 @@ namespace TerritoryIO.Gameplay
                 return;
             }
             Lives--;
+            deathsThisLevel++;
+            // The 2nd death in a level (deathAdAfter): an ad (deathAdSeconds), then the game goes on.
+            if (run.deathAdAfter > 0 && deathsThisLevel == run.deathAdAfter && AdsAllowed)
+                ShowAd("Death", run.deathAdSeconds, false, watched => { });
             if (Lives > 0)
             {
                 SetNews((Lives == 1 ? $"{reason}!  Last life!" : $"{reason}!  {Lives} lives left") +
@@ -1128,6 +1180,8 @@ namespace TerritoryIO.Gameplay
 
         private void GrabExplosion()
         {
+            ExplosionEffect.Play(Human.Position, Res, run.explosionGrow); // flash, shock wave, sparks, shake
+            VibrateOnPrize();
             int gained = GrowLand(Human, Mathf.Max(1, Mathf.RoundToInt(run.explosionGrow * Res)));
             SetNews(gained > 0 ? "BOOM!  Your land grew!" : "BOOM!  No room to grow");
         }

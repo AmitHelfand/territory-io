@@ -192,7 +192,7 @@ namespace TerritoryIO.Gameplay
 
             // Player-first hunting: longer reach for the human's trail.
             if ((game.Settings.botsHuntPlayer || rng.NextDouble() < Aggression * 0.3) &&
-                human != null && human.Alive && !human.HasGhost && human.Trail.Count > 0)
+                human != null && human.Alive && !human.HasGhost && human.Trail.Count > 0 && !game.SameTeam(self, human))
             {
                 if (FindPath(self, grid, range * range * 8, range * 2, c => grid.GetTrail(c.x, c.y) == human.Id))
                 {
@@ -203,7 +203,7 @@ namespace TerritoryIO.Gameplay
 
             if (Aggression <= 0.01f) return false;
             if (FindPath(self, grid, range * range * 4, range,
-                    c => { int t = grid.GetTrail(c.x, c.y); return t != 0 && t != self.Id && !game.Players[t - 1].HasGhost; }))
+                    c => { int t = grid.GetTrail(c.x, c.y); return t != 0 && t != self.Id && !game.Players[t - 1].HasGhost && !game.SameTeam(self, game.Players[t - 1]); }))
             {
                 heading = AimAlongPath(self);
                 return true;
@@ -215,7 +215,7 @@ namespace TerritoryIO.Gameplay
         {
             foreach (Player q in game.Players)
             {
-                if (q == self || !q.Alive) continue;
+                if (q == self || !q.Alive || game.SameTeam(self, q)) continue; // teammates are no danger
                 if (Manhattan(q.Cell, self.Cell) <= fear) return true;
                 for (int i = 0; i < self.Trail.Count; i += 2 * res)
                     if (Manhattan(q.Cell, self.Trail[i]) <= fear - res) return true;

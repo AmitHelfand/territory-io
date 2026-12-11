@@ -101,6 +101,43 @@ namespace TerritoryIO.View
             return sprite;
         }
 
+        private static Sprite ring, softDot;
+
+        /// <summary>A thin white ring, 1 world unit across, pivot in the centre (explosion shock wave; tint it).</summary>
+        public static Sprite Ring
+        {
+            get
+            {
+                if (ring != null) return ring;
+                const int n = 128;
+                ring = Build("Ring", n, n, (x, y) =>
+                {
+                    float r = new Vector2(x - 64f, y - 64f).magnitude;
+                    float d = Mathf.Abs(r - 58f) - 4f; // a band 8 pixels wide
+                    return Fill(d, new Color32(255, 255, 255, 255));
+                });
+                return ring;
+            }
+        }
+
+        /// <summary>A soft white disc that fades at its edge, 1 world unit, pivot in the centre (sparks; tint it).</summary>
+        public static Sprite SoftDot
+        {
+            get
+            {
+                if (softDot != null) return softDot;
+                const int n = 32;
+                softDot = Build("SoftDot", n, n, (x, y) =>
+                {
+                    float r = new Vector2(x - 16f, y - 16f).magnitude / 15f;
+                    var c = new Color32(255, 255, 255, 255);
+                    c.a = (byte)Mathf.RoundToInt(255f * Mathf.Clamp01(1f - r * r));
+                    return c;
+                });
+                return softDot;
+            }
+        }
+
         // ------------------------------------------------------------------ crop pictures (64 × 64)
 
         private static Color32 CropPixel(int crop, float x, float y)

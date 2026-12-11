@@ -24,7 +24,7 @@ INT_KEYS = {"lifePrice", "maxLives", "livesPerLevel", "coinsPerKill", "coinsPerL
             "challengeCoins", "adLivesPerLevel", "vibrateKillMs", "vibrateDeathMs", "proximityTickMs",
             "dailyRewardDay1", "dailyRewardDay2", "dailyRewardDay3", "dailyRewardDay4", "dailyRewardDay5",
             "dailyRewardDay6", "dailyRewardDay7", "giftCoins", "giftAdMultiplier", "crownCoins",
-            "bonusMapSize", "bonusCrops", "bonusCoinsPerCrop", "dailyChallengeDays", "dailyKillsGoal",
+            "bonusMapSize", "bonusTeamSize", "bonusKillCoins", "bonusWinCoins", "deathAdAfter", "dailyChallengeDays", "dailyKillsGoal",
             "dailyKillsCoins", "dailyPercentCoins"}
 
 STRING_KEYS = {"levelPlayAppKey", "rewardedAdUnitId", "humanName"}

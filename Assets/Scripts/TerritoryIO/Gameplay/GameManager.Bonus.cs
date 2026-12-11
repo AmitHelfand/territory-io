@@ -1,26 +1,28 @@
-using System.Collections.Generic;
 using TerritoryIO.View;
 using UnityEngine;
 
 namespace TerritoryIO.Gameplay
 {
     /// <summary>
-    /// GameManager part: the BONUS LEVEL. Own bonusPercent (75%) of a level in one life and a big "75%" rises up the
-    /// screen; then you play Antarctica: no enemies, bonusSeconds on the clock, and crops lying everywhere, yours (corn)
-    /// mixed with others. Take land with crops in it: every corn you take pays bonusCoinsPerCrop coins.
-    /// Afterwards the next level starts. All numbers are in the back office (Excel sheet "Main settings").
+    /// GameManager part: the BONUS LEVEL, a TEAM BATTLE. Own bonusPercent (75%) of a level in one life and a big
+    /// "75%" rises up the screen; then you play Antarctica: your team (corn: you + 3 tractors) against the potato
+    /// team (4 tractors), bonusSeconds (60) on the clock. Teammates can't kill each other. Every enemy you kill =
+    /// bonusKillCoins (5). Your team owns bonusTeamPercent (75%) of the map = bonusWinCoins (30) and the bonus ends.
+    /// If you die, the bonus ends. Then the next level starts. All numbers are in the Excel sheet "Main settings".
     /// </summary>
     public partial class GameManager
     {
-        /// <summary>The bonus level is being played (Antarctica).</summary>
+        /// <summary>The bonus level is being played (Antarctica, team battle).</summary>
         public bool InBonus { get; private set; }
         /// <summary>Seconds left in the bonus level.</summary>
         public float BonusTimeLeft { get; private set; }
-        /// <summary>Your crops (corn) taken in the bonus level, and how many there were.</summary>
-        public int BonusTaken { get; private set; }
-        public int BonusTotal { get; private set; }
-        /// <summary>Your crop in the bonus level (corn).</summary>
-        public int BonusCrop => Crops.ForPlayer(1);
+        /// <summary>Enemies you killed in the bonus level.</summary>
+        public int BonusKills { get; private set; }
+        /// <summary>Players per team in the bonus level (you are in the first team).</summary>
+        public int TeamSize => Mathf.Clamp(Settings.bonusTeamSize, 1, 8);
+        /// <summary>Your team's crop (corn) and the other team's (potato).</summary>
+        public int MyTeamCrop => Crops.Corn;
+        public int OtherTeamCrop => 2; // potato (Crops.Names)
         /// <summary>Seconds the "75%" sign rises before the bonus level starts.</summary>
         public const float BonusSignSeconds = 2.8f;
         /// <summary>The "75%" sign is on screen (the level was just finished with the bonus).</summary>
@@ -28,14 +30,29 @@ namespace TerritoryIO.Gameplay
         /// <summary>0 → 1 while the sign rises.</summary>
         public float BonusSignProgress => Mathf.Clamp01((Time.unscaledTime - endTime) / BonusSignSeconds);
 
-        private struct BonusItem
+        /// <summary>In the bonus level: a and b are in the same team (teammates can't kill each other).</summary>
+        public bool SameTeam(Player a, Player b)
         {
-            public Vector2Int Cell;
-            public int Crop;
-            public GameObject View;
+            if (!InBonus || a == null || b == null) return false;
+            return (a.Id <= TeamSize) == (b.Id <= TeamSize);
         }
 
-        private readonly List<BonusItem> bonusItems = new List<BonusItem>();
+        /// <summary>The crop (field picture and colour) of player id: by team in the bonus level.</summary>
+        public int CropOf(int id)
+        {
+            if (!InBonus) return Crops.ForPlayer(id);
+            return id <= TeamSize ? MyTeamCrop : OtherTeamCrop;
+        }
+
+        /// <summary>The land (%) of one team in the bonus level.</summary>
+        public float TeamPercent(bool mine)
+        {
+            if (Grid == null) return 0f;
+            float sum = 0f;
+            foreach (Player p in players)
+                if ((p.Id <= TeamSize) == mine) sum += Grid.AreaPercent(p.Id);
+            return sum;
+        }
 
         /// <summary>Starts the bonus level (after the 75% sign). The level you just finished is already counted.</summary>
         private void StartBonusLevel()
@@ -44,10 +61,10 @@ namespace TerritoryIO.Gameplay
             BuildWorld(startedFromMenu);
         }
 
-        /// <summary>Bonus level rules on the running settings: no enemies, no prizes, no challenges, one life.</summary>
+        /// <summary>Bonus level rules on the running settings: two teams, no prizes, no challenges, one life.</summary>
         private void SetUpBonusSettings()
         {
-            run.botCount = 0;
+            run.botCount = Mathf.Clamp(2 * TeamSize - 1, 1, 15);
             run.enableCrown = false;
             run.enableSword = false;
             run.enableNitro = false;
@@ -56,103 +73,52 @@ namespace TerritoryIO.Gameplay
             run.enableChallenge = false;
             run.livesPerLevel = 1;
             run.winPercent = 100f;
+            run.coinsPerKill = run.bonusKillCoins;
         }
 
-        /// <summary>Puts the crops on the map and starts the clock (called by StartRound in the bonus level).</summary>
+        /// <summary>Starts the clock (called by StartRound in the bonus level).</summary>
         private void StartBonus()
         {
-            ClearBonusItems();
             BonusTimeLeft = Mathf.Max(5f, run.bonusSeconds);
-            BonusTaken = 0;
-            BonusTotal = 0;
-            int count = Mathf.Clamp(run.bonusCrops, 1, 400);
-            float ownShare = Mathf.Clamp01(run.bonusOwnCropPercent / 100f);
-            float size = 1.6f * Res;
-            int gap = Mathf.Max(1, Mathf.RoundToInt(2.2f * Res));
-            for (int i = 0; i < count; i++)
-            {
-                if (!TryFindBonusCell(gap, out Vector2Int cell)) break;
-                int crop = rng.NextDouble() < ownShare ? BonusCrop : OtherCrop();
-                if (crop == BonusCrop) BonusTotal++;
-                var go = new GameObject(Crops.Names[crop]);
-                var sr = go.AddComponent<SpriteRenderer>();
-                sr.sprite = SpriteFactory.Crop(crop);
-                sr.sortingOrder = 7; // above land and trails, below heads
-                go.transform.position = new Vector3(cell.x + 0.5f, cell.y + 0.5f, 0f);
-                go.transform.localScale = Vector3.one * size;
-                bonusItems.Add(new BonusItem { Cell = cell, Crop = crop, View = go });
-            }
-            SetNews($"BONUS!  Take the land with the {Crops.Names[BonusCrop].ToUpperInvariant()}:  +{run.bonusCoinsPerCrop} coins each", 4f);
+            BonusKills = 0;
+            SetNews($"TEAM BATTLE!  {Crops.Names[MyTeamCrop].ToUpperInvariant()} vs {Crops.Names[OtherTeamCrop].ToUpperInvariant()}:  " +
+                    $"+{run.bonusKillCoins} coins a kill,  {run.bonusTeamPercent:0}% for your team = +{run.bonusWinCoins}", 4f);
         }
 
-        private int OtherCrop()
-        {
-            int c = rng.Next(Crops.Count - 1);
-            return c >= BonusCrop ? c + 1 : c;
-        }
-
-        /// <summary>A free cell (not yours, not hugging the edge) at least gap cells from every other crop.</summary>
-        private bool TryFindBonusCell(int gap, out Vector2Int cell)
-        {
-            for (int attempt = 0; attempt < 300; attempt++)
-            {
-                cell = new Vector2Int(rng.Next(1, Grid.Width - 1), rng.Next(1, Grid.Height - 1));
-                if (!IsGoodCrownCell(cell, Human.Id) || Grid.GetOwner(cell.x, cell.y) != 0) continue;
-                bool near = false;
-                foreach (BonusItem b in bonusItems)
-                    if (Mathf.Abs(b.Cell.x - cell.x) < gap && Mathf.Abs(b.Cell.y - cell.y) < gap) { near = true; break; }
-                if (!near) return true;
-            }
-            cell = default;
-            return false;
-        }
-
-        /// <summary>Runs the clock and pays for the corn you took (called every frame in the bonus level).</summary>
+        /// <summary>Runs the clock and checks your team's land (called every frame in the bonus level).</summary>
         private void UpdateBonus(float dt)
         {
             if (State != GameState.Playing) return;
-            int ownLeft = 0;
-            for (int i = bonusItems.Count - 1; i >= 0; i--)
+            if (TeamPercent(true) >= run.bonusTeamPercent)
             {
-                BonusItem b = bonusItems[i];
-                if (Grid.GetOwner(b.Cell.x, b.Cell.y) != Human.Id)
-                {
-                    if (b.Crop == BonusCrop) ownLeft++;
-                    continue;
-                }
-                // Harvested: yours pays, the others just disappear.
-                if (b.View != null) Destroy(b.View);
-                bonusItems.RemoveAt(i);
-                if (b.Crop != BonusCrop) continue;
-                BonusTaken++;
-                AddCoins(run.bonusCoinsPerCrop);
-                SetNews($"+{run.bonusCoinsPerCrop} coins!  {BonusTaken} {Crops.Names[BonusCrop].ToLowerInvariant()}");
-                VibrateOnPrize();
+                AddCoins(run.bonusWinCoins);
+                EndBonus($"Your team took {run.bonusTeamPercent:0}%!  +{run.bonusWinCoins} coins.");
+                return;
             }
-
             BonusTimeLeft -= dt;
-            if (ownLeft == 0 && BonusTotal > 0) EndBonus($"You took all the {Crops.Names[BonusCrop].ToLowerInvariant()}!");
-            else if (BonusTimeLeft <= 0f) EndBonus("Time's up!");
+            if (BonusTimeLeft <= 0f) EndBonus("Time's up!");
         }
 
-        /// <summary>The bonus level is over (time up, all taken, or you died): the panel shows the coins.</summary>
+        /// <summary>Called by Kill(): counts your kills in the bonus level.</summary>
+        private void BonusOnKill(Player victim, Player killer)
+        {
+            if (InBonus && killer == Human && victim != Human) BonusKills++;
+        }
+
+        /// <summary>The bonus level is over (time up, your team won, or you died): the panel shows the coins.</summary>
         private void EndBonus(string reason)
         {
             if (!InBonus || State != GameState.Playing) return;
             BonusTimeLeft = Mathf.Max(0f, BonusTimeLeft);
-            int coins = BonusTaken * run.bonusCoinsPerCrop;
             State = GameState.Victory;
-            EndReason = $"{reason}  {BonusTaken} {Crops.Names[BonusCrop].ToLowerInvariant()} = +{coins} coins";
-            EndPercent = Grid.AreaPercent(Human.Id);
+            EndReason = $"{reason}\nYou killed {BonusKills}  (+{BonusKills * run.bonusKillCoins} coins)   ·   " +
+                        $"Your team {TeamPercent(true):0}%  vs  {TeamPercent(false):0}%";
+            EndPercent = TeamPercent(true);
             EndRank = 0;
             endTime = Time.unscaledTime;
         }
 
-        private void ClearBonusItems()
-        {
-            foreach (BonusItem b in bonusItems)
-                if (b.View != null) Destroy(b.View);
-            bonusItems.Clear();
-        }
+        /// <summary>Nothing to clean up any more (kept so TearDownWorld stays simple).</summary>
+        private void ClearBonusItems() { }
     }
 }
