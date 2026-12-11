@@ -402,6 +402,7 @@ angle offset.
 - **Daily challenges**: play 10+ minutes a day, 3 days in a row: 100 kills today = 50 coins, 80% in one life =
   50 coins (Gameplay/DailyChallenges.cs, lobby button under the daily reward).
 - **Levels**: same difficulty everywhere (the original defaults: enemy speed 8, aggression 0.2-0.7, greed 0.2-0.9,
-  caution 5). Levels 1-3 are short tutorials (Colorado 40, Wyoming 50, Utah 60 units, 2-4 enemies, a tip on
-  screen); from level 4 the map grows 2 units a level (70 → 170). Excel Levels columns "Map size", "Tutorial tip".
+  caution 5). Levels 1-3 are tutorials (Colorado 110, Wyoming 120, Utah 130 units, 2-4 enemies, a tip on
+  screen); later levels use each map's own size (110-170), as before. Excel Levels columns "Map size", "Tutorial tip".
+- The start screen has no Difficulty setting any more (v0.12.1): difficulty comes only from the back office.
 

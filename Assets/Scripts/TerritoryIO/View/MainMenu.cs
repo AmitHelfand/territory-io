@@ -122,9 +122,7 @@ namespace TerritoryIO.View
                 d => options.botCount = Mathf.Clamp(options.botCount + d, 0, 15));
             y -= step;
 
-            Stepper(t, "Difficulty", y, () => PlayerOptions.DifficultyNames[options.difficulty],
-                d => options.difficulty = Wrap(options.difficulty + d, PlayerOptions.DifficultyNames.Length));
-            y -= step;
+            // (No Difficulty row: the difficulty comes only from the back office, the same for every player.)
 
             string[] maps = PlayerOptions.MapNames;
             Stepper(t, "Map", y, () => maps[options.MapChoice],
