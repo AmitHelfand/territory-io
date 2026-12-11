@@ -41,7 +41,7 @@ namespace TerritoryIO.View
         private int texW, texH;
         private float nextRedraw;
 
-        private static readonly Color32 Empty = new Color32(34, 42, 70, 255);
+        private static Color32 Empty => Palette.EmptyA;
         private static readonly Color32 Outside = new Color32(0, 0, 0, 0);
 
         public void Init(GameManager gameManager, Transform hudCanvas)
@@ -193,7 +193,7 @@ namespace TerritoryIO.View
             {
                 Color32 c = id - 1 < players.Count ? players[id - 1].Color : Palette.ForPlayer(id);
                 landColor[id] = Palette.Land(c);
-                trailColor[id] = Color32.Lerp(c, new Color32(255, 255, 255, 255), 0.35f);
+                trailColor[id] = Palette.TrailColor(c);
             }
 
             // Land: sample the cell in the middle of each texel's block.

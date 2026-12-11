@@ -45,6 +45,7 @@ namespace TerritoryIO.View
         private readonly List<int> dirtyCells = new List<int>(4096);
         private readonly int[] keys = new int[9]; // 3×3 neighbourhood of the cell being drawn
         private Color32[] landColors;
+        private float cropTileCells = 24f;
 
         // Shader mode
         private const byte EdgeWallKey = 254;
@@ -65,9 +66,11 @@ namespace TerritoryIO.View
         /// <param name="checkerSize">Size of the floor checker squares, in cells.</param>
         /// <param name="pixelsPerCell">Land sharpness (GameSettings.landDetail). Ignored when smoothEdges is off.</param>
         /// <param name="preferShader">Use the smooth land shader when the device supports it (GameSettings.landShader).</param>
+        /// <param name="cropTile">Size (in cells) of one crop picture on the fields.</param>
         public void Init(GridMap map, Func<int, Color32> colorForPlayer, bool smoothEdges, bool drawFrame,
-            bool drawTrails, int checkerSize, int pixelsPerCell = 1, bool preferShader = true)
+            bool drawTrails, int checkerSize, int pixelsPerCell = 1, bool preferShader = true, float cropTile = 24f)
         {
+            cropTileCells = Mathf.Max(2f, cropTile);
             drawTrailCells = drawTrails;
             checkerCells = Mathf.Max(1, checkerSize);
             grid = map;
@@ -141,8 +144,10 @@ namespace TerritoryIO.View
             for (int id = 1; id <= grid.MaxPlayers; id++)
             {
                 pal[id] = landColors[id];
-                pal[256 + id] = Color32.Lerp(playerColor(id), new Color32(255, 255, 255, 255), 0.35f); // same as Palette.Trail
+                pal[id].a = (byte)Crops.ForPlayer(id); // alpha = which crop is drawn on this land (Crops.cs)
+                pal[256 + id] = Palette.TrailColor(playerColor(id));
             }
+            for (int key = grid.MaxPlayers + 1; key < 256; key++) pal[key].a = 255; // 255 = no crop pictures
             pal[EdgeWallKey] = Palette.Wall;
             pal[OutsideKey] = Palette.Background;
             paletteTexture.SetPixels32(pal);
@@ -156,6 +161,10 @@ namespace TerritoryIO.View
             material.SetColor("_FloorB", Palette.EmptyB);
             material.SetFloat("_Checker", checkerCells);
             material.SetFloat("_TrailCells", drawTrailCells ? 1f : 0f);
+            // Farm look: every field shows its crop's picture, repeated (Crops.cs, SpriteFactory.Farm.cs).
+            material.SetTexture("_Crops", SpriteFactory.CropAtlas);
+            material.SetFloat("_CropCount", Crops.Count);
+            material.SetFloat("_CropTile", cropTileCells);
 
             // pixelsPerUnit = 1 keeps 1 cell = 1 world unit. FullRect: one plain quad.
             sprite = Sprite.Create(texture, new Rect(0, 0, grid.Width, grid.Height), Vector2.zero, 1f, 0,

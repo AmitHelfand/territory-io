@@ -21,6 +21,13 @@ namespace TerritoryIO.Gameplay
                 Haptics.Vibrate(run.vibrateKillMs, run.vibrateKillStrength, true);
         }
 
+        /// <summary>A short buzz for good news (crown taken, your crop in the bonus level, a challenge done).</summary>
+        private void VibrateOnPrize()
+        {
+            if (!run.enableVibration || Human == null) return;
+            Haptics.Vibrate(run.vibrateKillMs, run.vibrateKillStrength, true);
+        }
+
         /// <summary>Called every frame while playing.</summary>
         private void UpdateProximityVibration()
         {

@@ -15,8 +15,12 @@ namespace TerritoryIO.Gameplay
         public int level = 1;
         [Tooltip("Map name, one of the maps in Gameplay/Levels.cs (Australia, Texas, Africa...). Unknown = maps in turn.")]
         public string map = "";
-        [Tooltip("Own this much of the map (%) to finish the level.")]
-        public float winPercent = 50f;
+        [Tooltip("Map size: length of the map's longest side, in units. Bigger = bigger map. 0 = the map's own size.")]
+        public int mapSize;
+        [Tooltip("Tutorial tip shown at the start of the level (empty = no tip, a normal level).")]
+        public string tip = "";
+        [Tooltip("Level progress (%) to finish the level. Progress adds up over your lives.")]
+        public float winPercent = 100f;
         [Tooltip("Number of enemies.")]
         public int botCount = 6;
         [Tooltip("Enemy speed, units per second (your speed is humanSpeed).")]
@@ -43,7 +47,7 @@ namespace TerritoryIO.Gameplay
         /// <summary>The JSON names of these fields (so the back office does not warn about them).</summary>
         public static readonly string[] FieldNames =
         {
-            "level", "map", "winPercent", "botCount", "botSpeed", "aggressionMin", "aggressionMax", "greedMin",
+            "level", "map", "mapSize", "tip", "winPercent", "botCount", "botSpeed", "aggressionMin", "aggressionMax", "greedMin",
             "greedMax", "caution", "huntPlayer", "ads", "crown", "sword", "nitro", "ghost", "explosion", "challenge"
         };
 
@@ -97,6 +101,20 @@ namespace TerritoryIO.Gameplay
                 foreach (LevelInfo info in Levels.All)
                     if (string.Equals(info.Name, row.map.Trim(), StringComparison.OrdinalIgnoreCase)) return info;
             return Levels.Get(((index % Levels.Count) + Levels.Count) % Levels.Count);
+        }
+
+        /// <summary>Map size (units, longest side) of level index: the back office "Map size", else the map's own size.</summary>
+        public static int MapSizeFor(int index)
+        {
+            LevelTuning row = Row(index);
+            return row != null && row.mapSize > 0 ? Mathf.Clamp(row.mapSize, 20, 200) : MapFor(index).Size;
+        }
+
+        /// <summary>The tutorial tip of level index, or "" for a normal level.</summary>
+        public static string TipFor(int index)
+        {
+            LevelTuning row = Row(index);
+            return row != null && !string.IsNullOrWhiteSpace(row.tip) ? row.tip.Trim() : "";
         }
 
         /// <summary>Ads may be shown in level index (always true without a back office list).</summary>

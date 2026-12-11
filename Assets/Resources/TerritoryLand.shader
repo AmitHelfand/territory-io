@@ -7,6 +7,8 @@
 // screen pixel, so it stays sharp at any zoom, screen size or resolution. No pixels, no blur.
 //
 // Keys: 0 = empty floor (checkerboard), 1..253 = player id, 254 = wall edge, 255 = outside.
+// Farm look: every player's land shows its crop picture (corn, tomato...) repeated like a field.
+// The picture comes from _Crops (all crops side by side); which crop = alpha of the land colour in _Palette.
 // This file must stay inside a folder named "Resources" (the game loads it by name).
 Shader "Hidden/TerritoryIO/Land"
 {
@@ -19,6 +21,10 @@ Shader "Hidden/TerritoryIO/Land"
         _FloorB ("Floor B", Color) = (0.102, 0.129, 0.22, 1)
         _Checker ("Checker size in cells", Float) = 16
         _TrailCells ("Draw trail cells (0/1)", Float) = 0
+        _Crops ("Crop pictures (set by code)", 2D) = "black" {}
+        _CropCount ("Number of crops in _Crops", Float) = 0
+        _CropTile ("Size of one crop picture, in cells", Float) = 24
+        _CropAlpha ("How strongly the crop pictures show", Float) = 0.9
     }
 
     HLSLINCLUDE
@@ -28,6 +34,8 @@ Shader "Hidden/TerritoryIO/Land"
     SAMPLER(sampler_MainTex);
     TEXTURE2D(_Palette);
     SAMPLER(sampler_Palette);
+    TEXTURE2D(_Crops);
+    SAMPLER(sampler_Crops);
 
     CBUFFER_START(UnityPerMaterial)
         float4 _GridSize;
@@ -35,6 +43,9 @@ Shader "Hidden/TerritoryIO/Land"
         float4 _FloorB;
         float _Checker;
         float _TrailCells;
+        float _CropCount;
+        float _CropTile;
+        float _CropAlpha;
     CBUFFER_END
 
     struct Attributes
@@ -70,14 +81,29 @@ Shader "Hidden/TerritoryIO/Land"
         return SAMPLE_TEXTURE2D_LOD(_Palette, sampler_Palette, float2((key + 0.5) / 256.0, row), 0).rgb;
     }
 
-    float3 LandColor(int key, float2 cell)
+    // cdx, cdy = how much "cell" changes per screen pixel (ddx/ddy, taken outside any branch).
+    float3 LandColor(int key, float2 cell, float2 cdx, float2 cdy)
     {
         if (key == 0)
         {
             float2 q = floor(cell / _Checker);
             return frac((q.x + q.y) * 0.5) < 0.25 ? _FloorA.rgb : _FloorB.rgb;
         }
-        return PaletteColor(key, 0.25);
+        float4 pal = SAMPLE_TEXTURE2D_LOD(_Palette, sampler_Palette, float2((key + 0.5) / 256.0, 0.25), 0);
+        float3 col = pal.rgb;
+        int crop = (int)(pal.a * 255.0 + 0.5);
+        if (_CropCount > 0.5 && crop < 255)
+        {
+            // Rows of crop pictures; every other row shifted half a picture, like planted rows.
+            float2 t = cell / _CropTile;
+            t.x += 0.5 * fmod(floor(t.y), 2.0);
+            float2 f = frac(t);
+            float2 uv = float2((crop + f.x) / _CropCount, f.y);
+            float2 scale = float2(1.0 / (_CropTile * _CropCount), 1.0 / _CropTile);
+            float4 icon = SAMPLE_TEXTURE2D_GRAD(_Crops, sampler_Crops, uv, cdx * scale, cdy * scale);
+            col = lerp(col, icon.rgb, icon.a * _CropAlpha);
+        }
+        return col;
     }
 
     // Picks the key with the largest total weight ("best") and the runner-up ("second"),
@@ -120,6 +146,8 @@ Shader "Hidden/TerritoryIO/Land"
     {
         float2 cell = i.cell;
         float2 pixelSize = fwidth(cell); // size of one screen pixel, in cells
+        float2 cdx = ddx(cell);
+        float2 cdy = ddy(cell);
         float2 n = floor(cell);
         float2 u = cell - n - 0.5;       // -0.5..0.5 inside the cell
 
@@ -158,14 +186,14 @@ Shader "Hidden/TerritoryIO/Land"
         float3 col;
         if (sameOwner)
         {
-            col = LandColor(own[4], cell); // inside one owner's area: nothing to blend
+            col = LandColor(own[4], cell, cdx, cdy); // inside one owner's area: nothing to blend
         }
         else
         {
             int best, second;
             float t;
             Resolve(own, w, gx, gy, pixelSize, best, second, t);
-            col = lerp(LandColor(second, cell), LandColor(best, cell), t);
+            col = lerp(LandColor(second, cell, cdx, cdy), LandColor(best, cell, cdx, cdy), t);
         }
 
         if (_TrailCells > 0.5 && anyTrail)

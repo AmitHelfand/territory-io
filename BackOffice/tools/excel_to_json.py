@@ -16,13 +16,16 @@ LEVEL_COLS = {  # Excel column title -> JSON name, type
     "Aggression min": ("aggressionMin", float), "Aggression max": ("aggressionMax", float),
     "Greed min": ("greedMin", float), "Greed max": ("greedMax", float), "Caution": ("caution", int),
     "Enemies hunt you": ("huntPlayer", bool), "Ads": ("ads", bool),
+    "Map size": ("mapSize", int), "Tutorial tip": ("tip", str),
 }
 FEATURE_COLS = {"Crown": "crown", "Sword": "sword", "Nitro rocket": "nitro", "Ghost": "ghost",
                 "Explosion": "explosion", "Enemy against the clock": "challenge"}
 INT_KEYS = {"lifePrice", "maxLives", "livesPerLevel", "coinsPerKill", "coinsPerLevel", "coinsPerSword",
             "challengeCoins", "adLivesPerLevel", "vibrateKillMs", "vibrateDeathMs", "proximityTickMs",
             "dailyRewardDay1", "dailyRewardDay2", "dailyRewardDay3", "dailyRewardDay4", "dailyRewardDay5",
-            "dailyRewardDay6", "dailyRewardDay7", "giftCoins", "giftAdMultiplier"}
+            "dailyRewardDay6", "dailyRewardDay7", "giftCoins", "giftAdMultiplier", "crownCoins",
+            "bonusMapSize", "bonusCrops", "bonusCoinsPerCrop", "dailyChallengeDays", "dailyKillsGoal",
+            "dailyKillsCoins", "dailyPercentCoins"}
 
 STRING_KEYS = {"levelPlayAppKey", "rewardedAdUnitId", "humanName"}
 

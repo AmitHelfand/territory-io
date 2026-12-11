@@ -60,6 +60,7 @@ namespace TerritoryIO.Gameplay
             PlayerPrefs.DeleteKey(LevelKey);
             PlayerPrefs.DeleteKey(UnlockedKey);
             Rewards.Reset();
+            DailyChallenges.Reset();
             PlayerPrefs.Save();
         }
     }

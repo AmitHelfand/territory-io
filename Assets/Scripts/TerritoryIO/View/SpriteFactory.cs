@@ -3,7 +3,7 @@ using UnityEngine;
 namespace TerritoryIO.View
 {
     /// <summary>Generates simple sprites at runtime so the project needs no art assets.</summary>
-    public static class SpriteFactory
+    public static partial class SpriteFactory
     {
         private static Sprite square;
         private static Sprite crown;

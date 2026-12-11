@@ -385,3 +385,23 @@ angle offset.
   GameSettings files get the new defaults. Timeout = gone, no penalty. HUD +1 LIFE button removed (BUY LIFE stays on
   the Out of lives panel); power-up timers moved up. Start screen Settings: Challenge Default/On/Off
   (`PlayerOptions.challenge`).
+
+## v0.12 Farm theme and new rules (2026-12-11)
+
+- **Farm look**: every player is a tractor; its land is a field of its crop, drawn as repeated crop pictures
+  (you = corn, enemies = tomato, potato, eggplant, carrot, blueberry, strawberry, wheat, cabbage, plum,
+  cauliflower, watermelon). Bright grass, wooden fence, blue water around. All drawn in code
+  (View/Crops.cs, View/SpriteFactory.Farm.cs, Resources/TerritoryLand.shader `_Crops`).
+- **Kill = all its land**: when you kill an enemy, ALL of its land becomes yours (no crown needed).
+- **Progress adds up**: when you die you start again on a small piece of land, but the most land you had in that
+  life is added to the level progress (10% + 15% = 25%). The level is finished at `winPercent` (100%).
+- **Crown challenge**: a crown appears close to you (`crownMaxDistance` 14). Take the land under it = `crownCoins` (3).
+- **75% in one life** (`bonusPercent`): the level is finished, a big "75%" rises up the screen, then the
+  **bonus level** (Antarctica): no enemies, `bonusSeconds` (40) on the clock, `bonusCrops` crops lying around,
+  each corn you take = `bonusCoinsPerCrop` (2) coins (GameManager.Bonus.cs).
+- **Daily challenges**: play 10+ minutes a day, 3 days in a row: 100 kills today = 50 coins, 80% in one life =
+  50 coins (Gameplay/DailyChallenges.cs, lobby button under the daily reward).
+- **Levels**: same difficulty everywhere (the original defaults: enemy speed 8, aggression 0.2-0.7, greed 0.2-0.9,
+  caution 5). Levels 1-3 are short tutorials (Colorado 40, Wyoming 50, Utah 60 units, 2-4 enemies, a tip on
+  screen); from level 4 the map grows 2 units a level (70 → 170). Excel Levels columns "Map size", "Tutorial tip".
+

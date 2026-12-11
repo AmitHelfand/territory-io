@@ -24,6 +24,9 @@ namespace TerritoryIO.View
         private Text panelBody;
         private Text titleText;
         private Text challengeText;
+        private Text tipText;
+        private Text bonusSign;
+        private GameObject restartButton;
         /// <summary>End panel buttons: two rows of two. Labels and actions change with the situation.</summary>
         private readonly Button[] panelButtons = new Button[4];
         private readonly System.Action[] panelActions = new System.Action[4];
@@ -40,8 +43,8 @@ namespace TerritoryIO.View
             // Title tag: the level's name when playing levels.
             titleText = MakeText(transform, "Title", 30, TextAnchor.UpperCenter,
                 new Vector2(0.5f, 1f), new Vector2(0f, -20f), new Vector2(900, 50));
-            titleText.text = game.Level != null
-                ? $"<b>LEVEL {game.LevelIndex + 1} · {game.Level.Name.ToUpperInvariant()}</b>"
+            titleText.text = game.InBonus ? $"<b>BONUS LEVEL · {game.Level.Name.ToUpperInvariant()}</b>"
+                : game.Level != null ? $"<b>LEVEL {game.LevelIndex + 1} · {game.Level.Name.ToUpperInvariant()}</b>"
                 : "<b>TERRITORY.IO</b>";
             titleText.color = new Color(1f, 1f, 1f, game.Level != null ? 0.6f : 0.35f);
 
@@ -65,6 +68,16 @@ namespace TerritoryIO.View
                 new Vector2(0.5f, 1f), new Vector2(0f, -190f), new Vector2(1000, 60));
             newsText.color = new Color(1f, 0.84f, 0.29f);
 
+            // Tutorial tip (levels 1-3), bottom centre, for the first seconds of the level.
+            tipText = MakeText(transform, "Tip", 38, TextAnchor.LowerCenter,
+                new Vector2(0.5f, 0f), new Vector2(0f, 60f), new Vector2(1400, 140));
+
+            // The big "75%" sign that rises up the screen before the bonus level.
+            bonusSign = MakeText(transform, "BonusSign", 220, TextAnchor.MiddleCenter,
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1400, 400));
+            bonusSign.color = new Color(1f, 0.84f, 0.29f);
+            bonusSign.GetComponent<Outline>().effectDistance = new Vector2(6f, -6f);
+
             // Pause button (top centre, under the title). Esc / Android Back also pauses.
             pauseButton = UiKit.Button(transform, "II", new Vector2(0f, -100f), new Vector2(110, 80),
                 () => game.SetPaused(true), 40, new Vector2(0.5f, 1f)).gameObject;
@@ -75,7 +88,8 @@ namespace TerritoryIO.View
             MakeText(pp, "PauseTitle", 72, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f),
                 new Vector2(0f, 190f), new Vector2(680, 100)).text = "<b>PAUSED</b>";
             UiKit.Button(pp, "RESUME", new Vector2(0f, 50f), new Vector2(440, 96), () => game.SetPaused(false), 42);
-            UiKit.Button(pp, "RESTART", new Vector2(0f, -70f), new Vector2(440, 96), () => game.StartRound(), 42);
+            restartButton = UiKit.Button(pp, "RESTART", new Vector2(0f, -70f), new Vector2(440, 96), () => game.StartRound(), 42).gameObject;
+            restartButton.SetActive(!game.InBonus); // the bonus level can't be played twice
             UiKit.Button(pp, "MENU", new Vector2(0f, -190f), new Vector2(440, 96), () => game.ShowMenu(), 42);
             pausePanel.SetActive(false);
 
@@ -101,6 +115,7 @@ namespace TerritoryIO.View
             // Panels must stay on top of the minimap.
             pausePanel.transform.SetAsLastSibling();
             panel.transform.SetAsLastSibling();
+            bonusSign.transform.SetAsLastSibling();
         }
 
         private Text MakeText(Transform parent, string name, int size, TextAnchor align,
@@ -117,14 +132,32 @@ namespace TerritoryIO.View
             if (pausePanel.activeSelf != game.Paused) pausePanel.SetActive(game.Paused);
             if (pauseButton.activeSelf != (playing && !game.Paused)) pauseButton.SetActive(playing && !game.Paused);
 
+            UpdateBonusSign(); // smooth: every frame
+
             if (Time.unscaledTime < nextRefresh) return;
             nextRefresh = Time.unscaledTime + 0.25f;
 
             Player human = game.Human;
-            float pct = game.Grid.AreaPercent(human.Id); // your land stays while you wait to come back
-            scoreText.text = $"<color=#{Hex(human.Color)}><b>{pct:0.00}%</b></color>\n" +
-                             $"<size=26>Kills {human.Kills}   Goal {game.Settings.winPercent:0}%</size>\n" +
-                             $"<size=34>{Hearts(game.Lives)}   <color=#FFD54A>\u25CF</color> {Progress.Coins}</size>";
+            float pct = game.Grid.AreaPercent(human.Id);
+            string coinLine = $"<color=#FFD54A>\u25CF</color> {Progress.Coins}";
+            if (game.InBonus)
+            {
+                // Bonus level: the clock and the corn you took.
+                int left = Mathf.CeilToInt(game.BonusTimeLeft);
+                string clock = left <= 5 ? $"<color=#FF5C7A>{left}s</color>" : $"{left}s";
+                scoreText.text = $"<color=#{Hex(human.Color)}><b>{clock}</b></color>\n" +
+                                 $"<size=30>{Crops.Names[game.BonusCrop]}: <b>{game.BonusTaken}</b> / {game.BonusTotal}</size>\n" +
+                                 $"<size=34>{coinLine}</size>";
+            }
+            else
+            {
+                // Level progress adds up over your lives; "this life" is the land you have now.
+                scoreText.text = $"<color=#{Hex(human.Color)}><b>{game.LevelProgress:0.0}%</b></color><size=26> / {game.Settings.winPercent:0}%</size>\n" +
+                                 $"<size=26>This life {pct:0.0}%   ·   Kills {human.Kills}</size>\n" +
+                                 $"<size=34>{Hearts(game.Lives)}   {coinLine}</size>";
+            }
+            bool showTip = playing && game.Tip.Length > 0 && game.RoundTime < 14f;
+            tipText.text = showTip ? $"<size=28><color=#FFD54A>TUTORIAL</color></size>\n<b>{game.Tip}</b>" : "";
 
             RefreshChallenge(playing);
 
@@ -145,9 +178,9 @@ namespace TerritoryIO.View
             boardText.text = sb.ToString();
 
             string power = "";
-            if (human.Alive && human.HasCrown)
-                power += $"<color=#FFD54A><b>CROWN {Mathf.CeilToInt(human.CrownTimeLeft)}s</b></color>\n" +
-                         "<size=24>Kill an enemy to take ALL their land!</size>\n";
+            if (playing && game.Crown != null)
+                power += $"<color=#FFD54A><b>CROWN {Mathf.CeilToInt(game.Crown.TimeLeft)}s</b></color>\n" +
+                         $"<size=24>Take the land around it: +{game.Settings.crownCoins} coins</size>\n";
             if (human.Alive && human.HasNitro)
                 power += $"<color=#FF8C3A><b>NITRO {Mathf.CeilToInt(human.NitroTimeLeft)}s</b></color>\n" +
                          "<size=24>Touch ANY enemy: its land becomes yours!</size>\n";
@@ -155,10 +188,10 @@ namespace TerritoryIO.View
                 power += $"<color=#BFE3FF><b>GHOST {Mathf.CeilToInt(human.GhostTimeLeft)}s</b></color>\n" +
                          "<size=24>Nobody can cut you!</size>";
             crownText.text = power;
-            bool showNews = playing && !string.IsNullOrEmpty(game.News) && game.RoundTime - game.NewsTime < 2.5f;
+            bool showNews = playing && !string.IsNullOrEmpty(game.News) && game.RoundTime - game.NewsTime < game.NewsSeconds;
             newsText.text = showNews ? $"<b>{game.News}</b>" : "";
 
-            bool ended = game.State != GameState.Playing;
+            bool ended = game.State != GameState.Playing && !game.ShowingBonusSign;
             panel.SetActive(ended);
             if (ended)
             {
@@ -187,6 +220,23 @@ namespace TerritoryIO.View
             }
         }
 
+        /// <summary>The "75%" sign: rises from the bottom to the top of the screen, growing, then fades.</summary>
+        private void UpdateBonusSign()
+        {
+            bool show = game.ShowingBonusSign;
+            if (bonusSign.gameObject.activeSelf != show) bonusSign.gameObject.SetActive(show);
+            if (!show) return;
+            float t = game.BonusSignProgress;
+            float ease = 1f - (1f - t) * (1f - t);
+            var rt = (RectTransform)bonusSign.transform;
+            rt.anchoredPosition = new Vector2(0f, Mathf.Lerp(-520f, 330f, ease));
+            rt.localScale = Vector3.one * Mathf.Lerp(0.6f, 1.15f, ease);
+            Color c = bonusSign.color;
+            c.a = t < 0.8f ? 1f : Mathf.Clamp01((1f - t) / 0.2f);
+            bonusSign.color = c;
+            bonusSign.text = $"<b>{game.Settings.bonusPercent:0}%</b>\n<size=70><b>BONUS LEVEL!</b></size>";
+        }
+
         /// <summary>A row with only one button shows it in the middle.</summary>
         private void CenterLoneButtons()
         {
@@ -203,7 +253,18 @@ namespace TerritoryIO.View
         private void RefreshEndPanel(Player human)
         {
             string coins = $"<color=#FFD54A>\u25CF</color> {Progress.Coins} coins";
-            if (game.State == GameState.Victory)
+            if (game.State == GameState.Victory && game.InBonus)
+            {
+                panelTitle.text = "<b>BONUS OVER</b>";
+                panelTitle.color = new Color(0.55f, 0.85f, 1f);
+                panelBody.text = $"{game.EndReason}\n{coins}\n" +
+                                 "<size=26><color=#8890A8>Space / Enter = next level   ·   Esc = menu</color></size>";
+                SetPanelButton(0, $"NEXT: LEVEL {game.LevelIndex + 1}", game.NextLevel);
+                SetPanelButton(1, "MENU", game.ShowMenu);
+                SetPanelButton(2, null, null);
+                SetPanelButton(3, null, null);
+            }
+            else if (game.State == GameState.Victory)
             {
                 bool levels = game.Level != null;
                 panelTitle.text = levels ? "<b>LEVEL COMPLETE</b>" : "<b>VICTORY</b>";
@@ -211,7 +272,7 @@ namespace TerritoryIO.View
                 string rank = game.EndRank == 1 ? "<color=#FFD54A><b>NEW HIGH SCORE!</b></color>"
                     : game.EndRank > 1 ? $"<color=#FFD54A>#{game.EndRank} in your high scores</color>" : "";
                 string earned = game.CoinsThisRound > 0 ? $"<color=#FFD54A>+{game.CoinsThisRound} coins this level</color>   ·   " : "";
-                panelBody.text = $"{game.EndReason}\nTerritory: {game.EndPercent:0.00}%   Kills: {human.Kills}\n" +
+                panelBody.text = $"{game.EndReason}\nProgress: {game.EndPercent:0.0}%   Kills: {human.Kills}\n" +
                                  $"{earned}{coins}\n{rank}\n" +
                                  "<size=26><color=#8890A8>Space / Enter = next   ·   Esc = menu</color></size>";
                 string next = !levels ? "PLAY AGAIN"
@@ -226,9 +287,9 @@ namespace TerritoryIO.View
             {
                 panelTitle.text = "<b>OUT OF LIVES</b>";
                 panelTitle.color = new Color(1f, 0.4f, 0.5f);
-                panelBody.text = $"{game.EndReason}\nYour land: {game.EndPercent:0.00}%   Kills: {human.Kills}   ·   {coins}\n" +
-                                 (game.CanWatchAdForLife ? "Watch a short ad for one more life? Your land stays.\n"
-                                     : "Keep playing with your land, or start the level again.\n") +
+                panelBody.text = $"{game.EndReason}\nLevel progress: {game.EndPercent:0.0}%   Kills: {human.Kills}   ·   {coins}\n" +
+                                 (game.CanWatchAdForLife ? "Watch a short ad for one more life? Your progress stays.\n"
+                                     : "Keep your progress with one more life, or start the level again.\n") +
                                  "<size=26><color=#8890A8>Space / Enter = restart level   ·   Esc = menu</color></size>";
                 bool afford = Progress.Coins >= game.LifePrice;
                 SetPanelButton(0, afford ? $"BUY LIFE   <color=#FFD54A>\u25CF</color> {game.LifePrice}"

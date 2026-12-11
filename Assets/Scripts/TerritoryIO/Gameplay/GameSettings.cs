@@ -80,7 +80,8 @@ namespace TerritoryIO.Gameplay
         [Range(60f, 1080f)] public float humanTurnRate = 300f;
         [Tooltip("FloatingJoystick: drag from where you touch. PointTowardFinger: head toward your finger/cursor.")]
         public ControlScheme controlScheme = ControlScheme.FloatingJoystick;
-        public Color humanColor = new Color(0f, 0.9f, 1f);
+        [Tooltip("Your tractor and trail colour (your field is corn).")]
+        public Color humanColor = new Color(1f, 0.8f, 0.16f);
 
         [Header("Player images (applied on spawn)")]
         [Tooltip("Your head image. Leave empty for the default square. Draw it facing RIGHT.")]
@@ -119,8 +120,9 @@ namespace TerritoryIO.Gameplay
         public float respawnDelay = 3f;
 
         [Header("Rules")]
-        [Tooltip("Own this much of the map to finish the level (or win the round).")]
-        [Range(5f, 100f)] public float winPercent = 50f;
+        [Tooltip("Level progress to finish the level, in %. Progress ADDS UP over your lives: the most land you had in " +
+                 "each life is added (10% in the first life + 15% in the second = 25%). 100 = the whole map.")]
+        [Range(5f, 100f)] public float winPercent = 100f;
 
         [Header("Levels, lives and coins")]
         [Tooltip("Play the levels (maps shaped like continents and states, see Gameplay/Levels.cs). " +
@@ -130,7 +132,8 @@ namespace TerritoryIO.Gameplay
                  "Excel file (BackOffice/Territory_BackOffice.xlsx). Empty = the 8 maps are the levels, all with " +
                  "the values below.")]
         public LevelTuning[] levels = new LevelTuning[0];
-        [Tooltip("Lives per level. When you die your land stays and you come back inside it. " +
+        [Tooltip("Lives per level. When you die you start again from a small piece of land, but the land you had " +
+                 "is kept in your level progress. " +
                  "After the last life the level starts again from the beginning.")]
         [Range(1, 9)] public int livesPerLevel = 3;
         [Tooltip("Seconds before you come back after losing a life.")]
@@ -144,34 +147,25 @@ namespace TerritoryIO.Gameplay
         [Tooltip("Most lives you can have at once (buying stops here).")]
         [Range(1, 9)] public int maxLives = 5;
 
-        [Header("Crown power-up")]
-        [Tooltip("Crowns appear on the map. Grab one, then every enemy you kill gives you ALL of their land.")]
+        [Header("Crown challenge")]
+        [Tooltip("A crown appears close to you. Take the land around it (circle it with your trail, or drive over it " +
+                 "and get home) to win crownCoins coins.")]
         public bool enableCrown = true;
         [Tooltip("(live) Seconds between crowns. The first one appears this long after the round starts.")]
         [Range(5f, 120f)] public float crownInterval = 45f;
         [Tooltip("(live) Seconds a crown stays on the map before it disappears.")]
-        [Range(3f, 30f)] public float crownLifetime = 10f;
+        [Range(3f, 60f)] public float crownLifetime = 15f;
         [Tooltip("(live) The crown blinks during its last this-many seconds.")]
         [Range(0f, 10f)] public float crownBlinkTime = 3f;
-        [Tooltip("(live) Seconds of crown mode after you grab it: kill enemies in this time to take their land.")]
-        [Range(3f, 30f)] public float crownDuration = 10f;
-        [Tooltip("(live) Seconds into the round until crowns ALWAYS appear right next to an enemy's land. " +
-                 "Before that the chance grows slowly from 0 (random spots at the start). 0 = always next to an enemy.")]
-        [Range(0f, 600f)] public float crownNearEnemyAfter = 0f;
-        [Tooltip("HARD TO GET: the crown appears INSIDE an enemy's land, so you must leave home and cross their " +
-                 "land (where your trail is easy to cut) to grab it. Untick = just outside their border.")]
-        public bool crownInsideEnemy = true;
-        [Tooltip("How far from the enemy's border the crown appears (inside or outside it), in units.")]
-        [Range(0.5f, 10f)] public float crownEnemyDistance = 3f;
-        [Tooltip("Max distance (units) from you where a crown may appear, so you can reach it in time. " +
-                 "The screen is about 24 units (Camera Size) from the middle to the top. 0 = anywhere on the map.")]
-        [Range(0f, 100f)] public float crownMaxDistance = 40f;
+        [Tooltip("Coins for taking the land under the crown.")]
+        [Range(0, 100)] public int crownCoins = 3;
+        [Tooltip("Max distance (units) from you where a crown appears (it appears between 40% and 100% of this). " +
+                 "The screen is about 24 units (Camera Size) from the middle to the top.")]
+        [Range(4f, 100f)] public float crownMaxDistance = 14f;
         [Tooltip("Crown size on the map, in units.")]
         [Range(1f, 6f)] public float crownSize = 2.5f;
         [Tooltip("How close (units) your head must get to grab a prize (crown, sword, nitro).")]
         [Range(0.5f, 4f)] public float crownPickupRadius = 1.5f;
-        [Tooltip("Bots can grab crowns too (and steal land with them).")]
-        public bool botsCanGrabCrown = false;
 
         [Header("Sword prize")]
         [Tooltip("Swords appear on the map. Grab one for coins.")]
@@ -249,6 +243,33 @@ namespace TerritoryIO.Gameplay
         [Tooltip("(live) The enemy is never the one closest to you (at least 1 enemy is nearer), and is " +
                  "picked within this many units of you when possible, so it is reachable in time. Smaller = easier.")]
         [Range(10f, 150f)] public float challengeReach = 35f;
+
+        [Header("Bonus level (Antarctica)")]
+        [Tooltip("Take this much of the map in ONE life (without dying) and the level is finished: a big sign rises " +
+                 "and you go to the bonus level.")]
+        [Range(10f, 100f)] public float bonusPercent = 75f;
+        [Tooltip("Seconds the bonus level lasts.")]
+        [Range(10f, 180f)] public float bonusSeconds = 40f;
+        [Tooltip("Size of the Antarctica map, in units (longest side).")]
+        [Range(30, 150)] public int bonusMapSize = 60;
+        [Tooltip("Crops lying on the bonus map (yours and others mixed).")]
+        [Range(5, 300)] public int bonusCrops = 60;
+        [Tooltip("How many of those crops are your crop (corn), in %.")]
+        [Range(5f, 100f)] public float bonusOwnCropPercent = 40f;
+        [Tooltip("Coins for every one of YOUR crops (corn) you take into your land.")]
+        [Range(0, 50)] public int bonusCoinsPerCrop = 2;
+
+        [Header("Daily challenges")]
+        [Tooltip("Play at least dailyChallengeMinutes a day, this many days in a row, to get the daily challenges.")]
+        [Range(1, 30)] public int dailyChallengeDays = 3;
+        [Tooltip("Minutes of play a day that count as a played day.")]
+        [Range(1f, 120f)] public float dailyChallengeMinutes = 10f;
+        [Tooltip("Challenge 1: kill this many enemies today.")]
+        [Range(1, 1000)] public int dailyKillsGoal = 100;
+        [Range(0, 1000)] public int dailyKillsCoins = 50;
+        [Tooltip("Challenge 2: own this much of a map in one life (one shot).")]
+        [Range(10f, 100f)] public float dailyPercentGoal = 80f;
+        [Range(0, 1000)] public int dailyPercentCoins = 50;
 
         [Header("Ads (Unity LevelPlay, rewarded ads only)")]
         [Tooltip("LevelPlay App Key of the Android app (LevelPlay dashboard > Apps). Empty = placeholder ads. " +
@@ -345,8 +366,8 @@ namespace TerritoryIO.Gameplay
             crownInterval = src.crownInterval;
             crownLifetime = src.crownLifetime;
             crownBlinkTime = src.crownBlinkTime;
-            crownDuration = src.crownDuration;
-            crownNearEnemyAfter = src.crownNearEnemyAfter;
+            crownCoins = src.crownCoins;
+            crownMaxDistance = src.crownMaxDistance;
             swordInterval = src.swordInterval;
             swordAfterCrown = src.swordAfterCrown;
             minPrizeGap = src.minPrizeGap;

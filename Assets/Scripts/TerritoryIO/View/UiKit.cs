@@ -91,7 +91,13 @@ namespace TerritoryIO.View
             t.verticalOverflow = VerticalWrapMode.Overflow;
             t.raycastTarget = false;
             t.text = text;
-            if (outline) go.GetComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.6f);
+            if (outline)
+            {
+                // Strong dark outline: text stays readable on the bright farm.
+                var o = go.GetComponent<Outline>();
+                o.effectColor = new Color(0.1f, 0.07f, 0.04f, 0.85f);
+                o.effectDistance = new Vector2(2f, -2f);
+            }
             return t;
         }
 
