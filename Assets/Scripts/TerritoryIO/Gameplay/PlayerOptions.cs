@@ -172,6 +172,8 @@ namespace TerritoryIO.Gameplay
                 case 4: SetGraphics(run, 8, 8, AntiAliasing.X8, 1.5f, 1.25f); break;
             }
 
+            // The player can no longer choose a difficulty: a value saved by an older version is ignored.
+            difficulty = 0;
             switch (difficulty)
             {
                 case 1: // Easy: calm, slow bots

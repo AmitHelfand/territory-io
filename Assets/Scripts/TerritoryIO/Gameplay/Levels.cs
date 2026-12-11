@@ -46,17 +46,17 @@ namespace TerritoryIO.Gameplay
             // Simple, small states first: the tutorial levels (levels 1-3).
             new LevelInfo
             {
-                Name = "Colorado", Kind = "US state", Size = 40,
+                Name = "Colorado", Kind = "US state", Size = 110,
                 Outline = new[] { 0.000f, 0.000f, 1.000f, 0.000f, 1.000f, 0.735f, 0.000f, 0.735f }
             },
             new LevelInfo
             {
-                Name = "Wyoming", Kind = "US state", Size = 50,
+                Name = "Wyoming", Kind = "US state", Size = 120,
                 Outline = new[] { 0.000f, 0.000f, 1.000f, 0.000f, 1.000f, 0.780f, 0.000f, 0.780f }
             },
             new LevelInfo
             {
-                Name = "Utah", Kind = "US state", Size = 60,
+                Name = "Utah", Kind = "US state", Size = 130,
                 Outline = new[] { 0.000f, 0.000f, 0.772f, 0.000f, 0.772f, 0.800f, 0.463f, 0.800f, 0.463f, 1.000f, 0.000f, 1.000f }
             },
             new LevelInfo
