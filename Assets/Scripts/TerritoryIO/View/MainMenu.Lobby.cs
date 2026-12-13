@@ -400,7 +400,7 @@ namespace TerritoryIO.View
             giftAd = UiKit.Button(t, "", new Vector2(230f, 200f), new Vector2(400, 96), () =>
             {
                 if (!Rewards.GiftReady) return;
-                Ads.Service.ShowRewarded("Gift", 10f, true, watched => ClaimGift(watched ? Values.giftAdMultiplier : 1));
+                Ads.Service.ShowRewarded("Gift", Values.giftAdSeconds, true, watched => ClaimGift(watched ? Values.giftAdMultiplier : 1));
             }, 36, new Vector2(0.5f, 0f));
             giftBack = UiKit.Button(t, "BACK", new Vector2(0f, 75f), new Vector2(340, 90), () => Show(mainPanel),
                 40, new Vector2(0.5f, 0f));

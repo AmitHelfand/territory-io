@@ -112,8 +112,10 @@ namespace TerritoryIO.Gameplay
         /// <summary>RoundTime when the last prize (crown, sword or rocket) appeared.</summary>
         private float lastPrizeTime;
         private int adLivesUsed;
-        /// <summary>Times you died in this level (the ad comes after the deathAdAfter-th).</summary>
-        private int deathsThisLevel;
+        /// <summary>Times you died since the last death ad (an ad every deathAdAfter deaths). Counts across levels.</summary>
+        private int deathsSinceAd;
+        /// <summary>Real time of the last death ad (at least deathAdMinGap seconds between two).</summary>
+        private float lastDeathAdTime = -9999f;
 
         private static readonly string[] BotNames =
         {
@@ -396,7 +398,6 @@ namespace TerritoryIO.Gameplay
             CoinsThisRound = 0;
             BankedPercent = 0f;
             TryPercent = 0f;
-            deathsThisLevel = 0;
             BonusEarned = false;
             adLivesUsed = 0;
             RemovePrize(ref sword);
@@ -811,10 +812,16 @@ namespace TerritoryIO.Gameplay
                 return;
             }
             Lives--;
-            deathsThisLevel++;
-            // The 2nd death in a level (deathAdAfter): an ad (deathAdSeconds), then the game goes on.
-            if (run.deathAdAfter > 0 && deathsThisLevel == run.deathAdAfter && AdsAllowed)
+            // Every 2nd death (deathAdAfter) an ad (deathAdSeconds, 45 s), but never twice within
+            // deathAdMinGap (1 minute): then it waits for the next death. Not in levels without ads (1-3).
+            deathsSinceAd++;
+            if (run.deathAdAfter > 0 && deathsSinceAd >= run.deathAdAfter && AdsAllowed &&
+                Time.unscaledTime - lastDeathAdTime >= run.deathAdMinGap)
+            {
+                deathsSinceAd = 0;
+                lastDeathAdTime = Time.unscaledTime;
                 ShowAd("Death", run.deathAdSeconds, false, watched => { });
+            }
             if (Lives > 0)
             {
                 SetNews((Lives == 1 ? $"{reason}!  Last life!" : $"{reason}!  {Lives} lives left") +

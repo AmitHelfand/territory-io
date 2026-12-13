@@ -279,16 +279,18 @@ namespace TerritoryIO.Gameplay
         public string levelPlayAppKey = "2a5c6e10d";
         [Tooltip("LevelPlay rewarded ad unit id (LevelPlay dashboard > Ad units > Rewarded).")]
         public string rewardedAdUnitId = "nbbsueknnlan70ht";
-        [Tooltip("After this many deaths in a level, an ad plays (once a level). 0 = never.")]
+        [Tooltip("Every this many deaths an ad plays (2 = after the 2nd, 4th, 6th death...). 0 = never.")]
         [Range(0, 9)] public int deathAdAfter = 2;
+        [Tooltip("At least this many seconds between two death ads. If a death ad is due sooner, it waits for the next death.")]
+        [Range(0f, 600f)] public float deathAdMinGap = 60f;
         [Tooltip("Seconds of the ad after dying (placeholder ads; real LevelPlay ads last as long as the ad).")]
-        [Range(5f, 60f)] public float deathAdSeconds = 30f;
+        [Range(5f, 120f)] public float deathAdSeconds = 45f;
         [Tooltip("Out of lives: offer an ad that gives one more life.")]
         public bool offerAdForLife = true;
         [Tooltip("How many times per level the ad can give a life.")]
         [Range(1, 9)] public int adLivesPerLevel = 1;
         [Tooltip("Seconds the placeholder ad lasts when watched for a life.")]
-        [Range(1f, 30f)] public float adForLifeSeconds = 10f;
+        [Range(1f, 120f)] public float adForLifeSeconds = 45f;
 
         [Header("Lobby: daily reward and free gift")]
         [Tooltip("Coins for each day of the 7-day daily reward (come back every day for more).")]
@@ -305,6 +307,8 @@ namespace TerritoryIO.Gameplay
         [Range(0, 1000)] public int giftCoins = 10;
         [Tooltip("Watch an ad to get this many times the gift coins (only once the player has reached level 4).")]
         [Range(1, 10)] public int giftAdMultiplier = 2;
+        [Tooltip("Seconds of the free gift's ad (placeholder ads; real LevelPlay ads last as long as the ad).")]
+        [Range(1f, 120f)] public float giftAdSeconds = 45f;
 
         [Header("Vibration (phones)")]
         [Tooltip("Vibrate when you kill, when you are killed, and when an enemy gets close.")]
