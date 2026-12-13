@@ -25,7 +25,10 @@ INT_KEYS = {"lifePrice", "maxLives", "livesPerLevel", "coinsPerKill", "coinsPerL
             "dailyRewardDay1", "dailyRewardDay2", "dailyRewardDay3", "dailyRewardDay4", "dailyRewardDay5",
             "dailyRewardDay6", "dailyRewardDay7", "giftCoins", "giftAdMultiplier", "crownCoins",
             "bonusMapSize", "bonusTeamSize", "bonusKillCoins", "bonusWinCoins", "deathAdAfter", "dailyChallengeDays", "dailyKillsGoal",
-            "dailyKillsCoins", "dailyPercentCoins"}
+            "dailyKillsCoins", "dailyPercentCoins",
+            "cropCoinsPerStar", "challengeRoomUnlockStars", "challengeRoomEntryCoins", "challengeRoomBots",
+            "challengeRoomMapSize", "challengeRoomWinCoins", "roomCoinsPerCrop", "roomMaxCrops", "supernovaStarsPerDay",
+            "supernovaBots", "supernovaMapSize", "supernovaWinCoins"}
 
 STRING_KEYS = {"levelPlayAppKey", "rewardedAdUnitId", "humanName"}
 

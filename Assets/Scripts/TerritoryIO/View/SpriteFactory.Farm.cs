@@ -147,13 +147,13 @@ namespace TerritoryIO.View
                 case 0: return Corn(x, y);
                 case 1: return Round(x, y, 34f, 30f, 17f, Crops.Colors[1], true);   // tomato
                 case 2: return Potato(x, y);
-                case 3: return Eggplant(x, y);
+                case 3: return Grapes(x, y);
                 case 4: return Carrot(x, y);
-                case 5: return Blueberries(x, y);
+                case 5: return Olives(x, y);
                 case 6: return Strawberry(x, y);
                 case 7: return Wheat(x, y);
-                case 8: return Cabbage(x, y);
-                case 9: return Round(x, y, 32f, 29f, 16f, Crops.Colors[9], true);   // plum
+                case 8: return Sunflower(x, y);
+                case 9: return Pumpkin(x, y);
                 case 10: return Cauliflower(x, y);
                 default: return Watermelon(x, y);
             }
@@ -217,13 +217,25 @@ namespace TerritoryIO.View
             return Layers(d, 2.5f, Shine(c, x, y, 32f, 31f, 14f), Outline);
         }
 
-        private static Color32 Eggplant(float x, float y)
+        private static Color32 Grapes(float x, float y)
         {
-            float fruit = Ellipse(x, y, 30f, 28f, 11f, 19f, -30f);
-            float cap = Ellipse(x, y, 40f, 45f, 8f, 4.5f, -30f);
-            float d = Mathf.Min(fruit, cap);
-            Color32 c = d == cap ? Leaf : Shine(Crops.Colors[3], x, y, 30f, 28f, 12f);
-            return Layers(d, 2.5f, c, Outline);
+            // A bunch of round berries (3-2-1 rows) under a leaf.
+            Vector2[] berries =
+            {
+                new Vector2(22f, 40f), new Vector2(32f, 40f), new Vector2(42f, 40f),
+                new Vector2(27f, 30f), new Vector2(37f, 30f), new Vector2(32f, 20f)
+            };
+            float d = 99f;
+            Vector2 centre = berries[0];
+            foreach (Vector2 b in berries)
+            {
+                float e = new Vector2(x - b.x, y - b.y).magnitude - 6.5f;
+                if (e < d) { d = e; centre = b; }
+            }
+            float leaf = Ellipse(x, y, 38f, 51f, 8f, 4f, 20f);
+            float all = Mathf.Min(d, leaf);
+            Color32 c = all == leaf ? Leaf : Shine(Crops.Colors[3], x, y, centre.x, centre.y, 6.5f);
+            return Layers(all, 2.5f, c, Outline);
         }
 
         private static Color32 Carrot(float x, float y)
@@ -237,16 +249,16 @@ namespace TerritoryIO.View
             return Layers(d, 2.5f, c, Outline);
         }
 
-        private static Color32 Blueberries(float x, float y)
+        private static Color32 Olives(float x, float y)
         {
-            float a = new Vector2(x - 24f, y - 28f).magnitude - 10f;
-            float b = new Vector2(x - 41f, y - 27f).magnitude - 10f;
-            float e = new Vector2(x - 32f, y - 42f).magnitude - 10f;
-            float d = Mathf.Min(a, Mathf.Min(b, e));
-            Color32 c = Crops.Colors[5];
-            Vector2 centre = d == a ? new Vector2(24f, 28f) : d == b ? new Vector2(41f, 27f) : new Vector2(32f, 42f);
-            if (new Vector2(x - centre.x, y - centre.y).magnitude < 2.5f) c = new Color32(30, 50, 120, 255); // the little star
-            return Layers(d, 2.5f, Shine(c, x, y, centre.x, centre.y, 10f), Outline);
+            // Two olives on a twig with a long leaf.
+            float a = Ellipse(x, y, 24f, 30f, 8f, 11f, 20f);
+            float b = Ellipse(x, y, 41f, 28f, 8f, 11f, -20f);
+            float leaf = Ellipse(x, y, 33f, 47f, 13f, 3.5f, 10f);
+            float d = Mathf.Min(Mathf.Min(a, b), leaf);
+            Vector2 centre = d == a ? new Vector2(24f, 30f) : new Vector2(41f, 28f);
+            Color32 c = d == leaf ? LeafDark : Shine(Crops.Colors[5], x, y, centre.x, centre.y, 9f);
+            return Layers(d, 2.5f, c, Outline);
         }
 
         private static Color32 Strawberry(float x, float y)
@@ -275,14 +287,34 @@ namespace TerritoryIO.View
             return Layers(d, 2.5f, c, Outline);
         }
 
-        private static Color32 Cabbage(float x, float y)
+        private static Color32 Sunflower(float x, float y)
         {
-            float r = new Vector2(x - 32f, y - 31f).magnitude;
-            float d = r - 18f;
-            Color32 c = Crops.Colors[8];
-            // Lighter leaf lines in rings.
-            if (Mathf.Abs(Mathf.Repeat(r + Mathf.Atan2(y - 31f, x - 32f) * 2f, 7f) - 3.5f) < 0.8f)
-                c = new Color32(150, 230, 190, 255);
+            // Yellow petals round a brown seed centre.
+            float r = new Vector2(x - 32f, y - 32f).magnitude;
+            float ang = Mathf.Atan2(y - 32f, x - 32f);
+            float petals = r - (17f + 4f * Mathf.Cos(ang * 10f));
+            float centre = r - 9f;
+            Color32 c;
+            if (centre <= 0f)
+                c = Mathf.Repeat(x + y, 4f) < 1.5f ? new Color32(70, 40, 20, 255) : new Color32(120, 72, 30, 255);
+            else
+                c = new Color32(255, 200, 30, 255);
+            return Layers(petals, 2.5f, c, Outline);
+        }
+
+        private static Color32 Pumpkin(float x, float y)
+        {
+            float body = Ellipse(x, y, 32f, 29f, 20f, 15f);
+            float stem = Box(x, y, 30f, 42f, 35f, 50f);
+            float d = Mathf.Min(body, stem);
+            Color32 c;
+            if (d == stem) c = new Color32(110, 90, 40, 255);
+            else
+            {
+                // Darker ribs.
+                float rib = Mathf.Abs(Mathf.Repeat(x - 32f + 4f, 8f) - 4f);
+                c = rib < 0.9f ? new Color32(150, 60, 10, 255) : Shine(Crops.Colors[9], x, y, 32f, 29f, 15f);
+            }
             return Layers(d, 2.5f, c, Outline);
         }
 

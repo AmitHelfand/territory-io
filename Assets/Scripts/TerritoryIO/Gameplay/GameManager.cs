@@ -112,8 +112,10 @@ namespace TerritoryIO.Gameplay
         /// <summary>RoundTime when the last prize (crown, sword or rocket) appeared.</summary>
         private float lastPrizeTime;
         private int adLivesUsed;
-        /// <summary>Times you died in this level (the ad comes after the deathAdAfter-th).</summary>
-        private int deathsThisLevel;
+        /// <summary>Times you died since the last death ad (an ad every deathAdAfter deaths). Counts across levels.</summary>
+        private int deathsSinceAd;
+        /// <summary>Real time of the last death ad (at least deathAdMinGap seconds between two).</summary>
+        private float lastDeathAdTime = -9999f;
 
         private static readonly string[] BotNames =
         {
@@ -153,6 +155,7 @@ namespace TerritoryIO.Gameplay
         public void ShowMenu()
         {
             InBonus = false;
+            Room = RoomKind.None;
             TearDownWorld();
             if (menu != null) return;
             menu = new GameObject("StartScreen").AddComponent<MainMenu>();
@@ -177,12 +180,18 @@ namespace TerritoryIO.Gameplay
         {
             if (menu != null) Destroy(menu.gameObject);
             menu = null;
+            Room = RoomKind.None;
             BuildWorld(true);
         }
 
         /// <summary>Victory panel's NEXT LEVEL: builds the next level's map (back to level 1 after the last).</summary>
         public void NextLevel()
         {
+            if (InRoom)
+            {
+                ShowMenu(); // Challenge Room / Supernova over: back to the lobby
+                return;
+            }
             if (InBonus)
             {
                 // After the bonus level: the next level (it was already chosen when the level was finished).
@@ -232,6 +241,7 @@ namespace TerritoryIO.Gameplay
             levelRow = UsingLevels ? LevelPlan.Row(LevelIndex) : null;
             if (levelRow != null) levelRow.ApplyTo(run);
             if (InBonus) SetUpBonusSettings(); // GameManager.Bonus.cs: no enemies, no prizes, one life
+            if (InRoom) SetUpRoomSettings();   // GameManager.Rooms.cs: Challenge Room / Supernova
             CopyLiveSettings();
 
             rng = run.seed == 0 ? new System.Random() : new System.Random(run.seed);
@@ -249,8 +259,8 @@ namespace TerritoryIO.Gameplay
             {
                 // The map is the level's outline, its longest side Level.Size units, plus a margin of wall.
                 // Map size grows from level to level (back office "Map size"); the bonus level is Antarctica.
-                Level = InBonus ? Levels.Antarctica : LevelPlan.MapFor(LevelIndex);
-                int size = InBonus ? Mathf.Clamp(run.bonusMapSize, 30, 250) : LevelPlan.MapSizeFor(LevelIndex);
+                Level = InBonus ? Levels.Antarctica : InRoom ? RoomMap : LevelPlan.MapFor(LevelIndex);
+                int size = InBonus ? Mathf.Clamp(run.bonusMapSize, 30, 250) : InRoom ? RoomMapSize : LevelPlan.MapSizeFor(LevelIndex);
                 Vector2 extent = Level.Extent;
                 const int marginUnits = 3;
                 w = (Mathf.Max(20, Mathf.RoundToInt(size * extent.x)) + 2 * marginUnits) * Res;
@@ -266,7 +276,7 @@ namespace TerritoryIO.Gameplay
                 mask = MapShapes.Build(run, w, h);
             }
             Grid = new GridMap(w, h, run.botCount + 1, mask);
-            Tip = UsingLevels && !InBonus ? LevelPlan.TipFor(LevelIndex) : "";
+            Tip = UsingLevels && !InBonus && !InRoom ? LevelPlan.TipFor(LevelIndex) : "";
             Palette.Current = InBonus ? Palette.Snow : Palette.Farm;
 
             SetupCamera();
@@ -315,6 +325,7 @@ namespace TerritoryIO.Gameplay
             RemovePrize(ref explosion);
             ResetChallenge();
             ClearBonusItems();
+            ClearRoomItems();
             InAd = false;
             if (cameraFollow != null) cameraFollow.Target = null;
             if (run != null) Destroy(run);
@@ -365,7 +376,8 @@ namespace TerritoryIO.Gameplay
                 {
                     float aggression = Mathf.Lerp(run.aggressionMin, run.aggressionMax, (float)rng.NextDouble());
                     float greed = Mathf.Lerp(run.greedMin, run.greedMax, (float)rng.NextDouble());
-                    brain = new BotBrain(rng.Next(), aggression, greed);
+                    brain = Room == RoomKind.Supernova ? new SupernovaBrain(rng.Next(), aggression)
+                        : (IPlayerBrain)new BotBrain(rng.Next(), aggression, greed);
                     var sprites = run.botSprites;
                     sprite = sprites != null && sprites.Length > 0 ? sprites[(id - 2) % sprites.Length] : null;
                     color = Crops.Colors[CropOf(id)]; // the bonus level: teams share a crop
@@ -396,9 +408,9 @@ namespace TerritoryIO.Gameplay
             CoinsThisRound = 0;
             BankedPercent = 0f;
             TryPercent = 0f;
-            deathsThisLevel = 0;
             BonusEarned = false;
             adLivesUsed = 0;
+            ResetCropCount(); // GameManager.Crops.cs: "5 crop coins in one level" starts again
             RemovePrize(ref sword);
             RemovePrize(ref nitro);
             RemovePrize(ref ghost);
@@ -410,6 +422,7 @@ namespace TerritoryIO.Gameplay
             nextNitroTime = run.nitroInterval;
             foreach (Player p in players) SpawnPlayer(p, true);
             if (InBonus) StartBonus(); // GameManager.Bonus.cs: crops on the map, the clock
+            else if (InRoom) StartRoom(); // GameManager.Rooms.cs
             else if (Level != null) SetNews($"Level {LevelIndex + 1}: {Level.Name}");
 
             State = GameState.Playing;
@@ -423,7 +436,7 @@ namespace TerritoryIO.Gameplay
         private void SpawnPlayer(Player p, bool newRound)
         {
             Vector2Int center = FindSpawnCell();
-            int r = run.startSize * Res;
+            int r = Room == RoomKind.Supernova ? -1 : run.startSize * Res; // Supernova: nobody has land
             for (int dy = -r; dy <= r; dy++)
             for (int dx = -r; dx <= r; dx++)
             {
@@ -532,6 +545,7 @@ namespace TerritoryIO.Gameplay
                     TryPercent = Mathf.Max(TryPercent, now);
                 }
                 if (InBonus) UpdateBonus(dt);
+                if (InRoom) UpdateRoom(dt); // GameManager.Rooms.cs
                 UpdateDaily(dt); // GameManager.Daily.cs: play time and today's challenges
             }
 
@@ -635,13 +649,13 @@ namespace TerritoryIO.Gameplay
 
             // Trails
             int trailOwner = Grid.GetTrail(cell.x, cell.y);
-            if (trailOwner == p.Id)
+            if (trailOwner == p.Id && Room != RoomKind.Supernova) // Supernova: your own short trail is harmless
             {
                 if (p.IsRecentTrail(cell, NeckCells)) return; // just wobbling over our own neck
                 Kill(p, null, "You crossed your own trail");
                 return;
             }
-            if (trailOwner != 0)
+            if (trailOwner != 0 && trailOwner != p.Id)
             {
                 // A ghost's trail can't be cut: you just drive over it. (A ghost CAN cut yours.)
                 Player victim = players[trailOwner - 1];
@@ -678,6 +692,7 @@ namespace TerritoryIO.Gameplay
             {
                 Grid.SetTrail(cell.x, cell.y, p.Id);
                 p.Trail.Add(cell);
+                p.TrailTimes.Add(RoundTime);
             }
 
             if (p.Alive) p.Brain.OnCellEntered(p, this);
@@ -715,7 +730,7 @@ namespace TerritoryIO.Gameplay
             if (p != Human || !p.Alive || State != GameState.Playing) return;
             float now = Grid.AreaPercent(p.Id);
             TryPercent = Mathf.Max(TryPercent, now);
-            if (InBonus) return;  // the bonus level ends by its clock (GameManager.Bonus.cs)
+            if (InBonus || InRoom) return; // the bonus level and the rooms end by their clock
             DailyOnePercent(now); // daily challenge "80% in one shot"
 
             bool bonus = UsingLevels && now >= run.bonusPercent;
@@ -742,7 +757,7 @@ namespace TerritoryIO.Gameplay
             // You kill an enemy = ALL of its land becomes yours, and its trail too (so its land joins yours).
             // Enemies killed by others lose their land. You lose a life = your land is cleared (you start again
             // small), but it is kept in your level progress.
-            bool steal = victim != Human && killer == Human && killer.Alive;
+            bool steal = victim != Human && killer == Human && killer.Alive && Room != RoomKind.Supernova; // no land there
             foreach (Vector2Int c in victim.Trail)
             {
                 if (Grid.GetTrail(c.x, c.y) != victim.Id) continue;
@@ -770,8 +785,10 @@ namespace TerritoryIO.Gameplay
                 solver.FillEnclosed(Grid, killer.Id); // holes inside the new land are yours too
                 CheckVictory(killer);
             }
+            CropOnKill(victim, killer, percent); // GameManager.Crops.cs: coins of the victim's crop
             ChallengeOnKill(victim, killer);
             BonusOnKill(victim, killer);
+            RoomOnKill(victim, killer);
             VibrateOnKill(victim, killer);
 
             if (victim == Human)
@@ -796,7 +813,7 @@ namespace TerritoryIO.Gameplay
         /// <summary>You are losing a life: the most land you had in it is added to the level progress.</summary>
         private void BankLife()
         {
-            if (State != GameState.Playing || Grid == null || InBonus) return;
+            if (State != GameState.Playing || Grid == null || InBonus || InRoom) return;
             TryPercent = Mathf.Max(TryPercent, Grid.AreaPercent(Human.Id));
             BankedPercent = Mathf.Min(100f, BankedPercent + TryPercent);
             TryPercent = 0f;
@@ -810,11 +827,24 @@ namespace TerritoryIO.Gameplay
                 EndBonus(reason); // GameManager.Bonus.cs: one life only, the bonus is over
                 return;
             }
+            if (InRoom)
+            {
+                // Challenge Room / Supernova: no lives, you come back a moment later.
+                SetNews($"{reason}!", 2.5f);
+                StartCoroutine(RespawnHumanLater());
+                return;
+            }
             Lives--;
-            deathsThisLevel++;
-            // The 2nd death in a level (deathAdAfter): an ad (deathAdSeconds), then the game goes on.
-            if (run.deathAdAfter > 0 && deathsThisLevel == run.deathAdAfter && AdsAllowed)
+            // Every 2nd death (deathAdAfter) an ad (deathAdSeconds, 45 s), but never twice within
+            // deathAdMinGap (1 minute): then it waits for the next death. Not in levels without ads (1-3).
+            deathsSinceAd++;
+            if (run.deathAdAfter > 0 && deathsSinceAd >= run.deathAdAfter && AdsAllowed &&
+                Time.unscaledTime - lastDeathAdTime >= run.deathAdMinGap)
+            {
+                deathsSinceAd = 0;
+                lastDeathAdTime = Time.unscaledTime;
                 ShowAd("Death", run.deathAdSeconds, false, watched => { });
+            }
             if (Lives > 0)
             {
                 SetNews((Lives == 1 ? $"{reason}!  Last life!" : $"{reason}!  {Lives} lives left") +
@@ -1272,8 +1302,10 @@ namespace TerritoryIO.Gameplay
         {
             p.SetNitro(0f);
             ApplyLiveSettings(p);
+            victimPercentBeforeNitro = Grid.AreaPercent(victim.Id); // for its crop coins
             Grid.TransferOwner(victim.Id, p.Id); // first take the land, then the kill (which would clear it)
             Kill(victim, p, $"{p.DisplayName} hit you with nitro");
+            victimPercentBeforeNitro = -1f;
             SetNews($"NITRO HIT!  {victim.DisplayName}'s land is yours!");
             CheckVictory(p);
         }

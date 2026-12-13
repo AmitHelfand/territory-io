@@ -40,6 +40,7 @@ namespace TerritoryIO.Gameplay
         /// <summary>The crop (field picture and colour) of player id: by team in the bonus level.</summary>
         public int CropOf(int id)
         {
+            if (InRoom) return RoomCropOf(id); // GameManager.Rooms.cs
             if (!InBonus) return Crops.ForPlayer(id);
             return id <= TeamSize ? MyTeamCrop : OtherTeamCrop;
         }

@@ -273,22 +273,72 @@ namespace TerritoryIO.Gameplay
         [Range(10f, 100f)] public float dailyPercentGoal = 80f;
         [Range(0, 1000)] public int dailyPercentCoins = 50;
 
+        [Header("Crop coins and stars")]
+        [Tooltip("Kill an enemy = 1 coin of its crop for every this many % of the map it owned (8% = 2 coins).")]
+        [Range(0.5f, 50f)] public float cropPercentPerCoin = 4f;
+        [Tooltip("This many coins of one crop earned in ONE level = 1 star of that crop (the coins are kept).")]
+        [Range(1, 100)] public int cropCoinsPerStar = 5;
+
+        [Header("Challenge Room (lobby)")]
+        [Tooltip("Coins of ONE crop it costs to enter the Challenge Room. You play that crop.")]
+        [Range(1, 100)] public int challengeRoomEntryCoins = 10;
+        [Tooltip("Stars (all crops added up) needed before the Challenge Room button opens.")]
+        [Range(0, 1000)] public int challengeRoomUnlockStars = 3;
+        [Tooltip("Enemies in the Challenge Room (each one is its own team with its own crop).")]
+        [Range(1, 7)] public int challengeRoomBots = 2;
+        [Tooltip("Seconds a Challenge Room lasts.")]
+        [Range(20f, 600f)] public float challengeRoomSeconds = 90f;
+        [Tooltip("Challenge Room map size in units (longest side).")]
+        [Range(30, 250)] public int challengeRoomMapSize = 90;
+        [Tooltip("Each crop you take in a room = this many coins of that crop.")]
+        [Range(0, 10)] public int roomCoinsPerCrop = 1;
+        [Tooltip("Coins (gold) for taking the most crops in the Challenge Room.")]
+        [Range(0, 1000)] public int challengeRoomWinCoins = 30;
+        [Tooltip("Seconds of the ad before a Challenge Room or Supernova Challenge starts (from level 4; placeholder length).")]
+        [Range(0f, 120f)] public float challengeAdSeconds = 45f;
+
+        [Header("Crops on the map (Challenge Room and Supernova)")]
+        [Tooltip("A new crop appears every this many seconds.")]
+        [Range(0.2f, 30f)] public float roomCropInterval = 2f;
+        [Tooltip("Seconds a crop stays on the map (it blinks at the end).")]
+        [Range(2f, 60f)] public float roomCropLifetime = 10f;
+        [Tooltip("Most crops on the map at once.")]
+        [Range(1, 60)] public int roomMaxCrops = 12;
+        [Tooltip("Crop size on the map, in units (the prizes are about 2.5).")]
+        [Range(1f, 6f)] public float roomCropSize = 2.5f;
+
+        [Header("Supernova Challenge (lobby)")]
+        [Tooltip("Stars earned in ONE day that open the Supernova Challenge for the rest of that day.")]
+        [Range(1, 10000)] public int supernovaStarsPerDay = 100;
+        [Tooltip("Other players in the Supernova Challenge (everyone for himself).")]
+        [Range(1, 11)] public int supernovaBots = 5;
+        [Tooltip("Seconds the Supernova Challenge lasts.")]
+        [Range(20f, 600f)] public float supernovaSeconds = 90f;
+        [Tooltip("Nobody has land: you only leave a trail of the last this many seconds. Touch someone's trail = he dies.")]
+        [Range(1f, 20f)] public float supernovaTrailSeconds = 4f;
+        [Tooltip("Supernova map size in units (longest side).")]
+        [Range(30, 250)] public int supernovaMapSize = 100;
+        [Tooltip("Coins (gold) for taking the most crops in the Supernova Challenge.")]
+        [Range(0, 5000)] public int supernovaWinCoins = 100;
+
         [Header("Ads (Unity LevelPlay, rewarded ads only)")]
         [Tooltip("LevelPlay App Key of the Android app (LevelPlay dashboard > Apps). Empty = placeholder ads. " +
                  "Real ads start on the phone at the next launch after this is set.")]
         public string levelPlayAppKey = "2a5c6e10d";
         [Tooltip("LevelPlay rewarded ad unit id (LevelPlay dashboard > Ad units > Rewarded).")]
         public string rewardedAdUnitId = "nbbsueknnlan70ht";
-        [Tooltip("After this many deaths in a level, an ad plays (once a level). 0 = never.")]
+        [Tooltip("Every this many deaths an ad plays (2 = after the 2nd, 4th, 6th death...). 0 = never.")]
         [Range(0, 9)] public int deathAdAfter = 2;
+        [Tooltip("At least this many seconds between two death ads. If a death ad is due sooner, it waits for the next death.")]
+        [Range(0f, 600f)] public float deathAdMinGap = 60f;
         [Tooltip("Seconds of the ad after dying (placeholder ads; real LevelPlay ads last as long as the ad).")]
-        [Range(5f, 60f)] public float deathAdSeconds = 30f;
+        [Range(5f, 120f)] public float deathAdSeconds = 45f;
         [Tooltip("Out of lives: offer an ad that gives one more life.")]
         public bool offerAdForLife = true;
         [Tooltip("How many times per level the ad can give a life.")]
         [Range(1, 9)] public int adLivesPerLevel = 1;
         [Tooltip("Seconds the placeholder ad lasts when watched for a life.")]
-        [Range(1f, 30f)] public float adForLifeSeconds = 10f;
+        [Range(1f, 120f)] public float adForLifeSeconds = 45f;
 
         [Header("Lobby: daily reward and free gift")]
         [Tooltip("Coins for each day of the 7-day daily reward (come back every day for more).")]
@@ -305,6 +355,8 @@ namespace TerritoryIO.Gameplay
         [Range(0, 1000)] public int giftCoins = 10;
         [Tooltip("Watch an ad to get this many times the gift coins (only once the player has reached level 4).")]
         [Range(1, 10)] public int giftAdMultiplier = 2;
+        [Tooltip("Seconds of the free gift's ad (placeholder ads; real LevelPlay ads last as long as the ad).")]
+        [Range(1f, 120f)] public float giftAdSeconds = 45f;
 
         [Header("Vibration (phones)")]
         [Tooltip("Vibrate when you kill, when you are killed, and when an enemy gets close.")]

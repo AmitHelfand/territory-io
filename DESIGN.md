@@ -419,3 +419,29 @@ angle offset.
 - Bonus level = team battle in Antarctica: you + 3 corn tractors vs 4 potatoes, 60 s; teammates can't kill each
   other; 5 coins a kill; your team owns 75% = 30 coins and it ends; you die = it ends.
 - Daily challenges: the lobby button shows only when they are open; how to open them is not shown.
+
+
+## v0.14 Ads, crop coins, stars, Challenge Room, Supernova Challenge (2026-12-13)
+
+- **Ads** (only where Excel Ads = Yes; lobby ads from level 4): nitro 15 s; ad for a life 45 s (`adForLifeSeconds`);
+  free gift x2 ad 45 s (`giftAdSeconds`, was a fixed 10 s); an ad every 2nd death (`deathAdAfter`), 45 s
+  (`deathAdSeconds`), at least 60 s apart (`deathAdMinGap`: if sooner, it waits for the next death; the count goes on
+  across levels); a 45 s ad before a Challenge Room / Supernova (`challengeAdSeconds`).
+- **Crop coins** (Gameplay/CropWallet.cs, GameManager.Crops.cs): you kill an enemy = its land + 1 coin of its crop for
+  every `cropPercentPerCoin` (4%) of the map it owned (tomato with 8% = 2 tomato coins), so big enemies pay more.
+  Shown in the HUD under the gold coins (coin picture + count). Pictures: Assets/Resources/CropCoins/<crop>.png.
+- **Crops renamed** so every enemy has a coin: Corn, Tomato, Potato, Grapes, Carrot, Olives, Strawberry, Wheat,
+  Sunflower, Pumpkin (+ Cauliflower, Watermelon without coins). New field pictures for grapes, olives, sunflower, pumpkin.
+- **Crop stars**: `cropCoinsPerStar` (5) coins of one crop in ONE level (or room) = 1 star of that crop. Coins are
+  kept. Star pictures: drop <crop>.png in Assets/Resources/CropStars; until then a placeholder star is drawn.
+- **Lobby**: under SHOP / HIGH SCORES / QUIT a new row: CHALLENGE ROOM (opens at `challengeRoomUnlockStars` stars)
+  and SUPERNOVA CHALLENGE (opens on a day with `supernovaStarsPerDay` (100) stars). Your stars under the coins.
+- **Challenge Room** (GameManager.Rooms.cs): pay `challengeRoomEntryCoins` (10) coins of one crop and play that crop.
+  You + 2 enemies, each its own crop/team, Colorado, `challengeRoomSeconds` (90). Crops (coin pictures, prize size)
+  come and go (`roomCropInterval` 2 s, `roomCropLifetime` 10 s, max `roomMaxCrops` 12). Take one of YOUR kind by
+  touching it or by taking the land under it. Each = `roomCoinsPerCrop` (1) coin of it. Most crops = 30 coins.
+  No lives: you come back after dying. Bots go for their crops (BotBrain).
+- **Supernova Challenge**: you (corn) + 5 others, everyone for himself, Australia, 90 s. Nobody has land: only a
+  trail of the last `supernovaTrailSeconds` (4 s). Touch someone's trail = he dies (they can do it to you); your own
+  trail is harmless; you come back after dying. Most crops of your kind = `supernovaWinCoins` (100). Bots: SupernovaBrain.
+
