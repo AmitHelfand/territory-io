@@ -33,6 +33,10 @@ namespace TerritoryIO.View
         private float nextRefresh;
         private readonly List<Player> sorted = new List<Player>();
         private readonly StringBuilder sb = new StringBuilder(256);
+        /// <summary>Crop coins earned in this level, under the gold coins: coin picture + count (+ stars).</summary>
+        private readonly List<Image> cropIcons = new List<Image>();
+        private readonly List<Text> cropCounts = new List<Text>();
+        private const int CropSlots = 7;
 
         public void Init(GameManager gameManager)
         {
@@ -43,7 +47,9 @@ namespace TerritoryIO.View
             // Title tag: the level's name when playing levels.
             titleText = MakeText(transform, "Title", 30, TextAnchor.UpperCenter,
                 new Vector2(0.5f, 1f), new Vector2(0f, -20f), new Vector2(900, 50));
-            titleText.text = game.InBonus ? $"<b>BONUS TEAM BATTLE · {game.Level.Name.ToUpperInvariant()}</b>"
+            titleText.text = game.Room == RoomKind.Challenge ? "<b>CHALLENGE ROOM</b>"
+                : game.Room == RoomKind.Supernova ? "<b>SUPERNOVA CHALLENGE</b>"
+                : game.InBonus ? $"<b>BONUS TEAM BATTLE · {game.Level.Name.ToUpperInvariant()}</b>"
                 : game.Level != null ? $"<b>LEVEL {game.LevelIndex + 1} · {game.Level.Name.ToUpperInvariant()}</b>"
                 : "<b>TERRITORY.IO</b>";
             titleText.color = new Color(1f, 1f, 1f, game.Level != null ? 0.6f : 0.35f);
@@ -51,6 +57,20 @@ namespace TerritoryIO.View
             // Score, kills, lives and coins (top left).
             scoreText = MakeText(transform, "Score", 40, TextAnchor.UpperLeft,
                 new Vector2(0f, 1f), new Vector2(30f, -24f), new Vector2(700, 170));
+
+            // Crop coins of this level, right under the gold coins (kill an enemy = coins of its crop).
+            for (int i = 0; i < CropSlots; i++)
+            {
+                var icon = new GameObject("CropCoin" + i, typeof(RectTransform), typeof(Image));
+                UiKit.Rect(icon, transform, new Vector2(0f, 1f), new Vector2(52f + i * 110f, -205f), new Vector2(46, 46));
+                var img = icon.GetComponent<Image>();
+                img.raycastTarget = false;
+                img.preserveAspect = true;
+                cropIcons.Add(img);
+                cropCounts.Add(MakeText(icon.transform, "Count", 28, TextAnchor.MiddleLeft,
+                    new Vector2(1f, 0.5f), new Vector2(34f, 0f), new Vector2(70, 46)));
+                icon.SetActive(false);
+            }
 
             // (No +1 LIFE button while playing, to keep the screen clean: lives are bought on the Out of lives panel.)
 
@@ -63,7 +83,7 @@ namespace TerritoryIO.View
 
             // Crown / nitro / ghost timers (under the score) and a short news line (top centre).
             crownText = MakeText(transform, "CrownTimer", 34, TextAnchor.UpperLeft,
-                new Vector2(0f, 1f), new Vector2(30f, -195f), new Vector2(800, 100));
+                new Vector2(0f, 1f), new Vector2(30f, -245f), new Vector2(800, 100));
             newsText = MakeText(transform, "News", 34, TextAnchor.UpperCenter,
                 new Vector2(0.5f, 1f), new Vector2(0f, -190f), new Vector2(1000, 60));
             newsText.color = new Color(1f, 0.84f, 0.29f);
@@ -89,7 +109,7 @@ namespace TerritoryIO.View
                 new Vector2(0f, 190f), new Vector2(680, 100)).text = "<b>PAUSED</b>";
             UiKit.Button(pp, "RESUME", new Vector2(0f, 50f), new Vector2(440, 96), () => game.SetPaused(false), 42);
             restartButton = UiKit.Button(pp, "RESTART", new Vector2(0f, -70f), new Vector2(440, 96), () => game.StartRound(), 42).gameObject;
-            restartButton.SetActive(!game.InBonus); // the bonus level can't be played twice
+            restartButton.SetActive(!game.InBonus && !game.InRoom); // the bonus level and the rooms can't be played twice
             UiKit.Button(pp, "MENU", new Vector2(0f, -190f), new Vector2(440, 96), () => game.ShowMenu(), 42);
             pausePanel.SetActive(false);
 
@@ -140,7 +160,16 @@ namespace TerritoryIO.View
             Player human = game.Human;
             float pct = game.Grid.AreaPercent(human.Id);
             string coinLine = $"<color=#FFD54A>\u25CF</color> {Progress.Coins}";
-            if (game.InBonus)
+            if (game.InRoom)
+            {
+                // Challenge Room / Supernova: the clock and how many crops of your kind you took.
+                int left = Mathf.CeilToInt(game.RoomTimeLeft);
+                string clock = left <= 5 ? $"<color=#FF5C7A>{left}s</color>" : $"{left}s";
+                scoreText.text = $"<color=#{Hex(human.Color)}><b>{clock}</b></color>\n" +
+                                 $"<size=30>{Crops.Names[game.RoomCrop]}: <b>{game.RoomScore(human)}</b>   ·   Kills {human.Kills}</size>\n" +
+                                 $"<size=34>{coinLine}</size>";
+            }
+            else if (game.InBonus)
             {
                 // Bonus level (team battle): the clock, both teams' land and your kills.
                 int left = Mathf.CeilToInt(game.BonusTimeLeft);
@@ -161,10 +190,12 @@ namespace TerritoryIO.View
             tipText.text = showTip ? $"<size=28><color=#FFD54A>TUTORIAL</color></size>\n<b>{game.Tip}</b>" : "";
 
             RefreshChallenge(playing);
+            RefreshCropCoins();
 
             sorted.Clear();
-            foreach (Player p in game.Players) if (p.Alive) sorted.Add(p);
-            sorted.Sort((a, b) => game.Grid.Area(b.Id).CompareTo(game.Grid.Area(a.Id)));
+            foreach (Player p in game.Players) if (p.Alive || game.InRoom) sorted.Add(p);
+            if (game.InRoom) sorted.Sort((a, b) => game.RoomScore(b).CompareTo(game.RoomScore(a)));
+            else sorted.Sort((a, b) => game.Grid.Area(b.Id).CompareTo(game.Grid.Area(a.Id)));
 
             sb.Clear();
             int shown = 0;
@@ -174,7 +205,7 @@ namespace TerritoryIO.View
                 AppendRow(i + 1, sorted[i]);
                 if (sorted[i] == human) humanShown = true;
             }
-            if (!humanShown && human.Alive)
+            if (!humanShown && (human.Alive || game.InRoom))
                 AppendRow(sorted.IndexOf(human) + 1, human);
             boardText.text = sb.ToString();
 
@@ -254,7 +285,18 @@ namespace TerritoryIO.View
         private void RefreshEndPanel(Player human)
         {
             string coins = $"<color=#FFD54A>\u25CF</color> {Progress.Coins} coins";
-            if (game.State == GameState.Victory && game.InBonus)
+            if (game.State == GameState.Victory && game.InRoom)
+            {
+                panelTitle.text = game.Room == RoomKind.Supernova ? "<b>SUPERNOVA OVER</b>" : "<b>CHALLENGE OVER</b>";
+                panelTitle.color = new Color(1f, 0.84f, 0.29f);
+                panelBody.text = $"{game.EndReason}\n{coins}\n" +
+                                 "<size=26><color=#8890A8>Space / Enter = lobby</color></size>";
+                SetPanelButton(0, "LOBBY", game.ShowMenu);
+                SetPanelButton(1, null, null);
+                SetPanelButton(2, null, null);
+                SetPanelButton(3, null, null);
+            }
+            else if (game.State == GameState.Victory && game.InBonus)
             {
                 panelTitle.text = "<b>BONUS OVER</b>";
                 panelTitle.color = new Color(0.55f, 0.85f, 1f);
@@ -321,7 +363,27 @@ namespace TerritoryIO.View
         private void AppendRow(int rank, Player p)
         {
             string name = p.IsHuman ? $"<b>{p.DisplayName}</b>" : p.DisplayName;
-            sb.Append($"<color=#{Hex(p.Color)}>{rank}. {name}  {game.Grid.AreaPercent(p.Id):0.0}%</color>\n");
+            string score = game.InRoom ? $"{game.RoomScore(p)} {Crops.Names[game.CropOf(p.Id)]}" : $"{game.Grid.AreaPercent(p.Id):0.0}%";
+            sb.Append($"<color=#{Hex(p.Color)}>{rank}. {name}  {score}</color>\n");
+        }
+
+        /// <summary>The crop coins of this level under the gold coins: "[tomato] 2  [potato] 5 ★1".</summary>
+        private void RefreshCropCoins()
+        {
+            int slot = 0;
+            for (int crop = 0; crop < Crops.CoinCrops && slot < CropSlots; crop++)
+            {
+                int n = game.CropCoinsThisLevel(crop);
+                if (n <= 0) continue;
+                int stars = game.CropStarsThisLevel(crop);
+                Image icon = cropIcons[slot];
+                if (icon.sprite != SpriteFactory.CropCoin(crop)) icon.sprite = SpriteFactory.CropCoin(crop);
+                cropCounts[slot].text = stars > 0 ? $"<b>{n}</b><size=22><color=#FFD54A> \u2605{stars}</color></size>" : $"<b>{n}</b>";
+                if (!icon.gameObject.activeSelf) icon.gameObject.SetActive(true);
+                slot++;
+            }
+            for (; slot < CropSlots; slot++)
+                if (cropIcons[slot].gameObject.activeSelf) cropIcons[slot].gameObject.SetActive(false);
         }
 
         private static string Hex(Color32 c) => UiKit.Hex(c);

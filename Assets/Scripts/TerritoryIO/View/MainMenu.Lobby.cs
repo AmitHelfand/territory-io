@@ -81,7 +81,7 @@ namespace TerritoryIO.View
             RefreshLevel();
 
             // Big PLAY button.
-            startButton = UiKit.Button(t, "PLAY", new Vector2(0f, -300f), new Vector2(540, 130), StartGame, 76);
+            startButton = UiKit.Button(t, "PLAY", new Vector2(0f, -287f), new Vector2(540, 116), StartGame, 76);
             startButton.GetComponent<Image>().color = new Color(0f, 0.55f, 0.65f, 0.95f);
 
             // Daily reward (left) and free gift (right).
@@ -99,14 +99,17 @@ namespace TerritoryIO.View
 
             // Bottom row.
             var small = new Vector2(300, 84);
-            UiKit.Button(t, "SHOP", new Vector2(-330f, -432f), small, () => Show(shopPanel), 40);
-            UiKit.Button(t, "HIGH SCORES", new Vector2(0f, -432f), small, () => { RefreshScores(); Show(scoresPanel); }, 36);
-            UiKit.Button(t, "QUIT", new Vector2(330f, -432f), small, Quit, 40);
+            UiKit.Button(t, "SHOP", new Vector2(-330f, -400f), small, () => Show(shopPanel), 40);
+            UiKit.Button(t, "HIGH SCORES", new Vector2(0f, -400f), small, () => { RefreshScores(); Show(scoresPanel); }, 36);
+            UiKit.Button(t, "QUIT", new Vector2(330f, -400f), small, Quit, 40);
+
+            // Under that line: CHALLENGE ROOM and SUPERNOVA CHALLENGE (MainMenu.Rooms.cs).
+            BuildRoomButtons(t, -492f);
 
             var table = HighScores.Load();
             if (table.games > 0)
                 UiKit.Text(t, "Best", $"Best {table.bestPercent:0.0}%   ·   Games {table.games}   ·   Win rate {table.WinRate:0}%", 26,
-                    TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0f, 35f), new Vector2(1400, 40))
+                    TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 330f), new Vector2(1400, 40))
                     .color = new Color(1f, 1f, 1f, 0.45f);
 
             RefreshLobby();
@@ -187,6 +190,7 @@ namespace TerritoryIO.View
             dailyButtonImage.color = dailyReady ? ReadyColor : UiKit.ButtonColor;
             RefreshChallengeButton();
             RefreshGiftButton();
+            RefreshRoomButtons();
         }
 
         private void RefreshGiftButton()
@@ -249,6 +253,7 @@ namespace TerritoryIO.View
         private void BuildLobbyPanels()
         {
             BuildChallenges();
+            BuildRoomPanels();
             BuildDaily();
             BuildGift();
             BuildShop();
@@ -261,6 +266,10 @@ namespace TerritoryIO.View
             giftPanel.SetActive(panel == giftPanel);
             shopPanel.SetActive(panel == shopPanel);
             challengePanel.SetActive(panel == challengePanel);
+            roomPanel.SetActive(panel == roomPanel);
+            novaPanel.SetActive(panel == novaPanel);
+            if (panel == roomPanel) RefreshRoomPanel();
+            if (panel == novaPanel) RefreshNovaPanel();
             if (panel == challengePanel) RefreshChallenges();
             if (panel == dailyPanel) RefreshDaily();
             if (panel == giftPanel) RefreshGiftPanel();
@@ -271,6 +280,8 @@ namespace TerritoryIO.View
             if (panel == dailyPanel) return (Rewards.DailyReady ? dailyClaim : dailyBack).gameObject;
             if (panel == giftPanel) return (Rewards.GiftReady ? giftOpen : giftBack).gameObject;
             if (panel == challengePanel) return challengeBack.gameObject;
+            if (panel == roomPanel) return (roomEnter.gameObject.activeSelf ? roomEnter : roomBack).gameObject;
+            if (panel == novaPanel) return (novaStart.gameObject.activeSelf ? novaStart : novaBack).gameObject;
             return shopBack.gameObject;
         }
 

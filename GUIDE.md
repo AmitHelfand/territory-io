@@ -277,7 +277,11 @@ All of these are in the GameSettings file, sections **Levels, lives and coins**,
 | Challenge Interval | Seconds between challenges (the first one starts this long into the round) | 90 |
 | Challenge Seconds / Challenge Coins | Seconds to kill each named enemy / coins for each one killed in time | 15 / 30 |
 | Challenge Reach | A 3rd-nearest enemy is only picked if it is this close (units). Smaller = easier | 35 |
-| Offer Ad For Life / Ad Lives Per Level / Ad For Life Seconds | Out of lives: offer a 10 s ad for 1 more life, how many times per level | On / 1 / 10 |
+| Offer Ad For Life / Ad Lives Per Level / Ad For Life Seconds | Out of lives: offer a 45 s ad for 1 more life, how many times per level | On / 1 / 45 |
+| Death Ad After / Death Ad Min Gap / Death Ad Seconds | An ad every 2nd death, never two within 60 s (then it waits for the next death), 45 s long | 2 / 60 / 45 |
+| Gift Ad Seconds / Challenge Ad Seconds | Lobby: the free gift's x2 ad, and the ad before a Challenge Room / Supernova | 45 / 45 |
+| Crop Percent Per Coin / Crop Coins Per Star | Kill an enemy = 1 coin of its crop per 4% of the map it owned; 5 coins of one crop in one level = 1 star | 4 / 5 |
+| Challenge Room ... / Supernova ... / Room Crop ... | The two lobby challenges (see DESIGN.md v0.14) | Excel "Main settings" |
 
 **Already have a GameSettings file?** New defaults only reach fields your file doesn't have yet. The ghost and
 explosion fields appear with their defaults, but **Life Price** keeps the number saved in your file: set it to 40 by hand.

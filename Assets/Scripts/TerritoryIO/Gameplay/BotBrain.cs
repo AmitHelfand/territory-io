@@ -92,9 +92,15 @@ namespace TerritoryIO.Gameplay
                 waypoints.Clear();
             }
 
-            // 3. Roam along the planned loop
+            // 3. Roam along the planned loop (Challenge Room: go for a crop of its kind when one is near)
             Vector2 desired = self.Heading;
-            if (mode == Mode.Roam)
+            bool chasingCrop = false;
+            if (mode == Mode.Roam && game.InRoom && game.NearestRoomCrop(self, Mathf.Lerp(10f, 25f, Greed) * res, out Vector2 crop))
+            {
+                desired = crop - self.Position;
+                chasingCrop = true;
+            }
+            if (mode == Mode.Roam && !chasingCrop)
             {
                 while (waypoints.Count > 0 && (waypoints[0] - self.Position).magnitude < 1.5f * res)
                     waypoints.RemoveAt(0);

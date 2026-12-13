@@ -26,6 +26,11 @@ namespace TerritoryIO.Gameplay
         public Vector2 Heading = Vector2.right; // unit vector
         public Vector2Int Cell;           // grid cell the head is in
         public readonly List<Vector2Int> Trail = new List<Vector2Int>();
+        /// <summary>When each Trail cell was laid (GameManager.RoundTime), same order as Trail.</summary>
+        public readonly List<float> TrailTimes = new List<float>();
+        /// <summary>Supernova Challenge: the drawn trail line only keeps its last this-many seconds (0 = whole trail).</summary>
+        public float TrailMaxAge;
+        private readonly List<float> lineTimes = new List<float>();
 
         public bool Alive { get; private set; }
         public int Kills;
@@ -120,7 +125,9 @@ namespace TerritoryIO.Gameplay
         public void ClearTrail()
         {
             Trail.Clear();
+            TrailTimes.Clear();
             linePoints.Clear();
+            lineTimes.Clear();
             if (trailLine != null) trailLine.positionCount = 0;
         }
 
@@ -136,8 +143,19 @@ namespace TerritoryIO.Gameplay
             if (linePoints.Count == 0 || (head - linePoints[linePoints.Count - 1]).sqrMagnitude >= linePointSpacing * linePointSpacing)
             {
                 linePoints.Add(head);
+                lineTimes.Add(Time.time);
                 trailLine.positionCount = linePoints.Count + 1;
                 trailLine.SetPosition(linePoints.Count - 1, head);
+            }
+            // Supernova: drop the line's points older than TrailMaxAge seconds and redraw.
+            if (TrailMaxAge > 0f && lineTimes.Count > 0 && lineTimes[0] < Time.time - TrailMaxAge)
+            {
+                int old = 0;
+                while (old < lineTimes.Count - 1 && lineTimes[old] < Time.time - TrailMaxAge) old++;
+                linePoints.RemoveRange(0, old);
+                lineTimes.RemoveRange(0, old);
+                trailLine.positionCount = linePoints.Count + 1;
+                for (int i = 0; i < linePoints.Count; i++) trailLine.SetPosition(i, linePoints[i]);
             }
             trailLine.SetPosition(linePoints.Count, head); // live end follows the head
         }

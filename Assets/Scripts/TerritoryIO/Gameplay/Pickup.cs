@@ -3,7 +3,7 @@ using UnityEngine;
 namespace TerritoryIO.Gameplay
 {
     /// <summary>Kinds of prizes that can appear on the map. Add new ones here.</summary>
-    public enum PickupKind { Crown, Sword, Nitro, Ghost, Explosion }
+    public enum PickupKind { Crown, Sword, Nitro, Ghost, Explosion, Crop }
 
     /// <summary>
     /// A prize lying on the map. It only knows how to look (bob, blink, edge arrow) and how long it lives.
@@ -12,6 +12,8 @@ namespace TerritoryIO.Gameplay
     public class Pickup : MonoBehaviour
     {
         public PickupKind Kind { get; private set; }
+        /// <summary>Which crop (Crops.cs) for PickupKind.Crop; -1 for the other prizes.</summary>
+        public int Crop { get; private set; } = -1;
         /// <summary>World position (1 unit = 1 cell).</summary>
         public Vector2 Position { get; private set; }
         /// <summary>Seconds until it disappears.</summary>
@@ -27,11 +29,13 @@ namespace TerritoryIO.Gameplay
 
         /// <param name="lifetime">Seconds it stays on the map.</param>
         /// <param name="blinkSeconds">It blinks during this many last seconds.</param>
-        /// <param name="arrowSprite">Arrow shown at the screen edge (pointing right) while the pickup is off screen.</param>
+        /// <param name="arrowSprite">Arrow shown at the screen edge (pointing right) while the pickup is off screen. Null = no arrow.</param>
+        /// <param name="crop">The crop of a PickupKind.Crop pickup.</param>
         public void Setup(PickupKind kind, Sprite sprite, Sprite arrowSprite, Vector2 position, float worldSize,
-            float lifetime, float blinkSeconds)
+            float lifetime, float blinkSeconds, int crop = -1)
         {
             Kind = kind;
+            Crop = crop;
             Position = position;
             TimeLeft = lifetime;
             blinkTime = blinkSeconds;
@@ -78,7 +82,7 @@ namespace TerritoryIO.Gameplay
         // After the camera has moved this frame.
         private void LateUpdate()
         {
-            if (body != null) UpdateMarker(body.enabled);
+            if (body != null && marker.sprite != null) UpdateMarker(body.enabled);
         }
 
         /// <summary>Shows an arrow at the edge of the screen pointing to the pickup when it is off screen.</summary>

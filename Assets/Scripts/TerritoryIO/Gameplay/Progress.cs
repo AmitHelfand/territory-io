@@ -61,6 +61,7 @@ namespace TerritoryIO.Gameplay
             PlayerPrefs.DeleteKey(UnlockedKey);
             Rewards.Reset();
             DailyChallenges.Reset();
+            CropWallet.Reset();
             PlayerPrefs.Save();
         }
     }
