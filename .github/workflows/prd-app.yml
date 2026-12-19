@@ -1,0 +1,98 @@
+# PRD app: builds the Android app (APK) and the web version from PrdApp/.
+# On main, the APK is put on the "prd-app" release page (download it from your phone),
+# and the web version goes to GitHub Pages (for the computer).
+name: PRD app (Android + web)
+
+on:
+  push:
+    branches: [main]
+    paths: ["PrdApp/**", ".github/workflows/prd-app.yml"]
+  pull_request:
+    paths: ["PrdApp/**", ".github/workflows/prd-app.yml"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: prd-app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: PrdApp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: PrdApp/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: npm ci
+      - name: Build the app (www/)
+        run: npm run build
+      - name: Make the Android project
+        run: |
+          npx cap add android
+          pip install pillow==11.3.0
+          python tools/make_icons.py
+      - name: Build the APK
+        env:
+          KEYSTORE_B64: ${{ secrets.PRD_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.PRD_KEYSTORE_PASSWORD }}
+        run: |
+          cd android
+          if [ -n "$KEYSTORE_B64" ]; then
+            # Same signing key every build, so a new APK installs over the old one.
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/prd.jks"
+            ./gradlew assembleRelease --no-daemon \
+              -Pandroid.injected.signing.store.file="$RUNNER_TEMP/prd.jks" \
+              -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+              -Pandroid.injected.signing.key.alias=prd \
+              -Pandroid.injected.signing.key.password="$KEYSTORE_PASSWORD"
+            cp app/build/outputs/apk/release/app-release.apk ../TerritoryPRD.apk
+          else
+            # A fixed debug key (PrdApp/tools/debug.keystore, standard "android" password), so each new
+            # APK installs over the previous one instead of asking to uninstall first.
+            mkdir -p ~/.android && cp ../tools/debug.keystore ~/.android/debug.keystore
+            ./gradlew assembleDebug --no-daemon
+            cp app/build/outputs/apk/debug/app-debug.apk ../TerritoryPRD.apk
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TerritoryPRD-apk
+          path: PrdApp/TerritoryPRD.apk
+      - name: Put the APK on the release page
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view prd-app >/dev/null 2>&1 || gh release create prd-app --title "Territory PRD app" \
+            --notes "Open this page on your Android phone and tap TerritoryPRD.apk to download and install the app."
+          gh release upload prd-app TerritoryPRD.apk --clobber
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          path: PrdApp/www
+
+  web:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    # Needs Settings > Pages > Source: GitHub Actions. Until then this step is skipped quietly.
+    continue-on-error: true
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

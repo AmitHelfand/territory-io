@@ -1,0 +1,20 @@
+{
+  "name": "territory-prd",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Shared PRD editor for Territory.io (Android app + web), data in Firebase",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.1.0",
+    "@capacitor/core": "9.1.0",
+    "dompurify": "3.5.0",
+    "firebase": "13.4.0",
+    "marked": "15.0.12"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.1.0",
+    "esbuild": "0.25.12"
+  }
+}
