@@ -91,3 +91,13 @@ section.cm h2{font-size:20px;margin:0 0 10px}
 #who{font-size:13px;opacity:.85}
 main{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 @media(max-width:600px){#who{display:none}header h1{font-size:19px}}
+
+/* game values screen */
+.vsec{direction:ltr;text-align:left;margin:22px 0 6px;color:var(--acc);font-size:15px}
+.vrow{display:flex;gap:12px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 0;flex-wrap:wrap;max-width:900px}
+.vk{display:flex;flex-direction:column;gap:2px;flex:1 1 260px;min-width:0}
+.vk code{direction:ltr;text-align:left;font-size:14px}
+.vk .meta{direction:ltr;text-align:left;font-size:13px}
+.vin{display:flex;gap:6px;align-items:center;flex:0 1 320px}
+.vin input{width:100%;min-width:0}
+.vst{font-size:12px}.vst.ok{color:var(--ok)}.vst.pend{color:var(--warn)}.vst.err{color:var(--acc)}

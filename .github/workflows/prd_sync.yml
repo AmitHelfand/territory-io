@@ -1,0 +1,47 @@
+# PRD app -> game (VERSION 2). Every 15 minutes: takes the game values changed in the PRD app
+# (screen "ערכי משחק"), writes them into Territory_V2_BackOffice.xlsx, rebuilds settings_v2.json
+# and saves both to main. The game reads the new values the next time it starts.
+# It also copies the Excel values back to the app, so the app shows what the game really uses.
+# Needs the secret FIREBASE_SERVICE_ACCOUNT (see PrdApp/README.md, "PRD -> game"); until then it does nothing.
+name: PRD app to game values
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: ["BackOffice/Territory_V2_BackOffice.xlsx"]   # Excel edited by hand: show the new values in the app
+
+permissions:
+  contents: write
+
+concurrency:
+  group: prd-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install openpyxl==3.1.5 google-cloud-firestore==2.34.3
+      - name: Apply the app's changes
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: python BackOffice/tools/prd_sync.py
+      - name: Save the Excel and settings_v2.json
+        run: |
+          if git diff --quiet -- BackOffice/; then
+            echo "No new values."
+            exit 0
+          fi
+          git config user.name "prd-sync-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add BackOffice/Territory_V2_BackOffice.xlsx BackOffice/settings_v2.json
+          git commit -m "PRD app: game values changed in the app"
+          git pull --rebase
+          git push
