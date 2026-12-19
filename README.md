@@ -6,6 +6,7 @@ and don't let anyone touch your trail. Single player against bots, PC and Androi
 - Design schematic: [DESIGN.md](DESIGN.md) (v0.2, v0.3 and v0.4 changes at the bottom)
 - Beginner's guide: [GUIDE.md](GUIDE.md)
 - Code: `Assets/Scripts/TerritoryIO/` (28 C# files)
+- **Version 2** (a separate game built from the PRD, in `Assets/_Project/`): [VERSION2.md](VERSION2.md)
 
 ## What's new in v0.10
 

@@ -1,0 +1,1467 @@
+{
+  "_about": "MADE AUTOMATICALLY from Territory_V2_BackOffice.xlsx (version 2), do not edit here: edit the Excel file. See BackOffice/README.md.",
+  "balance": {
+    "startCoins": 100,
+    "startGems": 10,
+    "startStars": 0,
+    "fuelMax": 5,
+    "fuelRegenMinutes": 20,
+    "fuelPerRound": 1,
+    "fuelRefillGems": 10,
+    "fuelAdAmount": 1,
+    "landWidth": 12,
+    "landHeight": 12,
+    "landStartUnlocked": 4,
+    "landUnlockRule": "levels",
+    "tilesPerLevelPassed": 1,
+    "starsPerTile": 1,
+    "fieldGrowMinutes": 30,
+    "fieldYield": 5,
+    "landMinZoom": 0.5,
+    "landMaxZoom": 1.8,
+    "winSharePercent": 100,
+    "coinsBasic": 20,
+    "coinsOnLoss": 0,
+    "starsPerLevelPassed": 1,
+    "bonusCoinsMin": 30,
+    "bonusCoinsPerPercent": 1,
+    "bonusSeconds": 40,
+    "bonusBots": 3,
+    "bonusOnlyOnFirstTry": false,
+    "revivesPerGame": 1,
+    "adSeconds": 15,
+    "interstitialAfterGameOver": false,
+    "humanSpeed": 9,
+    "turnRate": 380,
+    "cellsPerUnit": 3,
+    "bordersKill": false,
+    "startLandRadius": 3,
+    "botRespawnSeconds": 3,
+    "cameraSize": 22,
+    "produceCapPerLevel": 400,
+    "produceKeptOnDeathPercent": 100,
+    "loseProduceWithLand": false,
+    "hudMaxProducePills": 4,
+    "showEmptyWidgetSlots": false,
+    "backOfficeUrl": "https://raw.githubusercontent.com/AmitHelfand/territory-io/main/BackOffice/settings_v2.json",
+    "onlineCheckSeconds": 30
+  },
+  "crops": {
+    "playerCrop": "corn",
+    "botCrops": "wheat,tomato,potato,carrot,pumpkin",
+    "list": [
+      {
+        "id": "corn",
+        "name": "Corn",
+        "color": "#F5D547",
+        "silhouette": "dot",
+        "producePerCell": 0.05,
+        "sellPrice": 2
+      },
+      {
+        "id": "wheat",
+        "name": "Wheat",
+        "color": "#E3B74E",
+        "silhouette": "stripe",
+        "producePerCell": 0.05,
+        "sellPrice": 2
+      },
+      {
+        "id": "tomato",
+        "name": "Tomato",
+        "color": "#E5533D",
+        "silhouette": "ring",
+        "producePerCell": 0.04,
+        "sellPrice": 3
+      },
+      {
+        "id": "potato",
+        "name": "Potato",
+        "color": "#B98A55",
+        "silhouette": "diamond",
+        "producePerCell": 0.04,
+        "sellPrice": 3
+      },
+      {
+        "id": "carrot",
+        "name": "Carrot",
+        "color": "#F08A24",
+        "silhouette": "cross",
+        "producePerCell": 0.04,
+        "sellPrice": 3
+      },
+      {
+        "id": "pumpkin",
+        "name": "Pumpkin",
+        "color": "#E07B1F",
+        "silhouette": "dot",
+        "producePerCell": 0.03,
+        "sellPrice": 4
+      }
+    ]
+  },
+  "metrics": {
+    "closeCallRadius": 4,
+    "bigCaptureThreshold": 8,
+    "earlyWindowSeconds": 10,
+    "minEventGain": 1,
+    "sampleSeconds": 5,
+    "debugOverlay": true,
+    "simulationGames": 20
+  },
+  "season": {
+    "seasonName": "Harvest Season",
+    "currencyName": "Season Points",
+    "seasonDays": 7,
+    "firstSeasonStart": "2026-12-14",
+    "goldPassProductId": "gold_pass_7d",
+    "goldPassPrice": "$4.99",
+    "goldPassDays": 7,
+    "goldBenefits": "Gold reward on every level|Claim all levels you already reached|More gems and fuel",
+    "endWarningHours": 24,
+    "unclaimedAtEnd": "lost",
+    "graceDays": 1,
+    "levels": [
+      {
+        "points": 60,
+        "free": {
+          "type": "Coins",
+          "amount": 20,
+          "crop": ""
+        },
+        "gold": {
+          "type": "Gems",
+          "amount": 4,
+          "crop": ""
+        }
+      },
+      {
+        "points": 70,
+        "free": {
+          "type": "Fuel",
+          "amount": 1,
+          "crop": ""
+        },
+        "gold": {
+          "type": "Coins",
+          "amount": 50,
+          "crop": ""
+        }
+      },
+      {
+        "points": 80,
+        "free": {
+          "type": "Coins",
+          "amount": 30,
+          "crop": ""
+        },
+        "gold": {
+          "type": "Fuel",
+          "amount": 2,
+          "crop": ""
+        }
+      },
+      {
+        "points": 90,
+        "free": {
+          "type": "Gems",
+          "amount": 2,
+          "crop": ""
+        },
+        "gold": {
+          "type": "Coins",
+          "amount": 70,
+          "crop": ""
+        }
+      },
+      {
+        "points": 100,
+        "free": {
+          "type": "Coins",
+          "amount": 40,
+          "crop": ""
+        },
+        "gold": {
+          "type": "Gems",
+          "amount": 4,
+          "crop": ""
+        }
+      },
+      {
+        "points": 110,
+        "free": {
+          "type": "Stars",
+          "amount": 1,
+          "crop": ""
+        },
+        "gold": {
+          "type": "Stars",
+          "amount": 2,
+          "crop": ""
+        }
+      },
+      {
+        "points": 120,
+        "free": {
+          "type": "Coins",
+          "amount": 50,
+          "crop": ""
+        },
+        "gold": {
+          "type": "Gems",
+          "amount": 6,
+          "crop": ""
+        }
+      },
+      {
+        "points": 130,
+        "free": {
+          "type": "Fuel",
+          "amount": 1,
+          "crop": ""
+        },
+        "gold": {
+          "type": "Coins",
+          "amount": 110,
+          "crop": ""
+        }
+      },
+      {
+        "points": 140,
+        "free": {
+          "type": "Coins",
+          "amount": 60,
+          "crop": ""
+        },
+        "gold": {
+          "type": "Fuel",
+          "amount": 2,
+          "crop": ""
+        }
+      },
+      {
+        "points": 150,
+        "free": {
+          "type": "Gems",
+          "amount": 3,
+          "crop": ""
+        },
+        "gold": {
+          "type": "Coins",
+          "amount": 130,
+          "crop": ""
+        }
+      },
+      {
+        "points": 160,
+        "free": {
+          "type": "Coins",
+          "amount": 70,
+          "crop": ""
+        },
+        "gold": {
+          "type": "Gems",
+          "amount": 6,
+          "crop": ""
+        }
+      },
+      {
+        "points": 170,
+        "free": {
+          "type": "Stars",
+          "amount": 1,
+          "crop": ""
+        },
+        "gold": {
+          "type": "Stars",
+          "amount": 2,
+          "crop": ""
+        }
+      },
+      {
+        "points": 180,
+        "free": {
+          "type": "Coins",
+          "amount": 80,
+          "crop": ""
+        },
+        "gold": {
+          "type": "Gems",
+          "amount": 8,
+          "crop": ""
+        }
+      },
+      {
+        "points": 190,
+        "free": {
+          "type": "Fuel",
+          "amount": 2,
+          "crop": ""
+        },
+        "gold": {
+          "type": "Coins",
+          "amount": 170,
+          "crop": ""
+        }
+      },
+      {
+        "points": 200,
+        "free": {
+          "type": "Coins",
+          "amount": 90,
+          "crop": ""
+        },
+        "gold": {
+          "type": "Fuel",
+          "amount": 3,
+          "crop": ""
+        }
+      },
+      {
+        "points": 210,
+        "free": {
+          "type": "Gems",
+          "amount": 4,
+          "crop": ""
+        },
+        "gold": {
+          "type": "Coins",
+          "amount": 190,
+          "crop": ""
+        }
+      },
+      {
+        "points": 220,
+        "free": {
+          "type": "Coins",
+          "amount": 100,
+          "crop": ""
+        },
+        "gold": {
+          "type": "Gems",
+          "amount": 8,
+          "crop": ""
+        }
+      },
+      {
+        "points": 230,
+        "free": {
+          "type": "Stars",
+          "amount": 1,
+          "crop": ""
+        },
+        "gold": {
+          "type": "Stars",
+          "amount": 2,
+          "crop": ""
+        }
+      },
+      {
+        "points": 240,
+        "free": {
+          "type": "Coins",
+          "amount": 110,
+          "crop": ""
+        },
+        "gold": {
+          "type": "Gems",
+          "amount": 10,
+          "crop": ""
+        }
+      },
+      {
+        "points": 250,
+        "free": {
+          "type": "Fuel",
+          "amount": 2,
+          "crop": ""
+        },
+        "gold": {
+          "type": "Coins",
+          "amount": 230,
+          "crop": ""
+        }
+      },
+      {
+        "points": 260,
+        "free": {
+          "type": "Coins",
+          "amount": 120,
+          "crop": ""
+        },
+        "gold": {
+          "type": "Fuel",
+          "amount": 4,
+          "crop": ""
+        }
+      },
+      {
+        "points": 270,
+        "free": {
+          "type": "Gems",
+          "amount": 5,
+          "crop": ""
+        },
+        "gold": {
+          "type": "Coins",
+          "amount": 250,
+          "crop": ""
+        }
+      },
+      {
+        "points": 280,
+        "free": {
+          "type": "Coins",
+          "amount": 130,
+          "crop": ""
+        },
+        "gold": {
+          "type": "Gems",
+          "amount": 10,
+          "crop": ""
+        }
+      },
+      {
+        "points": 290,
+        "free": {
+          "type": "Stars",
+          "amount": 1,
+          "crop": ""
+        },
+        "gold": {
+          "type": "Stars",
+          "amount": 2,
+          "crop": ""
+        }
+      },
+      {
+        "points": 300,
+        "free": {
+          "type": "Coins",
+          "amount": 140,
+          "crop": ""
+        },
+        "gold": {
+          "type": "Gems",
+          "amount": 12,
+          "crop": ""
+        }
+      },
+      {
+        "points": 310,
+        "free": {
+          "type": "Fuel",
+          "amount": 3,
+          "crop": ""
+        },
+        "gold": {
+          "type": "Coins",
+          "amount": 290,
+          "crop": ""
+        }
+      },
+      {
+        "points": 320,
+        "free": {
+          "type": "Coins",
+          "amount": 150,
+          "crop": ""
+        },
+        "gold": {
+          "type": "Fuel",
+          "amount": 4,
+          "crop": ""
+        }
+      },
+      {
+        "points": 330,
+        "free": {
+          "type": "Gems",
+          "amount": 6,
+          "crop": ""
+        },
+        "gold": {
+          "type": "Coins",
+          "amount": 310,
+          "crop": ""
+        }
+      },
+      {
+        "points": 340,
+        "free": {
+          "type": "Coins",
+          "amount": 160,
+          "crop": ""
+        },
+        "gold": {
+          "type": "Gems",
+          "amount": 12,
+          "crop": ""
+        }
+      },
+      {
+        "points": 350,
+        "free": {
+          "type": "Stars",
+          "amount": 1,
+          "crop": ""
+        },
+        "gold": {
+          "type": "Stars",
+          "amount": 2,
+          "crop": ""
+        }
+      }
+    ]
+  },
+  "missions": {
+    "missionsPerDay": 3,
+    "resetHourUtc": 0,
+    "unclaimedAtReset": "autoclaim",
+    "rerollEnabled": false,
+    "countInEvents": true,
+    "list": [
+      {
+        "type": "KillOpponents",
+        "category": "combat",
+        "text": "Kill {0} opponents",
+        "baseTarget": 3,
+        "targetPer10Levels": 1,
+        "maxTarget": 15,
+        "reward": 40,
+        "weight": 1
+      },
+      {
+        "type": "KillOpponentsInSingleLoop",
+        "category": "combat",
+        "text": "Kill {0} opponents in a single loop",
+        "baseTarget": 2,
+        "targetPer10Levels": 0.3,
+        "maxTarget": 4,
+        "reward": 60,
+        "weight": 0.6
+      },
+      {
+        "type": "CaptureLand",
+        "category": "territory",
+        "text": "Capture {0}% land in total",
+        "baseTarget": 50,
+        "targetPer10Levels": 15,
+        "maxTarget": 300,
+        "reward": 40,
+        "weight": 1
+      },
+      {
+        "type": "CaptureLandInSingleLoop",
+        "category": "territory",
+        "text": "Capture {0}% land in a single loop",
+        "baseTarget": 5,
+        "targetPer10Levels": 1,
+        "maxTarget": 15,
+        "reward": 60,
+        "weight": 0.7
+      },
+      {
+        "type": "PassLevels",
+        "category": "progression",
+        "text": "Pass {0} levels",
+        "baseTarget": 1,
+        "targetPer10Levels": 0.5,
+        "maxTarget": 4,
+        "reward": 50,
+        "weight": 1
+      },
+      {
+        "type": "HarvestCorn",
+        "category": "farming",
+        "text": "Harvest {0} corn",
+        "baseTarget": 20,
+        "targetPer10Levels": 10,
+        "maxTarget": 150,
+        "reward": 40,
+        "weight": 1
+      },
+      {
+        "type": "SellCorn",
+        "category": "farming",
+        "text": "Sell {0} corn",
+        "baseTarget": 10,
+        "targetPer10Levels": 5,
+        "maxTarget": 100,
+        "reward": 40,
+        "weight": 1
+      }
+    ]
+  },
+  "store": {
+    "showDailyPromo": true,
+    "harvestRotation": "fixed",
+    "freeGemSteps": [
+      1,
+      2,
+      3
+    ],
+    "freeGemsCooldownHours": 24,
+    "adGiftsPerDay": 1,
+    "giftResetHourUtc": 0,
+    "noAdsOffer": false,
+    "noAdsPrice": "$2.99",
+    "promos": [
+      {
+        "id": "promo_fuel",
+        "title": "Fuel bundle",
+        "rewards": [
+          {
+            "type": "Fuel",
+            "amount": 10,
+            "crop": ""
+          },
+          {
+            "type": "Coins",
+            "amount": 200,
+            "crop": ""
+          }
+        ],
+        "price": "$0.99",
+        "tag": "-60%"
+      },
+      {
+        "id": "promo_gems",
+        "title": "Gem chest",
+        "rewards": [
+          {
+            "type": "Gems",
+            "amount": 120,
+            "crop": ""
+          },
+          {
+            "type": "Stars",
+            "amount": 2,
+            "crop": ""
+          }
+        ],
+        "price": "$1.99",
+        "tag": "-50%"
+      },
+      {
+        "id": "promo_farm",
+        "title": "Farm crate",
+        "rewards": [
+          {
+            "type": "Produce",
+            "amount": 60,
+            "crop": "corn"
+          },
+          {
+            "type": "Produce",
+            "amount": 60,
+            "crop": "wheat"
+          },
+          {
+            "type": "Coins",
+            "amount": 300,
+            "crop": ""
+          }
+        ],
+        "price": "$1.99",
+        "tag": "-40%"
+      }
+    ],
+    "gemPacks": [
+      {
+        "id": "gems_small",
+        "title": "Handful",
+        "reward": {
+          "type": "Gems",
+          "amount": 50,
+          "crop": ""
+        },
+        "priceCurrency": "RealMoney",
+        "price": 0.99,
+        "tag": ""
+      },
+      {
+        "id": "gems_medium",
+        "title": "Basket",
+        "reward": {
+          "type": "Gems",
+          "amount": 280,
+          "crop": ""
+        },
+        "priceCurrency": "RealMoney",
+        "price": 4.99,
+        "tag": "+12%"
+      },
+      {
+        "id": "gems_large",
+        "title": "Wagon",
+        "reward": {
+          "type": "Gems",
+          "amount": 600,
+          "crop": ""
+        },
+        "priceCurrency": "RealMoney",
+        "price": 9.99,
+        "tag": "Best value"
+      }
+    ],
+    "coinOffers": [
+      {
+        "id": "coins_small",
+        "title": "Pouch",
+        "reward": {
+          "type": "Coins",
+          "amount": 250,
+          "crop": ""
+        },
+        "priceCurrency": "Gems",
+        "price": 20,
+        "tag": ""
+      },
+      {
+        "id": "coins_medium",
+        "title": "Sack",
+        "reward": {
+          "type": "Coins",
+          "amount": 700,
+          "crop": ""
+        },
+        "priceCurrency": "Gems",
+        "price": 50,
+        "tag": "+12%"
+      },
+      {
+        "id": "coins_large",
+        "title": "Barrel",
+        "reward": {
+          "type": "Coins",
+          "amount": 1500,
+          "crop": ""
+        },
+        "priceCurrency": "Gems",
+        "price": 100,
+        "tag": "Best value"
+      }
+    ],
+    "harvestOffers": [
+      {
+        "id": "harvest_corn",
+        "title": "Corn crate",
+        "reward": {
+          "type": "Produce",
+          "amount": 30,
+          "crop": "corn"
+        },
+        "priceCurrency": "Coins",
+        "price": 80,
+        "tag": ""
+      },
+      {
+        "id": "harvest_wheat",
+        "title": "Wheat bale",
+        "reward": {
+          "type": "Produce",
+          "amount": 30,
+          "crop": "wheat"
+        },
+        "priceCurrency": "Coins",
+        "price": 80,
+        "tag": ""
+      },
+      {
+        "id": "harvest_mix",
+        "title": "Veggie basket",
+        "reward": {
+          "type": "Produce",
+          "amount": 20,
+          "crop": "tomato"
+        },
+        "priceCurrency": "Gems",
+        "price": 10,
+        "tag": ""
+      },
+      {
+        "id": "harvest_potato",
+        "title": "Potato sack",
+        "reward": {
+          "type": "Produce",
+          "amount": 20,
+          "crop": "potato"
+        },
+        "priceCurrency": "Coins",
+        "price": 90,
+        "tag": ""
+      },
+      {
+        "id": "harvest_carrot",
+        "title": "Carrot bunch",
+        "reward": {
+          "type": "Produce",
+          "amount": 20,
+          "crop": "carrot"
+        },
+        "priceCurrency": "Coins",
+        "price": 90,
+        "tag": ""
+      },
+      {
+        "id": "harvest_pumpkin",
+        "title": "Pumpkin cart",
+        "reward": {
+          "type": "Produce",
+          "amount": 15,
+          "crop": "pumpkin"
+        },
+        "priceCurrency": "Gems",
+        "price": 12,
+        "tag": ""
+      }
+    ],
+    "freeGiftTable": [
+      {
+        "reward": {
+          "type": "Coins",
+          "amount": 50,
+          "crop": ""
+        },
+        "weight": 5
+      },
+      {
+        "reward": {
+          "type": "Fuel",
+          "amount": 2,
+          "crop": ""
+        },
+        "weight": 3
+      },
+      {
+        "reward": {
+          "type": "Gems",
+          "amount": 3,
+          "crop": ""
+        },
+        "weight": 1
+      },
+      {
+        "reward": {
+          "type": "Produce",
+          "amount": 15,
+          "crop": "corn"
+        },
+        "weight": 2
+      }
+    ],
+    "adGiftTable": [
+      {
+        "reward": {
+          "type": "Coins",
+          "amount": 80,
+          "crop": ""
+        },
+        "weight": 5
+      },
+      {
+        "reward": {
+          "type": "Fuel",
+          "amount": 3,
+          "crop": ""
+        },
+        "weight": 3
+      },
+      {
+        "reward": {
+          "type": "Gems",
+          "amount": 5,
+          "crop": ""
+        },
+        "weight": 1
+      },
+      {
+        "reward": {
+          "type": "Produce",
+          "amount": 25,
+          "crop": "wheat"
+        },
+        "weight": 2
+      }
+    ]
+  },
+  "trading": {
+    "dailySellCapPerCrop": 100,
+    "resetHourUtc": 0,
+    "orderSlots": 4,
+    "orderCooldownMinutes": 20,
+    "allowSkip": true,
+    "ordersOnlyKnownCrops": true,
+    "ordersCountAsSell": false,
+    "inventoryCapPerCrop": 0,
+    "orderTemplates": [
+      {
+        "id": "bakery",
+        "npc": "Baker Bea",
+        "crops": "wheat",
+        "amounts": "20",
+        "reward": {
+          "type": "Coins",
+          "amount": 70,
+          "crop": ""
+        },
+        "weight": 1
+      },
+      {
+        "id": "popcorn",
+        "npc": "Cinema Carl",
+        "crops": "corn",
+        "amounts": "25",
+        "reward": {
+          "type": "Coins",
+          "amount": 80,
+          "crop": ""
+        },
+        "weight": 1
+      },
+      {
+        "id": "soup",
+        "npc": "Chef Rosa",
+        "crops": "tomato,potato",
+        "amounts": "10,10",
+        "reward": {
+          "type": "Coins",
+          "amount": 110,
+          "crop": ""
+        },
+        "weight": 1
+      },
+      {
+        "id": "stew",
+        "npc": "Grandpa Joe",
+        "crops": "carrot,potato",
+        "amounts": "8,8",
+        "reward": {
+          "type": "Gems",
+          "amount": 3,
+          "crop": ""
+        },
+        "weight": 1
+      },
+      {
+        "id": "feed",
+        "npc": "Farmer Ada",
+        "crops": "corn,wheat",
+        "amounts": "15,15",
+        "reward": {
+          "type": "Fuel",
+          "amount": 2,
+          "crop": ""
+        },
+        "weight": 1
+      },
+      {
+        "id": "pie",
+        "npc": "Auntie May",
+        "crops": "pumpkin",
+        "amounts": "10",
+        "reward": {
+          "type": "Coins",
+          "amount": 90,
+          "crop": ""
+        },
+        "weight": 1
+      }
+    ],
+    "exchange": [
+      {
+        "id": "corn_fuel",
+        "giveCrop": "corn",
+        "giveAmount": 25,
+        "get": {
+          "type": "Fuel",
+          "amount": 1,
+          "crop": ""
+        }
+      },
+      {
+        "id": "wheat_gems",
+        "giveCrop": "wheat",
+        "giveAmount": 40,
+        "get": {
+          "type": "Gems",
+          "amount": 1,
+          "crop": ""
+        }
+      },
+      {
+        "id": "corn_wheat",
+        "giveCrop": "corn",
+        "giveAmount": 10,
+        "get": {
+          "type": "Produce",
+          "amount": 8,
+          "crop": "wheat"
+        }
+      },
+      {
+        "id": "wheat_corn",
+        "giveCrop": "wheat",
+        "giveAmount": 10,
+        "get": {
+          "type": "Produce",
+          "amount": 8,
+          "crop": "corn"
+        }
+      }
+    ]
+  },
+  "liveOps": {
+    "leaderboardSize": 30,
+    "leaderboardTopKills": 120,
+    "events": [
+      {
+        "id": "survivor",
+        "type": "Survivor",
+        "name": "Survivor",
+        "days": "Mon,Wed,Fri,Sun",
+        "startHourUtc": 0,
+        "durationHours": 24,
+        "priority": 3,
+        "entryFuel": 1,
+        "allowRevive": false,
+        "countsForMissions": true,
+        "givesProduce": false,
+        "participation": {
+          "type": "Coins",
+          "amount": 10,
+          "crop": ""
+        },
+        "win": {
+          "type": "Coins",
+          "amount": 80,
+          "crop": ""
+        },
+        "doubleRewardAd": false,
+        "unclaimedAtEnd": "autoclaim",
+        "mapSize": 56,
+        "botCount": 9,
+        "botSpeedMultiplier": 0.9,
+        "botAggression": 0.4,
+        "roundSeconds": 0,
+        "startDelay": 8,
+        "stepSeconds": 6,
+        "stepUnits": 3,
+        "outsideKills": true,
+        "teamSize": 5,
+        "scrollSpeed": 3,
+        "scrollSpeedUp": 0.4,
+        "finishDistance": 0,
+        "raceLength": 600,
+        "raceWidth": 26,
+        "obstacles": 6,
+        "obstacleSpeed": 6,
+        "mazeCells": 7,
+        "mazeSeeds": "11,23,37,51",
+        "winDistance": 300
+      },
+      {
+        "id": "team",
+        "type": "TeamBattle",
+        "name": "Team Battle",
+        "days": "Tue,Thu,Sat",
+        "startHourUtc": 0,
+        "durationHours": 24,
+        "priority": 3,
+        "entryFuel": 1,
+        "allowRevive": false,
+        "countsForMissions": true,
+        "givesProduce": false,
+        "participation": {
+          "type": "Coins",
+          "amount": 10,
+          "crop": ""
+        },
+        "win": {
+          "type": "Coins",
+          "amount": 80,
+          "crop": ""
+        },
+        "doubleRewardAd": false,
+        "unclaimedAtEnd": "autoclaim",
+        "mapSize": 70,
+        "botCount": 7,
+        "botSpeedMultiplier": 0.9,
+        "botAggression": 0.4,
+        "roundSeconds": 150,
+        "startDelay": 8,
+        "stepSeconds": 6,
+        "stepUnits": 3,
+        "outsideKills": true,
+        "teamSize": 5,
+        "scrollSpeed": 3,
+        "scrollSpeedUp": 0.4,
+        "finishDistance": 0,
+        "raceLength": 600,
+        "raceWidth": 26,
+        "obstacles": 6,
+        "obstacleSpeed": 6,
+        "mazeCells": 7,
+        "mazeSeeds": "11,23,37,51",
+        "winDistance": 300
+      },
+      {
+        "id": "race",
+        "type": "Race",
+        "name": "Race",
+        "days": "Sat,Sun",
+        "startHourUtc": 0,
+        "durationHours": 24,
+        "priority": 2,
+        "entryFuel": 1,
+        "allowRevive": false,
+        "countsForMissions": true,
+        "givesProduce": false,
+        "participation": {
+          "type": "Coins",
+          "amount": 10,
+          "crop": ""
+        },
+        "win": {
+          "type": "Gems",
+          "amount": 3,
+          "crop": ""
+        },
+        "doubleRewardAd": false,
+        "unclaimedAtEnd": "autoclaim",
+        "mapSize": 60,
+        "botCount": 0,
+        "botSpeedMultiplier": 0.9,
+        "botAggression": 0.4,
+        "roundSeconds": 0,
+        "startDelay": 8,
+        "stepSeconds": 6,
+        "stepUnits": 3,
+        "outsideKills": true,
+        "teamSize": 5,
+        "scrollSpeed": 3,
+        "scrollSpeedUp": 0.4,
+        "finishDistance": 0,
+        "raceLength": 600,
+        "raceWidth": 26,
+        "obstacles": 6,
+        "obstacleSpeed": 6,
+        "mazeCells": 7,
+        "mazeSeeds": "11,23,37,51",
+        "winDistance": 300
+      },
+      {
+        "id": "maze",
+        "type": "Maze",
+        "name": "Maze",
+        "days": "Wed,Sun",
+        "startHourUtc": 0,
+        "durationHours": 24,
+        "priority": 2,
+        "entryFuel": 1,
+        "allowRevive": false,
+        "countsForMissions": true,
+        "givesProduce": false,
+        "participation": {
+          "type": "Coins",
+          "amount": 10,
+          "crop": ""
+        },
+        "win": {
+          "type": "Coins",
+          "amount": 70,
+          "crop": ""
+        },
+        "doubleRewardAd": false,
+        "unclaimedAtEnd": "autoclaim",
+        "mapSize": 60,
+        "botCount": 0,
+        "botSpeedMultiplier": 0.9,
+        "botAggression": 0.4,
+        "roundSeconds": 120,
+        "startDelay": 8,
+        "stepSeconds": 6,
+        "stepUnits": 3,
+        "outsideKills": true,
+        "teamSize": 5,
+        "scrollSpeed": 3,
+        "scrollSpeedUp": 0.4,
+        "finishDistance": 0,
+        "raceLength": 600,
+        "raceWidth": 26,
+        "obstacles": 5,
+        "obstacleSpeed": 6,
+        "mazeCells": 7,
+        "mazeSeeds": "11,23,37,51",
+        "winDistance": 300
+      },
+      {
+        "id": "tournament",
+        "type": "Tournament",
+        "name": "Kill Tournament",
+        "days": "all",
+        "startHourUtc": 0,
+        "durationHours": 24,
+        "priority": 4,
+        "entryFuel": 1,
+        "allowRevive": false,
+        "countsForMissions": true,
+        "givesProduce": false,
+        "participation": {
+          "type": "Coins",
+          "amount": 5,
+          "crop": ""
+        },
+        "win": {
+          "type": "Coins",
+          "amount": 0,
+          "crop": ""
+        },
+        "doubleRewardAd": false,
+        "unclaimedAtEnd": "autoclaim",
+        "mapSize": 64,
+        "botCount": 7,
+        "botSpeedMultiplier": 0.9,
+        "botAggression": 0.5,
+        "roundSeconds": 120,
+        "startDelay": 8,
+        "stepSeconds": 6,
+        "stepUnits": 3,
+        "outsideKills": true,
+        "teamSize": 5,
+        "scrollSpeed": 3,
+        "scrollSpeedUp": 0.4,
+        "finishDistance": 0,
+        "raceLength": 600,
+        "raceWidth": 26,
+        "obstacles": 6,
+        "obstacleSpeed": 6,
+        "mazeCells": 7,
+        "mazeSeeds": "11,23,37,51",
+        "winDistance": 300
+      }
+    ],
+    "tournamentRewards": [
+      {
+        "fromRank": 1,
+        "toRank": 1,
+        "reward": {
+          "type": "Gems",
+          "amount": 30,
+          "crop": ""
+        }
+      },
+      {
+        "fromRank": 2,
+        "toRank": 3,
+        "reward": {
+          "type": "Gems",
+          "amount": 15,
+          "crop": ""
+        }
+      },
+      {
+        "fromRank": 4,
+        "toRank": 10,
+        "reward": {
+          "type": "Coins",
+          "amount": 300,
+          "crop": ""
+        }
+      },
+      {
+        "fromRank": 11,
+        "toRank": 9999,
+        "reward": {
+          "type": "Coins",
+          "amount": 50,
+          "crop": ""
+        }
+      }
+    ]
+  },
+  "theme": {
+    "sky": "#5BC8F5",
+    "skyLight": "#BDEBFB",
+    "grass": "#7ED957",
+    "grassDark": "#4CAF3A",
+    "wheat": "#F7C948",
+    "barnRed": "#D9473B",
+    "wood": "#C9955A",
+    "woodDark": "#8B5A2B",
+    "outline": "#4A2C12",
+    "cream": "#FFF4D6",
+    "white": "#FFFFFF",
+    "disabled": "#B8B2A7",
+    "primary": "#5CC93A",
+    "primaryEdge": "#3A9A22",
+    "secondary": "#4DA6F5",
+    "secondaryEdge": "#2F7FCB",
+    "premium": "#F9D349",
+    "premiumEdge": "#E8A317",
+    "danger": "#E5483B",
+    "dangerEdge": "#B52E24",
+    "ad": "#B070F0",
+    "adEdge": "#8A4CC8",
+    "coins": "#F7C948",
+    "gems": "#E04BA8",
+    "fuel": "#F28C28",
+    "stars": "#FFD84D",
+    "season": "#4DB6A8",
+    "survivor": "#E5663B",
+    "teamBlue": "#3C8DEF",
+    "teamRed": "#E5483B",
+    "race": "#8A5CF0",
+    "maze": "#2FB5A8",
+    "tournament": "#F7C948",
+    "dim": 0.45
+  },
+  "difficulty": {
+    "profiles": [
+      {
+        "id": "step1",
+        "fromLevel": 1,
+        "toLevel": 3,
+        "group": "",
+        "botCount": 4,
+        "mapSize": 50,
+        "mapShape": "square",
+        "aggression": 0.15,
+        "speedMultiplier": 0.8,
+        "reactionDelay": 0.9,
+        "visionRadius": 7,
+        "botGreed": 5,
+        "minSpawnDistance": 14,
+        "protectedSeconds": 3,
+        "roundSeconds": 0,
+        "revivesPerGame": 1
+      },
+      {
+        "id": "step2",
+        "fromLevel": 4,
+        "toLevel": 10,
+        "group": "",
+        "botCount": 5,
+        "mapSize": 60,
+        "mapShape": "circle",
+        "aggression": 0.3,
+        "speedMultiplier": 0.85,
+        "reactionDelay": 0.6,
+        "visionRadius": 10,
+        "botGreed": 6,
+        "minSpawnDistance": 12,
+        "protectedSeconds": 0,
+        "roundSeconds": 0,
+        "revivesPerGame": 1
+      },
+      {
+        "id": "step3",
+        "fromLevel": 11,
+        "toLevel": 25,
+        "group": "",
+        "botCount": 6,
+        "mapSize": 70,
+        "mapShape": "cross",
+        "aggression": 0.45,
+        "speedMultiplier": 0.92,
+        "reactionDelay": 0.45,
+        "visionRadius": 12,
+        "botGreed": 8,
+        "minSpawnDistance": 12,
+        "protectedSeconds": 0,
+        "roundSeconds": 0,
+        "revivesPerGame": 1
+      },
+      {
+        "id": "step4",
+        "fromLevel": 26,
+        "toLevel": 9999,
+        "group": "",
+        "botCount": 7,
+        "mapSize": 80,
+        "mapShape": "wide",
+        "aggression": 0.6,
+        "speedMultiplier": 1,
+        "reactionDelay": 0.3,
+        "visionRadius": 14,
+        "botGreed": 10,
+        "minSpawnDistance": 12,
+        "protectedSeconds": 0,
+        "roundSeconds": 0,
+        "revivesPerGame": 1
+      }
+    ]
+  },
+  "feedback": {
+    "tiers": [
+      {
+        "name": "small",
+        "minGain": 0,
+        "pulse": 0.08,
+        "particles": 6,
+        "sound": 0.35,
+        "hapticMs": 0,
+        "hapticStrength": 0.2
+      },
+      {
+        "name": "medium",
+        "minGain": 3,
+        "pulse": 0.2,
+        "particles": 16,
+        "sound": 0.6,
+        "hapticMs": 25,
+        "hapticStrength": 0.5
+      },
+      {
+        "name": "large",
+        "minGain": 8,
+        "pulse": 0.4,
+        "particles": 36,
+        "sound": 0.9,
+        "hapticMs": 60,
+        "hapticStrength": 0.9
+      }
+    ],
+    "variants": [
+      {
+        "id": "normal",
+        "group": "A",
+        "strength": 1
+      },
+      {
+        "id": "strong",
+        "group": "B",
+        "strength": 1.6
+      }
+    ]
+  },
+  "tiers": {
+    "list": [
+      {
+        "name": "Seedling",
+        "stars": 0
+      },
+      {
+        "name": "Sprout",
+        "stars": 5
+      },
+      {
+        "name": "Farmhand",
+        "stars": 15
+      },
+      {
+        "name": "Grower",
+        "stars": 30
+      },
+      {
+        "name": "Rancher",
+        "stars": 60
+      },
+      {
+        "name": "Land Baron",
+        "stars": 100
+      }
+    ]
+  }
+}

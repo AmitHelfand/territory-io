@@ -1,0 +1,405 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace TerritoryIO.V2
+{
+    /// <summary>
+    /// The round HUD (style guide 9): share pill, timer pill when there is a timer (last seconds flash),
+    /// a small pause button, kills, the event's own line, the top 3, produce pills (PRD HB-1..5), the revive
+    /// pop-up, the pause panel, the "watching your team" banner, the results screen, and the debug overlay.
+    /// </summary>
+    public class RoundHud : MonoBehaviour
+    {
+        private RoundScene scene;
+        private RoundSim sim;
+        private RectTransform safe;
+        private Text share, timer, kills, eventLine, top3, debug, spectate;
+        private RectTransform timerPill, producePills, levelBar, reviveCard, pauseCard, resultCard, spectateBar;
+        private Image flash;
+        private readonly Dictionary<string, (RectTransform pill, Text text)> pills = new Dictionary<string, (RectTransform, Text)>();
+        private float lastWarnSecond = -1;
+        private Coroutine reviveTimer;
+
+        public void Init(RoundScene s)
+        {
+            scene = s; sim = s.Sim;
+            var canvas = Ui.Canvas("RoundHud", 10);
+            canvas.transform.SetParent(transform, false);
+            safe = Ui.SafeArea(canvas.transform);
+
+            flash = Ui.Image(canvas.transform, "Flash", new Color(1, 1, 1, 0), Icons.White);
+            Ui.Stretch(flash.rectTransform);
+
+            var sharePill = Ui.Box(safe, "SharePill", new Vector2(0, 1), new Vector2(30, -30), new Vector2(300, 110), Theme.Cream);
+            sharePill.pivot = new Vector2(0, 1); sharePill.anchoredPosition = new Vector2(30, -30);
+            Ui.Icon(sharePill, Icons.Get("flag", (Color)(Color32)sim.Me.Color), new Vector2(0, 0.5f), new Vector2(60, 0), 76);
+            share = Ui.Ink(sharePill, "0%", 56, new Vector2(0, 0.5f), new Vector2(190, 0), new Vector2(200, 100), TextAnchor.MiddleCenter, false);
+
+            timerPill = Ui.Box(safe, "TimerPill", Ui.Top, new Vector2(0, -30), new Vector2(240, 110), Theme.Cream);
+            timerPill.pivot = new Vector2(0.5f, 1); timerPill.anchoredPosition = new Vector2(0, -30);
+            Ui.Icon(timerPill, Icons.Get("timer", Theme.Hex("#4DA6F5")), new Vector2(0, 0.5f), new Vector2(55, 0), 70);
+            timer = Ui.Ink(timerPill, "", 52, new Vector2(0, 0.5f), new Vector2(155, 0), new Vector2(150, 100), TextAnchor.MiddleCenter, false);
+            timerPill.gameObject.SetActive((sim.Setup.Profile?.roundSeconds ?? 0f) > 0f);
+
+            var pause = Ui.Button(safe, "II", ButtonStyle.Wood, new Vector2(1, 1), new Vector2(-30, -30), new Vector2(110, 110), TogglePause, 50);
+            pause.Root.pivot = new Vector2(1, 1); pause.Root.anchoredPosition = new Vector2(-30, -30);
+
+            kills = Ui.Label(safe, "", 40, Theme.White, new Vector2(0, 1), new Vector2(40, -165), new Vector2(400, 60), TextAnchor.MiddleLeft);
+            kills.rectTransform.pivot = new Vector2(0, 1); kills.rectTransform.anchoredPosition = new Vector2(40, -160);
+            eventLine = Ui.Label(safe, "", 40, Theme.White, Ui.Top, new Vector2(0, -230), new Vector2(1000, 60));
+            top3 = Ui.Label(safe, "", 34, Theme.White, new Vector2(1, 1), new Vector2(-40, -160), new Vector2(420, 200), TextAnchor.UpperRight, true);
+            top3.rectTransform.pivot = new Vector2(1, 1); top3.rectTransform.anchoredPosition = new Vector2(-40, -160);
+
+            if (sim.Setup.Mode == RoundMode.Main)
+            {
+                var row = Ui.Box(safe, "LevelBar", Ui.Bottom, new Vector2(0, 40), new Vector2(620, 70), Theme.Cream, 4f, true);
+                row.pivot = new Vector2(0.5f, 0); row.anchoredPosition = new Vector2(0, 40);
+                Ui.Ink(row, "Level " + sim.Setup.Level, 34, new Vector2(0, 0.5f), new Vector2(90, 0), new Vector2(170, 60), TextAnchor.MiddleCenter, false);
+                levelBar = Ui.Bar(row, new Vector2(1, 0.5f), new Vector2(-215, 0), new Vector2(410, 44), Theme.Grass);
+            }
+
+            producePills = new GameObject("Produce", typeof(RectTransform), typeof(HorizontalLayoutGroup)).GetComponent<RectTransform>();
+            Ui.Rect(producePills.gameObject, safe, new Vector2(0, 0), new Vector2(30, 130), new Vector2(1000, 90));
+            producePills.pivot = new Vector2(0, 0); producePills.anchoredPosition = new Vector2(30, 130);
+            var lg = producePills.GetComponent<HorizontalLayoutGroup>();
+            lg.spacing = 14; lg.childControlWidth = lg.childControlHeight = false; lg.childForceExpandWidth = lg.childForceExpandHeight = false;
+            lg.childAlignment = TextAnchor.LowerLeft;
+
+            if (Debug.isDebugBuild && Svc.Config.metrics.debugOverlay)
+            {
+                debug = Ui.Label(safe, "", 26, new Color(1, 1, 1, 0.9f), new Vector2(0, 0.5f), new Vector2(20, 0), new Vector2(560, 400), TextAnchor.MiddleLeft, true);
+                debug.rectTransform.pivot = new Vector2(0, 0.5f);
+            }
+
+            if (sim.Setup.Mode == RoundMode.Bonus) Toast.Show("BONUS LEVEL: grab as much land as you can!");
+            if (sim.Setup.Event != null) StartCoroutine(Intro(sim.Setup.Event));
+        }
+
+        private IEnumerator Intro(LiveEventDef ev)
+        {
+            var t = Ui.Label(safe, ev.name.ToUpperInvariant(), 110, Theme.EventAccent(ev.type), Ui.Center, new Vector2(0, 300), new Vector2(1000, 200));
+            yield return Tween.PopIn(t.transform, 0.3f);
+            yield return new WaitForSecondsRealtime(1.4f);
+            Destroy(t.gameObject);
+        }
+
+        // ------------------------------------------------------------------ every frame
+        public void Tick()
+        {
+            var me = sim.Me;
+            float s = me.Alive ? sim.Share(me) : 0f;
+            if (sim.Setup.Mode == RoundMode.TeamBattle && sim.Rules is TeamRules tr) s = sim.Grid.AreaPercent(tr.TeamA);
+            if (sim.Setup.Mode == RoundMode.Maze && sim.Rules is MazeRules mr) s = mr.ProgressPct(sim);
+            share.text = s.ToString(s < 10 ? "0.0" : "0") + "%";
+            kills.text = sim.Rules.UsesTrails ? "Kills " + me.Kills : "";
+            eventLine.text = sim.Rules.HudLine(sim);
+
+            float limit = sim.Setup.Profile?.roundSeconds ?? 0f;
+            if (limit > 0)
+            {
+                float left = Mathf.Max(0, limit - sim.Time);
+                timer.text = left >= 60 ? $"{(int)left / 60}:{(int)left % 60:00}" : $"{left:0}";
+                bool warn = left <= 10f && left > 0f;
+                timer.color = warn ? Theme.BarnRed : Theme.Outline;
+                if (warn && Mathf.Ceil(left) != lastWarnSecond && sim.State == RoundSim.Phase.Playing)
+                {
+                    lastWarnSecond = Mathf.Ceil(left);
+                    Sfx.Play(Sfx.Kind.Warning, 0.4f);
+                    StartCoroutine(Tween.Punch(timerPill, 1f, 0.25f));
+                }
+            }
+
+            if (sim.Rules.UsesTrails && sim.Setup.Mode != RoundMode.TeamBattle)
+            {
+                var list = new List<SimPlayer>(sim.Players);
+                list.RemoveAll(p => !p.Alive);
+                list.Sort((a, b) => sim.Grid.Area(b.LandId).CompareTo(sim.Grid.Area(a.LandId)));
+                var sb = new System.Text.StringBuilder();
+                for (int i = 0; i < Mathf.Min(3, list.Count); i++)
+                {
+                    var p = list[i];
+                    string hex = ColorUtility.ToHtmlStringRGB(p.Color);
+                    sb.AppendLine($"<color=#{hex}>{i + 1}. {(p.IsSubject ? "YOU" : p.Name)}  {sim.Share(p):0.0}%</color>");
+                }
+                top3.text = sb.ToString();
+            }
+            else top3.text = "";
+
+            if (levelBar != null) Ui.SetBar(levelBar, (Svc.Progress.LevelProgress + me.BestShare) / 100f);
+
+            if (debug != null && sim.Metrics != null)
+            {
+                var m = sim.Metrics;
+                debug.text = $"<b>DEBUG</b> {sim.Setup.Profile?.id} / {Svc.AbGroup}\n" +
+                             $"density {m.Density:0.0000}  free {m.FreeDensity:0.0000}\n" +
+                             $"nearest rival {sim.NearestRivalHead(me) / sim.Res:0.0}u  trail {me.Trail.Count / (float)sim.Res:0}u\n" +
+                             $"share {s:0.0}%  leader {(sim.Leader != null ? sim.Leader.Name : "-")}\n" +
+                             $"events {m.EventCount}  close calls {m.S.closeCalls}  chases {m.S.chases}\n" +
+                             $"fps {1f / Mathf.Max(0.001f, Time.smoothDeltaTime):0}";
+            }
+            var fc = flash.color;
+            if (fc.a > 0) { fc.a = Mathf.MoveTowards(fc.a, 0, Time.unscaledDeltaTime * 2f); flash.color = fc; }
+
+            bool watching = sim.State == RoundSim.Phase.Spectating;
+            if (watching && spectateBar == null) ShowSpectate();
+        }
+
+        public void Flash(float a) { var c = flash.color; c.a = Mathf.Max(c.a, a * 0.35f); flash.color = c; }
+
+        // ------------------------------------------------------------------ produce pills (HB-1..4)
+        public void NewCrop(string crop)
+        {
+            var pill = Pill(crop);
+            StartCoroutine(Tween.PopIn(pill.pill, 0.35f));
+            StartCoroutine(Glow(pill.pill));
+        }
+
+        public void ProduceChanged(string crop, int n)
+        {
+            var pill = Pill(crop);
+            pill.text.text = Fmt.Num(n);
+            StartCoroutine(Tween.Punch(pill.pill, 1f, 0.2f));
+            // largest first, at most N pills (PRD HB-4 overflow rule)
+            var order = new List<KeyValuePair<string, float>>(sim.Produce);
+            order.Sort((a, b) => b.Value.CompareTo(a.Value));
+            int max = Mathf.Max(1, Svc.Config.balance.hudMaxProducePills);
+            for (int i = 0; i < order.Count; i++)
+                if (pills.TryGetValue(order[i].Key, out var p)) { p.pill.SetSiblingIndex(i); p.pill.gameObject.SetActive(i < max); }
+        }
+
+        private (RectTransform pill, Text text) Pill(string crop)
+        {
+            if (pills.TryGetValue(crop, out var p)) return p;
+            var row = Ui.Row(producePills, 210, 84, "Pill_" + crop);
+            var box = Ui.Box(row, "Box", Ui.Center, Vector2.zero, new Vector2(210, 84), Theme.Cream, 4f, true);
+            Ui.Icon(box, Icons.Crop(crop), new Vector2(0, 0.5f), new Vector2(44, 0), 66);
+            var t = Ui.Ink(box, "0", 44, new Vector2(0, 0.5f), new Vector2(140, 0), new Vector2(120, 80), TextAnchor.MiddleCenter, false);
+            pills[crop] = (row, t);
+            return pills[crop];
+        }
+
+        private IEnumerator Glow(RectTransform pill)
+        {
+            var img = pill.GetComponentInChildren<Image>();
+            for (float t = 0; t < 1.2f; t += Time.unscaledDeltaTime)
+            {
+                if (img == null) yield break;
+                img.color = Color.Lerp(Theme.Wheat, Theme.Outline, Mathf.PingPong(t * 3f, 1f));
+                yield return null;
+            }
+            if (img != null) img.color = Theme.Outline;
+        }
+
+        // ------------------------------------------------------------------ pause
+        public void TogglePause() => Pause(pauseCard == null);
+
+        public void Pause(bool on)
+        {
+            if (sim.State == RoundSim.Phase.Ended || sim.State == RoundSim.Phase.WaitingRevive) return;
+            sim.Paused = on;
+            if (!on) { if (pauseCard != null) Destroy(pauseCard.parent.gameObject); pauseCard = null; return; }
+            if (pauseCard != null) return;
+            var holder = new GameObject("Pause", typeof(RectTransform)).GetComponent<RectTransform>();
+            holder.SetParent(safe, false); Ui.Stretch(holder);
+            Ui.Dim(holder, () => Pause(false));
+            pauseCard = Ui.Panel(holder, "Paused", new Vector2(760, 620), () => Pause(false), out var inside);
+            Ui.Button(inside, "RESUME", ButtonStyle.Primary, Ui.Center, new Vector2(0, 90), new Vector2(520, 140), () => Pause(false), 60);
+            Ui.Button(inside, "Leave game", ButtonStyle.Danger, Ui.Center, new Vector2(0, -90), new Vector2(520, 120), () => { Pause(false); scene.Quit(); }, 46);
+            StartCoroutine(Tween.PopIn(pauseCard));
+        }
+
+        // ------------------------------------------------------------------ revive (Option A / Option B)
+        public void ShowRevive(Action yes, Action no)
+        {
+            if (reviveCard != null) return;
+            var holder = new GameObject("Revive", typeof(RectTransform)).GetComponent<RectTransform>();
+            holder.SetParent(safe, false); Ui.Stretch(holder);
+            Ui.Dim(holder, null);
+            reviveCard = Ui.Panel(holder, "Revive?", new Vector2(820, 860), null, out var inside);
+            Ui.Ink(inside, "Watch a short ad to come back and keep playing this game.\nYour produce stays with you.", 40, Ui.Top, new Vector2(0, -130), new Vector2(680, 200));
+            var bar = Ui.Bar(inside, Ui.Center, new Vector2(0, 20), new Vector2(560, 46), Theme.Hex("#B070F0"));
+            Ui.Button(inside, "REVIVE", ButtonStyle.Ad, Ui.Center, new Vector2(0, -130), new Vector2(560, 150), yes, 64, "ad");
+            Ui.Button(inside, "No thanks", ButtonStyle.Wood, Ui.Bottom, new Vector2(0, 110), new Vector2(420, 110), () => { HideRevive(); no(); }, 44);
+            StartCoroutine(Tween.PopIn(reviveCard));
+            reviveTimer = StartCoroutine(ReviveCountdown(bar, no));
+        }
+
+        private IEnumerator ReviveCountdown(RectTransform bar, Action no)
+        {
+            const float seconds = 8f;
+            for (float t = 0; t < seconds; t += Time.unscaledDeltaTime)
+            {
+                if (bar == null) yield break;
+                if (sim.State != RoundSim.Phase.WaitingRevive) yield break;
+                if (!SharedAdService.Showing) Ui.SetBar(bar, 1f - t / seconds);
+                else t -= Time.unscaledDeltaTime; // the ad is playing: wait
+                yield return null;
+            }
+            if (sim.State == RoundSim.Phase.WaitingRevive) { HideRevive(); no(); }
+        }
+
+        public void HideRevive()
+        {
+            if (reviveTimer != null) StopCoroutine(reviveTimer);
+            if (reviveCard != null) Destroy(reviveCard.parent.gameObject);
+            reviveCard = null;
+        }
+
+        private void ShowSpectate()
+        {
+            spectateBar = Ui.Box(safe, "Spectate", Ui.Bottom, new Vector2(0, 240), new Vector2(900, 130), Theme.Cream);
+            spectateBar.pivot = new Vector2(0.5f, 0); spectateBar.anchoredPosition = new Vector2(0, 240);
+            Ui.Ink(spectateBar, "You're out. Watching your team...", 38, new Vector2(0, 0.5f), new Vector2(290, 0), new Vector2(560, 110), TextAnchor.MiddleCenter);
+            Ui.Button(spectateBar, "Leave", ButtonStyle.Danger, new Vector2(1, 0.5f), new Vector2(-150, 0), new Vector2(240, 100), scene.Quit, 40);
+        }
+
+        // ------------------------------------------------------------------ results
+        public void ShowResults(GameResult r, List<CropAmount> produce)
+        {
+            HideRevive();
+            if (spectateBar != null) Destroy(spectateBar.gameObject);
+            var holder = new GameObject("Results", typeof(RectTransform)).GetComponent<RectTransform>();
+            holder.SetParent(safe, false); Ui.Stretch(holder);
+            Ui.Dim(holder, null);
+            string title = Title(r);
+            resultCard = Ui.Panel(holder, title, new Vector2(940, 1420), null, out var inside);
+            float y = -110;
+            string headline = string.IsNullOrEmpty(r.Headline) ? (r.Won ? "You win!" : "Game over") : r.Headline;
+            var h = Ui.Label(inside, headline, 72, r.Won || r.LevelPassed ? Theme.Grass : Theme.Wheat, Ui.Top, new Vector2(0, y), new Vector2(820, 110));
+            StartCoroutine(Tween.PopIn(h.transform, 0.4f));
+            y -= 110;
+            Ui.Ink(inside, Detail(r), 40, Ui.Top, new Vector2(0, y), new Vector2(820, 130));
+            y -= 120;
+
+            if (r.Mode == RoundMode.Main)
+            {
+                Ui.Ink(inside, $"Level {r.Level} progress", 34, Ui.Top, new Vector2(0, y), new Vector2(700, 50));
+                y -= 70;
+                var bar = Ui.Bar(inside, Ui.Top, new Vector2(0, y), new Vector2(700, 56), Theme.Grass);
+                StartCoroutine(FillBar(bar, r.LevelProgressBefore / 100f, r.LevelProgressAfter / 100f));
+                y -= 80;
+            }
+
+            // rewards: coins + other rewards
+            var rewards = new List<Reward>();
+            if (r.Coins > 0) rewards.Add(new Reward("Coins", r.Coins));
+            rewards.AddRange(r.Rewards);
+            if (rewards.Count > 0)
+            {
+                Ui.Ink(inside, "Rewards", 38, Ui.Top, new Vector2(0, y), new Vector2(700, 50));
+                y -= 100;
+                float x = -(rewards.Count - 1) * 120f;
+                foreach (var rw in rewards) { Ui.RewardChip(inside, rw, Ui.Top, new Vector2(x + 40, y), 80); x += 240; }
+                y -= 70;
+            }
+
+            // produce collected, flying to the Trading crate (PRD EL-2)
+            if (produce != null && produce.Count > 0)
+            {
+                Ui.Ink(inside, "Produce sent to Trading", 38, Ui.Top, new Vector2(0, y), new Vector2(700, 50));
+                y -= 100;
+                var crate = Ui.Icon(inside, Icons.Get("crate", Theme.Wood), Ui.Bottom, new Vector2(330, 330), 110);
+                float x = -(Mathf.Min(4, produce.Count) - 1) * 110f;
+                var chips = new List<RectTransform>();
+                for (int i = 0; i < Mathf.Min(4, produce.Count); i++)
+                {
+                    chips.Add(Ui.RewardChip(inside, new Reward("Produce", produce[i].amount, produce[i].crop), Ui.Top, new Vector2(x + 40, y), 76));
+                    x += 220;
+                }
+                StartCoroutine(FlyProduce(chips, crate.rectTransform));
+                y -= 70;
+            }
+
+            float by = 120;
+            Ui.Button(inside, r.BonusEarned && r.Mode == RoundMode.Main ? "BONUS LEVEL" : "CONTINUE", ButtonStyle.Primary, Ui.Bottom, new Vector2(0, by + 160), new Vector2(620, 150), () => scene.Continue(r), 62);
+            bool again = !(r.BonusEarned && r.Mode == RoundMode.Main) && r.Mode != RoundMode.Bonus;
+            if (again)
+            {
+                int cost = sim.Setup.Event != null ? sim.Setup.Event.entryFuel : Svc.Config.balance.fuelPerRound;
+                var b = Ui.Button(inside, cost > 0 ? $"Play again  ({cost} fuel)" : "Play again", ButtonStyle.Secondary, Ui.Bottom, new Vector2(0, by), new Vector2(560, 120), () => scene.PlayAgain(r), 44, "fuel");
+            }
+            if (sim.Setup.Event != null && sim.Setup.Event.doubleRewardAd && r.Rewards.Count > 0)
+            {
+                UButton dbl = null;
+                dbl = Ui.Button(inside, "x2 rewards", ButtonStyle.Ad, Ui.Bottom, new Vector2(0, by + 330), new Vector2(460, 110), () =>
+                {
+                    Svc.Ads.ShowRewarded("event_double", ok =>
+                    {
+                        if (!ok) { Toast.Show("The ad didn't play."); return; }
+                        foreach (var rw in r.Rewards) Svc.Currency.Grant(rw, "event_double");
+                        dbl.Active = false;
+                        Toast.Show("Rewards doubled!");
+                    });
+                }, 44, "ad");
+            }
+            StartCoroutine(Tween.PopIn(resultCard, 0.3f));
+            Sfx.Play(r.Won || r.LevelPassed ? Sfx.Kind.Claim : Sfx.Kind.Tap, 0.7f);
+        }
+
+        private string Title(GameResult r)
+        {
+            switch (r.Mode)
+            {
+                case RoundMode.Bonus: return "Bonus";
+                case RoundMode.Main: return "Level " + r.Level;
+                default: return sim.Setup.Event != null ? sim.Setup.Event.name : r.Mode.ToString();
+            }
+        }
+
+        private string Detail(GameResult r)
+        {
+            string how;
+            switch (r.EndedBy)
+            {
+                case "100": how = "You took the whole map!"; break;
+                case "timer": how = "Time's up."; break;
+                case "quit": how = "You left the game."; break;
+                case "fell": how = "You fell behind the screen."; break;
+                case "exit": how = $"Out of the maze in {r.Duration:0} s!"; break;
+                case "finish": how = "You reached the finish!"; break;
+                case "win": how = sim.Setup.Mode == RoundMode.TeamBattle ? "Your team won!" : "Last one standing!"; break;
+                case "lose": how = "Your team was knocked out."; break;
+                case "covered": how = r.Won ? "The map is full and your team owns more." : "The map is full and the other team owns more."; break;
+                default: how = "You were knocked out."; break;
+            }
+            switch (r.Mode)
+            {
+                case RoundMode.Race: return $"{how}\nDistance {r.Distance:0} m";
+                case RoundMode.Maze: return $"{how}\nMaze {r.FinalShare:0}% done";
+                case RoundMode.Survivor: return $"{how}\nRank {r.Rank}   Kills {r.Kills}";
+                case RoundMode.Tournament: return $"{how}\nKills {r.Kills} (they count for the tournament)";
+                case RoundMode.TeamBattle: return $"{how}\nYour team owns {r.FinalShare:0}%   Kills {r.Kills}";
+                default: return $"{how}\nBest land {r.BestShare:0.0}%   Kills {r.Kills}";
+            }
+        }
+
+        private IEnumerator FillBar(RectTransform bar, float from, float to)
+        {
+            Ui.SetBar(bar, from);
+            yield return new WaitForSecondsRealtime(0.4f);
+            for (float t = 0; t < 0.8f; t += Time.unscaledDeltaTime)
+            {
+                if (bar == null) yield break;
+                Ui.SetBar(bar, Mathf.Lerp(from, to, t / 0.8f));
+                yield return null;
+            }
+            if (bar != null) Ui.SetBar(bar, to);
+        }
+
+        private IEnumerator FlyProduce(List<RectTransform> chips, RectTransform crate)
+        {
+            yield return new WaitForSecondsRealtime(0.9f);
+            foreach (var c in chips)
+            {
+                if (c == null || crate == null) yield break;
+                var icon = c.GetComponentInChildren<Image>();
+                var copy = Instantiate(icon.gameObject, resultCard).GetComponent<RectTransform>();
+                StartCoroutine(Tween.Fly(copy, icon.transform.position, crate.position, 0.6f, () => { if (crate != null) StartCoroutine(Tween.Punch(crate, 1f, 0.2f)); Sfx.Play(Sfx.Kind.Coin, 0.5f); }));
+                yield return new WaitForSecondsRealtime(0.15f);
+            }
+        }
+    }
+}
