@@ -26,7 +26,7 @@ function makeDb(fs){
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const STAT={draft:'טיוטה',review:'בבדיקה',approved:'מאושר'};
-const S={sec:new Map(),comments:[],locks:new Map(),me:null,canWrite:true,cur:null,ed:null,loaded:false,names:{},q:''};
+const S={view:null,gv:null,vc:[],vq:'',vdraft:{},sec:new Map(),comments:[],locks:new Map(),me:null,canWrite:true,cur:null,ed:null,loaded:false,names:{},q:''};
 let db=null,user=null,meta={title:'Territory PRD'};
 const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 let seen=ls.get('prd-seen',{});
@@ -95,6 +95,7 @@ $('menu').onclick=()=>document.body.classList.toggle('side');
 function go(id){
   if(S.ed&&S.ed.dirty){ask('יש שינויים שלא נשמרו. לצאת בלי לשמור?','לצאת',()=>{endEdit();go(id)});return}
   if(S.ed)endEdit();
+  S.view=null;
   S.cur=id;if(location.hash!=='#'+id)history.replaceState(null,'','#'+id);
   document.body.classList.remove('side');renderList();renderView();$('main').scrollTop=0;
 }
@@ -104,6 +105,7 @@ addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(id&&id!==S
 let lastPainted=null;
 function renderView(soft){
   if(S.ed)return;
+  if(S.view==='vals'){renderVals();return}
   const m=$('main');const s=S.sec.get(S.cur);
   if(!s){lastPainted=null;
     if(S.loaded&&!S.sec.size){m.innerHTML='<div class="empty"><p>המסמך עדיין ריק.</p><p><button class="pri" id="firstimp">ייבוא ה-PRD הקיים</button></p><p class="meta">באפליקציה הקודמת לחצו "העתקת כל המסמך", ואז הדביקו כאן.</p></div>';$('firstimp').onclick=()=>openImport();return}
@@ -145,6 +147,63 @@ function renderView(soft){
   $('vcopy').onclick=()=>copy(`## ${s.title}\n\n${s.body}`);
 }
 const metaLine=s=>`עודכן ${fmt(s.updatedAt)} · ${nm(s.updatedBy)} · גרסה ${s.rev||1}`;
+
+/* ---------- game values (PRD app -> game, version 2) ----------
+   game/values = every value of sheet Main in the version 2 Excel, copied here by the sync robot.
+   valueChanges = a change made here; the robot (GitHub, every 15 min) writes it into the Excel and the game. */
+const VSTAT={pending:'ממתין לעדכון המשחק',applied:'עודכן במשחק',error:'לא עודכן'};
+const vk=r=>r.section+'.'+r.key;
+function lastChange(k){return S.vc.find(c=>c.section+'.'+c.key===k)}
+function openVals(){
+  if(S.ed&&S.ed.dirty){ask('יש שינויים שלא נשמרו. לצאת בלי לשמור?','לצאת',()=>{endEdit();openVals()});return}
+  if(S.ed)endEdit();
+  S.view='vals';document.body.classList.remove('side');renderList();renderVals();$('main').scrollTop=0;
+}
+function renderVals(){
+  const m=$('main');
+  if(m.contains(document.activeElement)&&document.activeElement.closest('.vrow')){S.vlater=true;return}
+  const rows=S.gv?.rows||[];
+  const q=S.vq.toLowerCase();
+  const vis=rows.filter(r=>!q||vk(r).toLowerCase().includes(q)||(r.desc||'').toLowerCase().includes(q));
+  const bySec=new Map();for(const r of vis){if(!bySec.has(r.section))bySec.set(r.section,[]);bySec.get(r.section).push(r)}
+  const input=(r,v)=>r.type==='yes/no'
+    ?`<select data-k="${esc(vk(r))}"><option value="Yes"${/^yes$/i.test(v)?' selected':''}>כן</option><option value="No"${/^yes$/i.test(v)?'':' selected'}>לא</option></select>`
+    :`<input data-k="${esc(vk(r))}" dir="ltr" value="${esc(v)}" ${/number/.test(r.type)?'inputmode="decimal"':''}>`;
+  let h=`<div class="bar"><b>🎮 ערכי משחק · גרסה 2</b><span class="sp"></span><input id="vq" type="search" placeholder="חיפוש ערך" value="${esc(S.vq)}"></div>
+  <p class="meta">שינוי כאן מעדכן את ה-Excel של גרסה 2 ואת המשחק. רובוט ב-GitHub בודק כל 15 דקות, והמשחק מקבל את הערך בפתיחה הבאה.
+  ${S.gv?.syncedAt?` סנכרון אחרון: ${esc(fmt(S.gv.syncedAt))}.`:''}</p>`;
+  if(!rows.length)h+=`<div class="empty">${S.gv===null?'טוען…':'הרובוט עוד לא חובר, ולכן אין כאן ערכים. ההוראות ב-README של האפליקציה, בחלק "PRD למשחק".'}</div>`;
+  for(const [sec,items] of bySec){
+    h+=`<h3 class="vsec">${esc(sec)}</h3>`;
+    for(const r of items){
+      const k=vk(r),c=lastChange(k),pend=c&&c.status==='pending';
+      const v=S.vdraft[k]??(pend?c.value:r.value);
+      const st=!c?'':c.status==='error'?`<span class="vst err">${esc(VSTAT.error)}: ${esc(c.error||'')}</span>`
+        :pend?`<span class="vst pend">⏳ ${esc(VSTAT.pending)} (${esc(nm(c.by))})</span>`
+        :(Date.now()-new Date(c.appliedAt||0))<864e5?`<span class="vst ok">✓ ${esc(VSTAT.applied)} ${esc(fmt(c.appliedAt))} · היה ${esc(c.oldValue??'')}</span>`:'';
+      h+=`<div class="vrow"><div class="vk"><code>${esc(r.key)}</code><span class="meta">${esc(r.desc)}</span>${st}</div>
+        <div class="vin">${input(r,v)}<button class="pri" data-save="${esc(k)}" ${S.vdraft[k]!=null?'':'hidden'}>שמירה</button></div></div>`;
+    }
+  }
+  m.innerHTML=h;
+  $('vq').oninput=e=>{S.vq=e.target.value;renderVals();const f=$('vq');f.focus();f.setSelectionRange(f.value.length,f.value.length)};
+}
+$('main').addEventListener('input',e=>{const k=e.target.dataset?.k;if(!k||S.view!=='vals')return;
+  S.vdraft[k]=e.target.value;const b=$('main').querySelector(`[data-save="${CSS.escape(k)}"]`);if(b)b.hidden=false});
+$('main').addEventListener('change',e=>{const k=e.target.dataset?.k;if(k&&S.view==='vals'&&e.target.tagName==='SELECT'){S.vdraft[k]=e.target.value;saveVal(k)}});
+$('main').addEventListener('keydown',e=>{const k=e.target.dataset?.k;if(k&&S.view==='vals'&&e.key==='Enter'){e.preventDefault();saveVal(k)}});
+$('main').addEventListener('focusout',()=>{if(S.view==='vals'&&S.vlater)setTimeout(()=>{if(!$('main').contains(document.activeElement)||!document.activeElement.closest('.vrow')){S.vlater=false;renderVals()}})});
+$('main').addEventListener('click',e=>{const k=e.target.dataset?.save;if(k&&S.view==='vals')saveVal(k)});
+async function saveVal(k){
+  const r=(S.gv?.rows||[]).find(x=>vk(x)===k);const v=String(S.vdraft[k]??'').trim();if(!r)return;
+  const c=lastChange(k);
+  try{
+    if(c&&c.status==='pending')await db.doc('valueChanges/'+c.id).update({value:v,by:S.me,at:new Date().toISOString()});
+    else if(v!==r.value)await db.collection('valueChanges').add({section:r.section,key:r.key,value:v,by:S.me,at:new Date().toISOString(),status:'pending'});
+    delete S.vdraft[k];document.activeElement?.blur?.();S.vlater=false;renderVals();toast('נשמר · המשחק יתעדכן תוך כ-15 דקות');
+  }catch(err){fail(err)}
+}
+$('vals').onclick=openVals;
 
 /* ---------- comments ---------- */
 function renderComments(){
@@ -399,6 +458,8 @@ function start(){
     if(S.ed){ if(S.ed.id&&!S.ed.isNew){const s=S.sec.get(S.ed.id);if(s&&(s.rev||0)!==S.ed.baseRev&&$('conf')&&!$('conf').innerHTML)$('conf').innerHTML=`<div class="conf">${esc(nm(s.updatedBy))} שמר/ה עכשיו גרסה חדשה של המקטע. בשמירה תתבקשו לבחור איזו גרסה לשמור.</div>`}}
     else renderView(true);
   },denied));
+  unsubs.push(db.doc('game/values').onSnapshot(d=>{S.gv=d.exists?d.data():{rows:[]};if(S.view==='vals'&&!S.ed)renderVals()},()=>{S.gv={rows:[]}}));
+  unsubs.push(db.collection('valueChanges').orderBy('at','desc').limit(200).onSnapshot(snap=>{S.vc=snap.docs.map(d=>({id:d.id,...d.data()}));if(S.view==='vals'&&!S.ed)renderVals()},()=>{}));
   unsubs.push(db.collection('comments').onSnapshot(snap=>{S.comments=snap.docs.map(d=>({id:d.id,...d.data()}));if(!S.ed)renderComments()},()=>{}));
   unsubs.push(db.collection('locks').onSnapshot(snap=>{const was=!!lockOf(S.cur);S.locks=new Map(snap.docs.map(d=>[d.id,d.data()]));renderList();if(!S.ed&&was!==!!lockOf(S.cur)){lastPainted=null;renderView()}},()=>{}));
   const back=ls.get('prd-draft',null);

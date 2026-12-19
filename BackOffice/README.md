@@ -70,3 +70,10 @@ in **Value**. The Inspector shows names with spaces ("Life Price"); here you wri
 It works the same way as this file (change, save, push to main, wait for the green tick in **Actions**), and its
 sheet **Read me** has the rules. The two files never affect each other. More in `VERSION2.md`.
 
+
+## Version 2: change values from the PRD app
+
+The values of sheet **Main** in `Territory_V2_BackOffice.xlsx` can also be changed from the PRD app
+(button **🎮 ערכי משחק**). A GitHub robot (`prd_sync.yml`, about every 15 minutes) writes them into the Excel file
+and `settings_v2.json` and commits to main. **Before you edit the version 2 Excel by hand, click Fetch origin / Pull
+origin** in GitHub Desktop, because the robot may have changed it. Setup and details: `PrdApp/README.md`.
