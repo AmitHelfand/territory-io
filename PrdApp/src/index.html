@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Territory PRD</title>
+<link rel="icon" href="icon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <button id="menu" aria-label="תפריט מקטעים">☰</button>
+  <h1 id="dtitle">Territory PRD<small>מסמך משותף</small></h1>
+  <input id="q" type="search" placeholder="חיפוש במסמך" aria-label="חיפוש במסמך" hidden>
+  <span id="status">מתחבר…</span>
+  <span id="who"></span>
+  <button id="logout" hidden>יציאה</button>
+</header>
+<div class="wrap" id="wrap">
+  <aside id="side" aria-label="מקטעים">
+    <div id="list"></div>
+    <div class="foot">
+      <button id="add" hidden>+ מקטע חדש</button>
+      <button id="copyall">העתקת כל המסמך (Markdown)</button>
+      <button id="import">ייבוא מסמך (Markdown)</button>
+      <button id="trash">מקטעים שנמחקו</button>
+    </div>
+  </aside>
+  <main id="main"><div class="empty">טוען…</div></main>
+</div>
+<div class="modal" id="modal" hidden><div class="box" id="box" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

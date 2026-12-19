@@ -1,0 +1,14 @@
+rules_version = '2';
+// Copy this into Firebase console > Firestore Database > Rules, put your two emails in the list, then Publish.
+// Only these two people can read or change the PRD.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function allowed() {
+      return request.auth != null
+        && request.auth.token.email in ['AMIT_EMAIL_HERE', 'WIFE_EMAIL_HERE'];
+    }
+    match /{document=**} {
+      allow read, write: if allowed();
+    }
+  }
+}
