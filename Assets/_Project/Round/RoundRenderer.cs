@@ -1,0 +1,204 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace TerritoryIO.V2
+{
+    /// <summary>
+    /// Draws a round (style guide 9): a soft pastel field, a clearly framed play area, flat player colours with
+    /// a darker edge, a subtle crop pattern on each land (so the crop is readable without colour, guide 11),
+    /// lighter-tint trails, heads, names, the leader's crown, obstacles, the maze exit and the race's bottom edge.
+    /// One texture pixel per grid cell, updated only where cells change.
+    /// </summary>
+    public class RoundRenderer : MonoBehaviour
+    {
+        private RoundSim sim;
+        private Texture2D tex;
+        private Color32[] px;
+        private readonly HashSet<int> dirty = new HashSet<int>();
+        private bool full = true;
+        private readonly Dictionary<SimPlayer, (SpriteRenderer head, TextMesh name)> heads = new Dictionary<SimPlayer, (SpriteRenderer, TextMesh)>();
+        private readonly List<SpriteRenderer> hazardViews = new List<SpriteRenderer>();
+        private SpriteRenderer crown, bottomEdge;
+        private Color32 grassA, grassB, wall, outside, dark;
+        private Color32[] landColor, landPattern, trailColor;
+        private string[] silhouette;
+        private int[] teamOf;
+
+        public void Init(RoundSim s)
+        {
+            sim = s;
+            var g = sim.Grid;
+            grassA = new Color32(168, 222, 120, 255);
+            grassB = new Color32(156, 212, 110, 255);
+            wall = (Color32)Theme.WoodDark;
+            outside = (Color32)Theme.Sky;
+            dark = new Color32(60, 70, 60, 255);
+            int ids = g.MaxPlayers + 1;
+            landColor = new Color32[ids]; landPattern = new Color32[ids]; trailColor = new Color32[ids + 1]; silhouette = new string[ids]; teamOf = new int[ids];
+            foreach (var p in sim.Players)
+            {
+                Color c = p.Color;
+                landColor[p.LandId] = c;
+                landPattern[p.LandId] = Color.Lerp(c, Color.black, 0.18f);
+                trailColor[p.Id] = Color.Lerp(c, Color.white, 0.45f);
+                silhouette[p.LandId] = sim.Cfg.crops.Get(p.Crop).silhouette;
+                teamOf[p.LandId] = p.Team;
+            }
+            tex = new Texture2D(g.Width, g.Height, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            px = new Color32[g.Width * g.Height];
+            var sr = new GameObject("Map").AddComponent<SpriteRenderer>();
+            sr.transform.SetParent(transform, false);
+            sr.sprite = Sprite.Create(tex, new Rect(0, 0, g.Width, g.Height), Vector2.zero, 1f);
+            sr.sortingOrder = 0;
+            g.CellChanged += (x, y) => dirty.Add(y * g.Width + x);
+            sim.OnFullRedraw += () => full = true;
+
+            foreach (var p in sim.Players) MakeHead(p);
+            crown = MakeSprite("Crown", Icons.Get("crown", Theme.Wheat), 30);
+            crown.transform.localScale = Vector3.one * sim.Units(1.8f) / 0.96f;
+            for (int i = 0; i < sim.Hazards.Count; i++) hazardViews.Add(MakeSprite("Obstacle", Icons.White, 15));
+            if (sim.Setup.Mode == RoundMode.Race)
+            {
+                bottomEdge = MakeSprite("BottomEdge", Icons.White, 25);
+                bottomEdge.color = new Color(0.85f, 0.28f, 0.23f, 0.7f);
+            }
+        }
+
+        private SpriteRenderer MakeSprite(string name, Sprite s, int order)
+        {
+            var sr = new GameObject(name).AddComponent<SpriteRenderer>();
+            sr.transform.SetParent(transform, false);
+            sr.sprite = s;
+            sr.sortingOrder = order;
+            return sr;
+        }
+
+        private void MakeHead(SimPlayer p)
+        {
+            var head = MakeSprite("Head_" + p.Name, Icons.Get("circle", p.Color), 20);
+            head.transform.localScale = Vector3.one * sim.Units(1.7f) / 0.96f;
+            var label = new GameObject("Name").AddComponent<TextMesh>();
+            label.transform.SetParent(transform, false);
+            label.text = p.Name;
+            label.font = Ui.Display;
+            label.GetComponent<MeshRenderer>().material = Ui.Display.material;
+            label.GetComponent<MeshRenderer>().sortingOrder = 40;
+            label.fontSize = 48;
+            label.characterSize = sim.Units(0.09f);
+            label.anchor = TextAnchor.LowerCenter;
+            label.color = Color.white;
+            heads[p] = (head, label);
+        }
+
+        private Color32 CellColor(int x, int y)
+        {
+            var g = sim.Grid;
+            if (!g.IsPlayable(x, y))
+            {
+                bool edge = g.IsPlayable(x + 1, y) || g.IsPlayable(x - 1, y) || g.IsPlayable(x, y + 1) || g.IsPlayable(x, y - 1);
+                return edge ? wall : (sim.Setup.Mode == RoundMode.Maze ? (Color32)Theme.GrassDark : outside);
+            }
+            int t = g.GetTrail(x, y);
+            if (t > 0 && t < trailColor.Length) return trailColor[t];
+            int o = g.GetOwner(x, y);
+            bool inside = sim.Rules.Inside(sim, x, y);
+            Color32 c;
+            if (o > 0 && o < landColor.Length)
+            {
+                c = Pattern(x, y, o) ? landPattern[o] : landColor[o];
+                // darker edge line where the land meets something else (style guide 9)
+                if (g.GetOwner(x + 1, y) != o || g.GetOwner(x - 1, y) != o || g.GetOwner(x, y + 1) != o || g.GetOwner(x, y - 1) != o)
+                    c = Color32.Lerp(c, new Color32(0, 0, 0, 255), 0.3f);
+            }
+            else
+            {
+                int bx = x / (sim.Res * 2), by = y / (sim.Res * 2);
+                c = ((bx + by) & 1) == 0 ? grassA : grassB;
+                if (sim.Rules is MazeRules m && m.Exit.Contains(new Vector2Int(x, y))) c = (Color32)Theme.Wheat;
+            }
+            if (!inside) c = Color32.Lerp(c, dark, 0.65f);
+            return c;
+        }
+
+        /// <summary>Crop pattern on a land (and a stripe pattern per team for colour-blind players, PRD TB-7).</summary>
+        private bool Pattern(int x, int y, int owner)
+        {
+            int r = sim.Res;
+            float u = (x + 0.5f) / r, v = (y + 0.5f) / r;
+            if (teamOf[owner] == 2 && Mathf.Repeat(u + v, 3f) < 0.6f) return true;
+            float bu = Mathf.Repeat(u, 3f) - 1.5f, bv = Mathf.Repeat(v, 3f) - 1.5f;
+            switch (silhouette[owner])
+            {
+                case "stripe": return Mathf.Abs(bu) < 0.25f;
+                case "cross": return Mathf.Abs(bu) < 0.22f && Mathf.Abs(bv) < 0.8f || Mathf.Abs(bv) < 0.22f && Mathf.Abs(bu) < 0.8f;
+                case "diamond": return Mathf.Abs(bu) + Mathf.Abs(bv) < 0.6f;
+                case "ring": float d = bu * bu + bv * bv; return d < 0.5f && d > 0.15f;
+                default: return bu * bu + bv * bv < 0.3f;
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (sim == null) return;
+            var g = sim.Grid;
+            if (full)
+            {
+                full = false;
+                dirty.Clear();
+                for (int y = 0; y < g.Height; y++) for (int x = 0; x < g.Width; x++) px[y * g.Width + x] = CellColor(x, y);
+                tex.SetPixels32(px);
+                tex.Apply();
+            }
+            else if (dirty.Count > 0)
+            {
+                // a changed cell also changes its neighbours' edge line
+                foreach (int i in dirty)
+                {
+                    int x = i % g.Width, y = i / g.Width;
+                    for (int dy = -1; dy <= 1; dy++)
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        int nx = x + dx, ny = y + dy;
+                        if (g.InBounds(nx, ny)) px[ny * g.Width + nx] = CellColor(nx, ny);
+                    }
+                }
+                dirty.Clear();
+                tex.SetPixels32(px);
+                tex.Apply();
+            }
+
+            foreach (var kv in heads)
+            {
+                var p = kv.Key;
+                bool show = p.Alive;
+                kv.Value.head.gameObject.SetActive(show);
+                kv.Value.name.gameObject.SetActive(show);
+                if (!show) continue;
+                kv.Value.head.transform.localPosition = new Vector3(p.Pos.x, p.Pos.y, 0);
+                kv.Value.name.transform.localPosition = new Vector3(p.Pos.x, p.Pos.y + sim.Units(1.1f), 0);
+                bool blink = sim.Time < p.ProtectedUntil && Mathf.Repeat(sim.Time * 6f, 1f) < 0.5f;
+                kv.Value.head.color = blink ? new Color(1, 1, 1, 0.4f) : Color.white;
+            }
+            var lead = sim.Leader;
+            bool crownOn = lead != null && lead.Alive && sim.Rules.UsesTrails && sim.Setup.Mode != RoundMode.TeamBattle;
+            crown.gameObject.SetActive(crownOn);
+            if (crownOn) crown.transform.localPosition = new Vector3(lead.Pos.x, lead.Pos.y + sim.Units(2.4f), 0);
+
+            for (int i = 0; i < hazardViews.Count && i < sim.Hazards.Count; i++)
+            {
+                var h = sim.Hazards[i];
+                var v = hazardViews[i];
+                Vector2 d = h.B - h.A;
+                v.color = (Color)h.Color;
+                v.transform.localPosition = (Vector3)((h.A + h.B) * 0.5f);
+                v.transform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+                v.transform.localScale = new Vector3(Mathf.Max(h.Radius * 2f, d.magnitude + h.Radius * 2f) / 0.04f, h.Radius * 2f / 0.04f, 1f);
+            }
+            if (bottomEdge != null)
+            {
+                bottomEdge.transform.localPosition = new Vector3(g.Width * 0.5f, sim.ScrollY, 0);
+                bottomEdge.transform.localScale = new Vector3(g.Width / 0.04f, sim.Units(0.6f) / 0.04f, 1);
+            }
+        }
+    }
+}

@@ -1,0 +1,149 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace TerritoryIO.V2
+{
+    /// <summary>A small cream plaque sliding in from the top, gone after 2 seconds (style guide).</summary>
+    public class Toast : MonoBehaviour
+    {
+        private static Toast instance;
+        private RectTransform plaque;
+        private Text text;
+        private readonly Queue<string> queue = new Queue<string>();
+        private bool showing;
+
+        public static void Show(string message)
+        {
+            if (instance == null)
+            {
+                var canvas = Ui.Canvas("Toast", 900);
+                DontDestroyOnLoad(canvas.gameObject);
+                instance = canvas.gameObject.AddComponent<Toast>();
+                var safe = Ui.SafeArea(canvas.transform);
+                instance.plaque = Ui.Box(safe, "Toast", Ui.Top, new Vector2(0, 200), new Vector2(900, 130), Theme.Cream);
+                instance.text = Ui.Ink(instance.plaque, "", 42, Ui.Center, Vector2.zero, new Vector2(840, 120));
+                instance.plaque.gameObject.SetActive(false);
+            }
+            instance.queue.Enqueue(message);
+            if (!instance.showing) instance.StartCoroutine(instance.Run());
+            Svc.Analytics?.Log("toast", "text", message);
+        }
+
+        private IEnumerator Run()
+        {
+            showing = true;
+            while (queue.Count > 0)
+            {
+                text.text = queue.Dequeue();
+                plaque.gameObject.SetActive(true);
+                plaque.anchoredPosition = new Vector2(0, 200);
+                yield return Tween.Move(plaque, new Vector2(0, -170), 0.2f);
+                yield return new WaitForSecondsRealtime(2f);
+                yield return Tween.Move(plaque, new Vector2(0, 200), 0.15f);
+                plaque.gameObject.SetActive(false);
+            }
+            showing = false;
+        }
+    }
+
+    /// <summary>Warm, plucky sounds made in code (style guide: soft pops and chimes; coin, gem, claim and kill).</summary>
+    public static class Sfx
+    {
+        public enum Kind { Tap, Coin, Gem, Claim, Kill, Capture, Death, Warning }
+        public static bool Enabled = true;
+        private static AudioSource source;
+        private static readonly Dictionary<Kind, AudioClip> clips = new Dictionary<Kind, AudioClip>();
+
+        public static void Play(Kind k, float volume = 0.6f, float pitch = 1f)
+        {
+            if (!Enabled || volume <= 0f) return;
+            if (source == null)
+            {
+                var go = new GameObject("V2 Sfx");
+                Object.DontDestroyOnLoad(go);
+                source = go.AddComponent<AudioSource>();
+                source.playOnAwake = false;
+            }
+            if (!clips.TryGetValue(k, out var clip)) clips[k] = clip = Make(k);
+            source.pitch = pitch;
+            source.PlayOneShot(clip, Mathf.Clamp01(volume));
+        }
+
+        private static AudioClip Make(Kind k)
+        {
+            const int rate = 44100;
+            float len; float[] notes;
+            switch (k)
+            {
+                case Kind.Tap: len = 0.06f; notes = new[] { 660f }; break;
+                case Kind.Coin: len = 0.22f; notes = new[] { 988f, 1319f }; break;
+                case Kind.Gem: len = 0.3f; notes = new[] { 1175f, 1568f, 2093f }; break;
+                case Kind.Claim: len = 0.4f; notes = new[] { 523f, 659f, 784f, 1047f }; break;
+                case Kind.Kill: len = 0.25f; notes = new[] { 330f, 220f }; break;
+                case Kind.Capture: len = 0.18f; notes = new[] { 523f, 784f }; break;
+                case Kind.Death: len = 0.5f; notes = new[] { 392f, 330f, 262f, 196f }; break;
+                default: len = 0.15f; notes = new[] { 880f, 880f }; break;
+            }
+            int n = (int)(rate * len);
+            var data = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / rate;
+                int seg = Mathf.Min(notes.Length - 1, (int)(t / len * notes.Length));
+                float f = notes[seg];
+                float local = t - seg * len / notes.Length;
+                float env = Mathf.Exp(-local * 18f) * Mathf.Clamp01(local * 400f);
+                data[i] = (Mathf.Sin(2 * Mathf.PI * f * t) * 0.7f + Mathf.Sin(4 * Mathf.PI * f * t) * 0.2f) * env * 0.5f;
+            }
+            var clip = AudioClip.Create("sfx_" + k, n, 1, rate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+    }
+
+    /// <summary>
+    /// Base for pop-ups and full screens opened over the lobby (PRD: popups are UI prefabs, not scenes).
+    /// Opens with a quick scale-in with overshoot (~0.25 s) and closes faster.
+    /// </summary>
+    public abstract class Screen2 : MonoBehaviour
+    {
+        protected Canvas canvas;
+        protected RectTransform safe;
+        protected RectTransform card;
+        public System.Action Closed;
+
+        protected void MakeCanvas(int order)
+        {
+            canvas = Ui.Canvas(GetType().Name, order);
+            canvas.transform.SetParent(transform, false);
+            safe = Ui.SafeArea(canvas.transform);
+        }
+
+        protected void Open()
+        {
+            if (card != null) StartCoroutine(Tween.PopIn(card, 0.25f));
+        }
+
+        public virtual void Close()
+        {
+            if (card == null) { Finish(); return; }
+            StartCoroutine(CloseRoutine());
+        }
+
+        private IEnumerator CloseRoutine()
+        {
+            yield return Tween.Scale(card, 0.7f, 0.12f);
+            Finish();
+        }
+
+        private void Finish()
+        {
+            Closed?.Invoke();
+            Destroy(gameObject);
+        }
+
+        public static T Create<T>() where T : Screen2 => new GameObject(typeof(T).Name).AddComponent<T>();
+    }
+}

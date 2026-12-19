@@ -8,6 +8,13 @@ This guide explains how the project works and how to change it. It has three par
 
 ---
 
+## Version 2 (the PRD game)
+
+There is now a second, separate version of the game, built from the PRD, next to this one. This guide is about
+version 1, which did not change. Everything about version 2 (how to open and play it, its own Excel back office,
+and the choices made where the PRD leaves a question open) is in **VERSION2.md** in the main folder.
+Short version: Unity top menu **Territory.io → Version 2 → Open version 2 (then press Play)**.
+
 ## Part 1 — How the game is built
 
 ### Unity words you need

@@ -1,0 +1,743 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace TerritoryIO.V2
+{
+    // =====================================================================================================
+    // VERSION 2 CONFIG. Every number of version 2 lives here (PRD: "nothing is hardcoded").
+    //
+    // Three layers, the last one wins:
+    //   1. The defaults written below (used when nothing else is set).
+    //   2. Your asset: Project window > Assets/_Project/Resources > right-click > Create > Territory.io V2 >
+    //      Config, name it exactly "V2Config". Change values in the Inspector.
+    //   3. The back office: BackOffice/Territory_V2_BackOffice.xlsx -> BackOffice/settings_v2.json
+    //      (made by GitHub), downloaded by every player when the game opens. Same names as below.
+    //
+    // The PRD asks for separate configs (BalanceConfig, SeasonConfig, MissionConfig, StoreConfig, ...).
+    // They are the sections of this one asset, so one file and one download carry them all.
+    // =====================================================================================================
+    [CreateAssetMenu(menuName = "Territory.io V2/Config", fileName = "V2Config")]
+    public class V2Config : ScriptableObject
+    {
+        public BalanceConfig balance = new BalanceConfig();
+        public CropConfig crops = new CropConfig();
+        public DifficultyConfig difficulty = new DifficultyConfig();
+        public FeedbackConfig feedback = new FeedbackConfig();
+        public MetricsConfig metrics = new MetricsConfig();
+        public SeasonConfig season = new SeasonConfig();
+        public MissionConfig missions = new MissionConfig();
+        public StoreConfig store = new StoreConfig();
+        public TradingConfig trading = new TradingConfig();
+        public LiveOpsConfig liveOps = new LiveOpsConfig();
+        public TiersConfig tiers = new TiersConfig();
+        public UITheme theme = new UITheme();
+
+        /// <summary>The running copy (your asset + back office). Never edits your asset file.</summary>
+        public static V2Config Current { get; private set; }
+
+        public static V2Config Load()
+        {
+            if (Current != null) return Current;
+            var asset = Resources.Load<V2Config>("V2Config");
+            Current = asset != null ? Instantiate(asset) : CreateInstance<V2Config>();
+            Current.name = "V2Config (running)";
+            Current.EnsureDefaults();
+            return Current;
+        }
+
+        /// <summary>Fills lists that are empty (a new asset, or a back office sheet left empty) with the defaults.</summary>
+        public void EnsureDefaults()
+        {
+            if (crops.list == null || crops.list.Count == 0) crops.list = CropConfig.Defaults();
+            if (difficulty.profiles == null || difficulty.profiles.Count == 0) difficulty.profiles = DifficultyConfig.Defaults();
+            if (feedback.tiers == null || feedback.tiers.Count != 3) feedback.tiers = FeedbackConfig.DefaultTiers();
+            if (feedback.variants == null || feedback.variants.Count == 0) feedback.variants = FeedbackConfig.DefaultVariants();
+            if (season.levels == null || season.levels.Count == 0) season.levels = SeasonConfig.Defaults();
+            if (missions.list == null || missions.list.Count == 0) missions.list = MissionConfig.Defaults();
+            if (store.promos == null || store.promos.Count == 0) store.promos = StoreConfig.DefaultPromos();
+            if (store.gemPacks == null || store.gemPacks.Count == 0) store.gemPacks = StoreConfig.DefaultGemPacks();
+            if (store.coinOffers == null || store.coinOffers.Count == 0) store.coinOffers = StoreConfig.DefaultCoinOffers();
+            if (store.harvestOffers == null || store.harvestOffers.Count == 0) store.harvestOffers = StoreConfig.DefaultHarvestOffers();
+            if (store.freeGiftTable == null || store.freeGiftTable.Count == 0) store.freeGiftTable = StoreConfig.DefaultFreeGifts();
+            if (store.adGiftTable == null || store.adGiftTable.Count == 0) store.adGiftTable = StoreConfig.DefaultAdGifts();
+            if (store.freeGemSteps == null || store.freeGemSteps.Count == 0) store.freeGemSteps = new List<int> { 1, 2, 3 };
+            if (trading.orderTemplates == null || trading.orderTemplates.Count == 0) trading.orderTemplates = TradingConfig.DefaultOrders();
+            if (trading.exchange == null || trading.exchange.Count == 0) trading.exchange = TradingConfig.DefaultExchange();
+            if (liveOps.events == null || liveOps.events.Count == 0) liveOps.events = LiveOpsConfig.Defaults();
+            if (liveOps.tournamentRewards == null || liveOps.tournamentRewards.Count == 0) liveOps.tournamentRewards = LiveOpsConfig.DefaultTournamentRewards();
+            if (tiers.list == null || tiers.list.Count == 0) tiers.list = TiersConfig.Defaults();
+        }
+    }
+
+    /// <summary>One reward: type is Coins, Gems, Fuel, Stars, SeasonPoints or Produce (then crop says which).</summary>
+    [Serializable]
+    public class Reward
+    {
+        public string type = "Coins";
+        public int amount = 10;
+        public string crop = "";
+        public Reward() { }
+        public Reward(string type, int amount, string crop = "") { this.type = type; this.amount = amount; this.crop = crop; }
+        public override string ToString() => type == "Produce" ? amount + " " + crop : amount + " " + type;
+    }
+
+    // ------------------------------------------------------------------------------------------ balance
+    [Serializable]
+    public class BalanceConfig
+    {
+        [Header("Starting wallet")]
+        public int startCoins = 100;
+        public int startGems = 10;
+        public int startStars = 0;
+
+        [Header("Fuel (spent to start a round)")]
+        public int fuelMax = 5;
+        [Tooltip("Minutes for 1 fuel to come back (also while the app is closed).")]
+        public float fuelRegenMinutes = 20f;
+        public int fuelPerRound = 1;
+        [Tooltip("Gems to fill the fuel tank in the Not enough fuel popup.")]
+        public int fuelRefillGems = 10;
+        [Tooltip("Not enough fuel popup: watch a rewarded ad for this much fuel (0 = no ad button).")]
+        public int fuelAdAmount = 1;
+
+        [Header("Lobby land (the farm that grows as you progress)")]
+        public int landWidth = 12;
+        public int landHeight = 12;
+        public int landStartUnlocked = 4;
+        [Tooltip("How the land grows: 'levels' = tiles per level passed, 'stars' = 1 tile per starsPerTile stars.")]
+        public string landUnlockRule = "levels";
+        public int tilesPerLevelPassed = 1;
+        public int starsPerTile = 1;
+        [Tooltip("Minutes a lobby field needs to grow before you can harvest it.")]
+        public float fieldGrowMinutes = 30f;
+        [Tooltip("Produce from harvesting one lobby field.")]
+        public int fieldYield = 5;
+        public float landMinZoom = 0.5f;
+        public float landMaxZoom = 1.8f;
+
+        [Header("Round results (coins)")]
+        [Tooltip("Land share (%) to win a game. 100 = the whole map.")]
+        public float winSharePercent = 100f;
+        [Tooltip("Coins when the level reaches 100% added up over several tries.")]
+        public int coinsBasic = 20;
+        [Tooltip("Coins when you lose (PRD assumes none).")]
+        public int coinsOnLoss = 0;
+        public int starsPerLevelPassed = 1;
+        [Tooltip("Bonus level (100% in one game): coins = bonusCoinsMin + share % x bonusCoinsPerPercent.")]
+        public int bonusCoinsMin = 30;
+        public float bonusCoinsPerPercent = 1f;
+        public float bonusSeconds = 40f;
+        public int bonusBots = 3;
+        [Tooltip("true = only the FIRST try of a level can earn the bonus level (PRD EX-14).")]
+        public bool bonusOnlyOnFirstTry = false;
+
+        [Header("Revive (rewarded ad)")]
+        public int revivesPerGame = 1;
+        [Tooltip("Seconds the placeholder ad lasts (real ads decide their own length).")]
+        public float adSeconds = 15f;
+        [Tooltip("Interstitial ad after a game over (PRD: placements not decided; off).")]
+        public bool interstitialAfterGameOver = false;
+
+        [Header("Moving")]
+        public float humanSpeed = 9f;
+        public float turnRate = 380f;
+        [Tooltip("Grid cells per unit. Higher = smoother borders, more work for the phone.")]
+        public int cellsPerUnit = 3;
+        [Tooltip("Main mode: touching the map's edge kills (false = you slide along it).")]
+        public bool bordersKill = false;
+        public float startLandRadius = 3f;
+        public float botRespawnSeconds = 3f;
+        public float cameraSize = 22f;
+
+        [Header("Produce in rounds")]
+        [Tooltip("Most produce (all crops) one level can give. 0 = no cap.")]
+        public int produceCapPerLevel = 400;
+        [Tooltip("Produce kept when a game ends by dying without a revive (100 = all).")]
+        public float produceKeptOnDeathPercent = 100f;
+        [Tooltip("Lose produce when you lose land (false = balances never go down in a game).")]
+        public bool loseProduceWithLand = false;
+        [Tooltip("How many produce pills the round HUD shows (the largest first).")]
+        public int hudMaxProducePills = 4;
+
+        [Header("Lobby rails")]
+        public bool showEmptyWidgetSlots = false;
+
+        [Header("Back office")]
+        public string backOfficeUrl = "https://raw.githubusercontent.com/AmitHelfand/territory-io/main/BackOffice/settings_v2.json";
+        public float onlineCheckSeconds = 30f;
+    }
+
+    // ------------------------------------------------------------------------------------------ crops
+    [Serializable]
+    public class CropDef
+    {
+        public string id = "corn";
+        public string name = "Corn";
+        public string color = "#F5D547";
+        [Tooltip("Shape drawn on land and icons: dot, stripe, cross, diamond, ring.")]
+        public string silhouette = "dot";
+        [Tooltip("Produce per captured cell (one unit = cellsPerUnit x cellsPerUnit cells).")]
+        public float producePerCell = 0.05f;
+        public int sellPrice = 2;
+    }
+
+    [Serializable]
+    public class CropConfig
+    {
+        [Tooltip("The crop you grow.")]
+        public string playerCrop = "corn";
+        [Tooltip("Crops bots grow, given in turn (comma separated ids).")]
+        public string botCrops = "wheat,tomato,potato,carrot,pumpkin";
+        public List<CropDef> list = new List<CropDef>();
+
+        public static List<CropDef> Defaults() => new List<CropDef>
+        {
+            new CropDef { id = "corn", name = "Corn", color = "#F5D547", silhouette = "dot", producePerCell = 0.05f, sellPrice = 2 },
+            new CropDef { id = "wheat", name = "Wheat", color = "#E3B74E", silhouette = "stripe", producePerCell = 0.05f, sellPrice = 2 },
+            new CropDef { id = "tomato", name = "Tomato", color = "#E5533D", silhouette = "ring", producePerCell = 0.04f, sellPrice = 3 },
+            new CropDef { id = "potato", name = "Potato", color = "#B98A55", silhouette = "diamond", producePerCell = 0.04f, sellPrice = 3 },
+            new CropDef { id = "carrot", name = "Carrot", color = "#F08A24", silhouette = "cross", producePerCell = 0.04f, sellPrice = 3 },
+            new CropDef { id = "pumpkin", name = "Pumpkin", color = "#E07B1F", silhouette = "dot", producePerCell = 0.03f, sellPrice = 4 },
+        };
+
+        public CropDef Get(string id)
+        {
+            foreach (var c in list) if (c.id == id) return c;
+            return list.Count > 0 ? list[0] : new CropDef();
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------ difficulty
+    /// <summary>PRD TU-1: one row per progression step (a range of levels).</summary>
+    [Serializable]
+    public class DifficultyProfile
+    {
+        public string id = "step1";
+        public int fromLevel = 1;
+        public int toLevel = 5;
+        [Tooltip("A/B test group: empty = everyone, A or B = only players in that group (PRD TU-4).")]
+        public string group = "";
+        public int botCount = 5;
+        [Tooltip("Map side in units.")]
+        public int mapSize = 60;
+        [Tooltip("Map shape: square, circle, wide, tall, cross.")]
+        public string mapShape = "square";
+        [Range(0, 1)] public float aggression = 0.3f;
+        [Tooltip("Bot speed compared with yours (1 = same).")]
+        public float speedMultiplier = 0.85f;
+        [Tooltip("Seconds a bot takes to react to something new.")]
+        public float reactionDelay = 0.6f;
+        [Tooltip("Units a bot can see open trails from.")]
+        public float visionRadius = 10f;
+        [Tooltip("How far bots go out of their land (units).")]
+        public float botGreed = 6f;
+        public float minSpawnDistance = 12f;
+        [Tooltip("Seconds you can't be killed after the start (0 = off).")]
+        public float protectedSeconds = 0f;
+        [Tooltip("Round time limit in seconds (0 = no timer).")]
+        public float roundSeconds = 0f;
+        public int revivesPerGame = 1;
+    }
+
+    [Serializable]
+    public class DifficultyConfig
+    {
+        public List<DifficultyProfile> profiles = new List<DifficultyProfile>();
+
+        public static List<DifficultyProfile> Defaults() => new List<DifficultyProfile>
+        {
+            new DifficultyProfile { id = "step1", fromLevel = 1, toLevel = 3, botCount = 4, mapSize = 50, aggression = 0.15f, speedMultiplier = 0.8f, reactionDelay = 0.9f, visionRadius = 7f, botGreed = 5f, minSpawnDistance = 14f, protectedSeconds = 3f },
+            new DifficultyProfile { id = "step2", fromLevel = 4, toLevel = 10, botCount = 5, mapSize = 60, mapShape = "circle", aggression = 0.3f, speedMultiplier = 0.85f, reactionDelay = 0.6f, visionRadius = 10f, botGreed = 6f },
+            new DifficultyProfile { id = "step3", fromLevel = 11, toLevel = 25, botCount = 6, mapSize = 70, mapShape = "cross", aggression = 0.45f, speedMultiplier = 0.92f, reactionDelay = 0.45f, visionRadius = 12f, botGreed = 8f },
+            new DifficultyProfile { id = "step4", fromLevel = 26, toLevel = 9999, botCount = 7, mapSize = 80, mapShape = "wide", aggression = 0.6f, speedMultiplier = 1f, reactionDelay = 0.3f, visionRadius = 14f, botGreed = 10f },
+        };
+
+        public DifficultyProfile For(int level, string group)
+        {
+            DifficultyProfile any = null;
+            foreach (var p in profiles)
+            {
+                if (level < p.fromLevel || level > p.toLevel) continue;
+                if (!string.IsNullOrEmpty(p.group) && p.group == group) return p;
+                if (string.IsNullOrEmpty(p.group) && any == null) any = p;
+            }
+            return any ?? (profiles.Count > 0 ? profiles[profiles.Count - 1] : new DifficultyProfile());
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------ feedback
+    /// <summary>PRD FB-1/FB-2: one of the three feedback tiers (small, medium, large).</summary>
+    [Serializable]
+    public class FeedbackTier
+    {
+        public string name = "small";
+        [Tooltip("A capture of at least this many percentage points uses this tier.")]
+        public float minGain = 0f;
+        [Tooltip("Animation: screen pulse strength 0-1 and particle count.")]
+        public float pulse = 0.1f;
+        public int particles = 6;
+        [Tooltip("Sound volume 0-1.")]
+        public float sound = 0.4f;
+        [Tooltip("Vibration milliseconds (0 = none) and strength 0-1.")]
+        public int hapticMs = 0;
+        public float hapticStrength = 0.3f;
+    }
+
+    /// <summary>PRD FB-4: an A/B variant of the feedback strength.</summary>
+    [Serializable]
+    public class FeedbackVariant
+    {
+        public string id = "normal";
+        public string group = "";
+        [Tooltip("Multiplies every layer's strength (1 = as in the tiers).")]
+        public float strength = 1f;
+    }
+
+    [Serializable]
+    public class FeedbackConfig
+    {
+        public List<FeedbackTier> tiers = new List<FeedbackTier>();
+        public List<FeedbackVariant> variants = new List<FeedbackVariant>();
+
+        public static List<FeedbackTier> DefaultTiers() => new List<FeedbackTier>
+        {
+            new FeedbackTier { name = "small", minGain = 0f, pulse = 0.08f, particles = 6, sound = 0.35f, hapticMs = 0, hapticStrength = 0.2f },
+            new FeedbackTier { name = "medium", minGain = 3f, pulse = 0.2f, particles = 16, sound = 0.6f, hapticMs = 25, hapticStrength = 0.5f },
+            new FeedbackTier { name = "large", minGain = 8f, pulse = 0.4f, particles = 36, sound = 0.9f, hapticMs = 60, hapticStrength = 0.9f },
+        };
+
+        public static List<FeedbackVariant> DefaultVariants() => new List<FeedbackVariant>
+        {
+            new FeedbackVariant { id = "normal", group = "A", strength = 1f },
+            new FeedbackVariant { id = "strong", group = "B", strength = 1.6f },
+        };
+
+        public FeedbackVariant For(string group)
+        {
+            foreach (var v in variants) if (v.group == group) return v;
+            foreach (var v in variants) if (string.IsNullOrEmpty(v.group)) return v;
+            return variants.Count > 0 ? variants[0] : new FeedbackVariant();
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------ metrics
+    /// <summary>PRD TU-5: the thresholds of the difficulty and excitement metrics.</summary>
+    [Serializable]
+    public class MetricsConfig
+    {
+        [Tooltip("Close call radius R in units: a loop closed with a rival this close to your open trail.")]
+        public float closeCallRadius = 4f;
+        [Tooltip("Percentage points from one loop that count as a big capture.")]
+        public float bigCaptureThreshold = 8f;
+        [Tooltip("Seconds after the start that count as an early death.")]
+        public float earlyWindowSeconds = 10f;
+        [Tooltip("Smallest capture (percentage points) that counts as an event for event density.")]
+        public float minEventGain = 1f;
+        [Tooltip("Seconds between density samples.")]
+        public float sampleSeconds = 5f;
+        [Tooltip("Show the debug overlay in development builds.")]
+        public bool debugOverlay = true;
+        public int simulationGames = 20;
+    }
+
+    // ------------------------------------------------------------------------------------------ season pass
+    [Serializable]
+    public class SeasonLevel
+    {
+        [Tooltip("Season points needed to reach this level from the previous one.")]
+        public int points = 100;
+        public Reward free = new Reward();
+        public Reward gold = new Reward();
+    }
+
+    [Serializable]
+    public class SeasonConfig
+    {
+        public string seasonName = "Harvest Season";
+        [Tooltip("Display name of the season currency (PRD: name open).")]
+        public string currencyName = "Season Points";
+        public float seasonDays = 7f;
+        [Tooltip("First season start, UTC (yyyy-MM-dd). Seasons follow each other.")]
+        public string firstSeasonStart = "2026-12-14";
+        public string goldPassProductId = "gold_pass_7d";
+        public string goldPassPrice = "$4.99";
+        public float goldPassDays = 7f;
+        public string goldBenefits = "Gold reward on every level|Claim all levels you already reached|More gems and fuel";
+        [Tooltip("Hours before the end to warn the player.")]
+        public float endWarningHours = 24f;
+        [Tooltip("Season end: 'lost' = unclaimed rewards are lost, 'grace' = claim for graceDays more.")]
+        public string unclaimedAtEnd = "lost";
+        public float graceDays = 1f;
+        public List<SeasonLevel> levels = new List<SeasonLevel>();
+
+        public static List<SeasonLevel> Defaults()
+        {
+            var list = new List<SeasonLevel>();
+            string[] free = { "Coins", "Fuel", "Coins", "Gems", "Coins", "Stars" };
+            string[] gold = { "Gems", "Coins", "Fuel", "Coins", "Gems", "Stars" };
+            for (int i = 0; i < 30; i++)
+            {
+                string f = free[i % free.Length], g = gold[i % gold.Length];
+                list.Add(new SeasonLevel
+                {
+                    points = 60 + 10 * i,
+                    free = new Reward(f, Amount(f, i, false)),
+                    gold = new Reward(g, Amount(g, i, true)),
+                });
+            }
+            return list;
+        }
+
+        private static int Amount(string type, int i, bool gold)
+        {
+            int m = gold ? 2 : 1;
+            switch (type)
+            {
+                case "Coins": return (20 + 5 * i) * m;
+                case "Gems": return (2 + i / 6) * m;
+                case "Fuel": return 1 * m + i / 10;
+                case "Stars": return 1 * m;
+                default: return 10;
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------ missions
+    /// <summary>One mission type the daily draw can pick (PRD 5.1).</summary>
+    [Serializable]
+    public class MissionDef
+    {
+        [Tooltip("KillOpponents, KillOpponentsInSingleLoop, CaptureLand, CaptureLandInSingleLoop, PassLevels, HarvestCorn, SellCorn")]
+        public string type = "KillOpponents";
+        [Tooltip("combat, territory, progression, farming")]
+        public string category = "combat";
+        [Tooltip("Text. {0} = the target.")]
+        public string text = "Kill {0} opponents";
+        public int baseTarget = 3;
+        [Tooltip("Target grows by this much per 10 player levels.")]
+        public float targetPer10Levels = 1f;
+        public int maxTarget = 20;
+        public int reward = 40;
+        [Tooltip("Relative chance to be drawn.")]
+        public float weight = 1f;
+    }
+
+    [Serializable]
+    public class MissionConfig
+    {
+        public int missionsPerDay = 3;
+        public int resetHourUtc = 0;
+        [Tooltip("Completed but unclaimed at reset: 'autoclaim' or 'lose'.")]
+        public string unclaimedAtReset = "autoclaim";
+        [Tooltip("Allow rerolling a mission for a rewarded ad.")]
+        public bool rerollEnabled = false;
+        [Tooltip("Missions count in live ops events too (an event can still turn this off).")]
+        public bool countInEvents = true;
+        public List<MissionDef> list = new List<MissionDef>();
+
+        public static List<MissionDef> Defaults() => new List<MissionDef>
+        {
+            new MissionDef { type = "KillOpponents", category = "combat", text = "Kill {0} opponents", baseTarget = 3, targetPer10Levels = 1, maxTarget = 15, reward = 40 },
+            new MissionDef { type = "KillOpponentsInSingleLoop", category = "combat", text = "Kill {0} opponents in a single loop", baseTarget = 2, targetPer10Levels = 0.3f, maxTarget = 4, reward = 60, weight = 0.6f },
+            new MissionDef { type = "CaptureLand", category = "territory", text = "Capture {0}% land in total", baseTarget = 50, targetPer10Levels = 15, maxTarget = 300, reward = 40 },
+            new MissionDef { type = "CaptureLandInSingleLoop", category = "territory", text = "Capture {0}% land in a single loop", baseTarget = 5, targetPer10Levels = 1, maxTarget = 15, reward = 60, weight = 0.7f },
+            new MissionDef { type = "PassLevels", category = "progression", text = "Pass {0} levels", baseTarget = 1, targetPer10Levels = 0.5f, maxTarget = 4, reward = 50 },
+            new MissionDef { type = "HarvestCorn", category = "farming", text = "Harvest {0} corn", baseTarget = 20, targetPer10Levels = 10, maxTarget = 150, reward = 40 },
+            new MissionDef { type = "SellCorn", category = "farming", text = "Sell {0} corn", baseTarget = 10, targetPer10Levels = 5, maxTarget = 100, reward = 40 },
+        };
+    }
+
+    // ------------------------------------------------------------------------------------------ store
+    [Serializable]
+    public class StoreOffer
+    {
+        public string id = "gems_small";
+        public string title = "Handful of gems";
+        [Tooltip("What you get.")]
+        public Reward reward = new Reward("Gems", 50);
+        [Tooltip("RealMoney, Gems or Coins.")]
+        public string priceCurrency = "RealMoney";
+        [Tooltip("Amount for Gems / Coins; for RealMoney the shown price (the store's local price replaces it).")]
+        public float price = 1.99f;
+        [Tooltip("Optional tag: 'Best value', '+20%'...")]
+        public string tag = "";
+    }
+
+    [Serializable]
+    public class DailyPromo
+    {
+        public string id = "promo_fuel";
+        public string title = "Fuel bundle";
+        public List<Reward> rewards = new List<Reward>();
+        public string price = "$1.99";
+        public string tag = "-50%";
+    }
+
+    [Serializable]
+    public class WeightedReward
+    {
+        public Reward reward = new Reward();
+        public float weight = 1f;
+    }
+
+    [Serializable]
+    public class StoreConfig
+    {
+        public bool showDailyPromo = true;
+        public List<DailyPromo> promos = new List<DailyPromo>();
+        public List<StoreOffer> gemPacks = new List<StoreOffer>();
+        public List<StoreOffer> coinOffers = new List<StoreOffer>();
+        public List<StoreOffer> harvestOffers = new List<StoreOffer>();
+        [Tooltip("Harvest offers: 'fixed' or 'rotate' (a different set of 3 every day).")]
+        public string harvestRotation = "fixed";
+        [Tooltip("Free gems slot: gems per rewarded ad, step by step.")]
+        public List<int> freeGemSteps = new List<int>();
+        public float freeGemsCooldownHours = 24f;
+        [Tooltip("Ad gifts per day after the free daily gift.")]
+        public int adGiftsPerDay = 1;
+        public int giftResetHourUtc = 0;
+        public List<WeightedReward> freeGiftTable = new List<WeightedReward>();
+        public List<WeightedReward> adGiftTable = new List<WeightedReward>();
+        public bool noAdsOffer = false;
+        public string noAdsPrice = "$2.99";
+
+        public static List<DailyPromo> DefaultPromos() => new List<DailyPromo>
+        {
+            new DailyPromo { id = "promo_fuel", title = "Fuel bundle", rewards = new List<Reward> { new Reward("Fuel", 10), new Reward("Coins", 200) }, price = "$0.99", tag = "-60%" },
+            new DailyPromo { id = "promo_gems", title = "Gem chest", rewards = new List<Reward> { new Reward("Gems", 120), new Reward("Stars", 2) }, price = "$1.99", tag = "-50%" },
+            new DailyPromo { id = "promo_farm", title = "Farm crate", rewards = new List<Reward> { new Reward("Produce", 60, "corn"), new Reward("Produce", 60, "wheat"), new Reward("Coins", 300) }, price = "$1.99", tag = "-40%" },
+        };
+
+        public static List<StoreOffer> DefaultGemPacks() => new List<StoreOffer>
+        {
+            new StoreOffer { id = "gems_small", title = "Handful", reward = new Reward("Gems", 50), priceCurrency = "RealMoney", price = 0.99f },
+            new StoreOffer { id = "gems_medium", title = "Basket", reward = new Reward("Gems", 280), priceCurrency = "RealMoney", price = 4.99f, tag = "+12%" },
+            new StoreOffer { id = "gems_large", title = "Wagon", reward = new Reward("Gems", 600), priceCurrency = "RealMoney", price = 9.99f, tag = "Best value" },
+        };
+
+        public static List<StoreOffer> DefaultCoinOffers() => new List<StoreOffer>
+        {
+            new StoreOffer { id = "coins_small", title = "Pouch", reward = new Reward("Coins", 250), priceCurrency = "Gems", price = 20 },
+            new StoreOffer { id = "coins_medium", title = "Sack", reward = new Reward("Coins", 700), priceCurrency = "Gems", price = 50, tag = "+12%" },
+            new StoreOffer { id = "coins_large", title = "Barrel", reward = new Reward("Coins", 1500), priceCurrency = "Gems", price = 100, tag = "Best value" },
+        };
+
+        public static List<StoreOffer> DefaultHarvestOffers() => new List<StoreOffer>
+        {
+            new StoreOffer { id = "harvest_corn", title = "Corn crate", reward = new Reward("Produce", 30, "corn"), priceCurrency = "Coins", price = 80 },
+            new StoreOffer { id = "harvest_wheat", title = "Wheat bale", reward = new Reward("Produce", 30, "wheat"), priceCurrency = "Coins", price = 80 },
+            new StoreOffer { id = "harvest_mix", title = "Veggie basket", reward = new Reward("Produce", 20, "tomato"), priceCurrency = "Gems", price = 10 },
+            new StoreOffer { id = "harvest_potato", title = "Potato sack", reward = new Reward("Produce", 20, "potato"), priceCurrency = "Coins", price = 90 },
+            new StoreOffer { id = "harvest_carrot", title = "Carrot bunch", reward = new Reward("Produce", 20, "carrot"), priceCurrency = "Coins", price = 90 },
+            new StoreOffer { id = "harvest_pumpkin", title = "Pumpkin cart", reward = new Reward("Produce", 15, "pumpkin"), priceCurrency = "Gems", price = 12 },
+        };
+
+        public static List<WeightedReward> DefaultFreeGifts() => new List<WeightedReward>
+        {
+            new WeightedReward { reward = new Reward("Coins", 50), weight = 5 },
+            new WeightedReward { reward = new Reward("Fuel", 2), weight = 3 },
+            new WeightedReward { reward = new Reward("Gems", 3), weight = 1 },
+            new WeightedReward { reward = new Reward("Produce", 15, "corn"), weight = 2 },
+        };
+
+        public static List<WeightedReward> DefaultAdGifts() => new List<WeightedReward>
+        {
+            new WeightedReward { reward = new Reward("Coins", 80), weight = 5 },
+            new WeightedReward { reward = new Reward("Fuel", 3), weight = 3 },
+            new WeightedReward { reward = new Reward("Gems", 5), weight = 1 },
+            new WeightedReward { reward = new Reward("Produce", 25, "wheat"), weight = 2 },
+        };
+    }
+
+    // ------------------------------------------------------------------------------------------ trading
+    [Serializable]
+    public class OrderTemplate
+    {
+        public string id = "order_corn";
+        public string npc = "Baker Bea";
+        [Tooltip("Crops asked for, comma separated ids, and the amounts in the same order.")]
+        public string crops = "corn";
+        public string amounts = "20";
+        public Reward reward = new Reward("Coins", 60);
+        public float weight = 1f;
+    }
+
+    [Serializable]
+    public class ExchangeRate
+    {
+        public string id = "corn_to_fuel";
+        public string giveCrop = "corn";
+        public int giveAmount = 25;
+        public Reward get = new Reward("Fuel", 1);
+    }
+
+    [Serializable]
+    public class TradingConfig
+    {
+        [Tooltip("Most units of one crop you can sell per day (0 = no limit). Keeps produce from becoming a coin faucet.")]
+        public int dailySellCapPerCrop = 100;
+        public int resetHourUtc = 0;
+        public int orderSlots = 4;
+        public float orderCooldownMinutes = 20f;
+        public bool allowSkip = true;
+        [Tooltip("Orders ask only for crops the player has ever held.")]
+        public bool ordersOnlyKnownCrops = true;
+        [Tooltip("Delivering an order counts as selling for the 'Sell X corn' mission.")]
+        public bool ordersCountAsSell = false;
+        [Tooltip("Most of one crop the inventory holds (0 = no limit, PRD IV-2 off by default).")]
+        public int inventoryCapPerCrop = 0;
+        public List<OrderTemplate> orderTemplates = new List<OrderTemplate>();
+        public List<ExchangeRate> exchange = new List<ExchangeRate>();
+
+        public static List<OrderTemplate> DefaultOrders() => new List<OrderTemplate>
+        {
+            new OrderTemplate { id = "bakery", npc = "Baker Bea", crops = "wheat", amounts = "20", reward = new Reward("Coins", 70) },
+            new OrderTemplate { id = "popcorn", npc = "Cinema Carl", crops = "corn", amounts = "25", reward = new Reward("Coins", 80) },
+            new OrderTemplate { id = "soup", npc = "Chef Rosa", crops = "tomato,potato", amounts = "10,10", reward = new Reward("Coins", 110) },
+            new OrderTemplate { id = "stew", npc = "Grandpa Joe", crops = "carrot,potato", amounts = "8,8", reward = new Reward("Gems", 3) },
+            new OrderTemplate { id = "feed", npc = "Farmer Ada", crops = "corn,wheat", amounts = "15,15", reward = new Reward("Fuel", 2) },
+            new OrderTemplate { id = "pie", npc = "Auntie May", crops = "pumpkin", amounts = "10", reward = new Reward("Coins", 90) },
+        };
+
+        public static List<ExchangeRate> DefaultExchange() => new List<ExchangeRate>
+        {
+            new ExchangeRate { id = "corn_fuel", giveCrop = "corn", giveAmount = 25, get = new Reward("Fuel", 1) },
+            new ExchangeRate { id = "wheat_gems", giveCrop = "wheat", giveAmount = 40, get = new Reward("Gems", 1) },
+            new ExchangeRate { id = "corn_wheat", giveCrop = "corn", giveAmount = 10, get = new Reward("Produce", 8, "wheat") },
+            new ExchangeRate { id = "wheat_corn", giveCrop = "wheat", giveAmount = 10, get = new Reward("Produce", 8, "corn") },
+        };
+    }
+
+    // ------------------------------------------------------------------------------------------ live ops
+    /// <summary>One live ops event in the weekly calendar (PRD LC-1, CF-2, CF-6).</summary>
+    [Serializable]
+    public class LiveEventDef
+    {
+        public string id = "survivor";
+        [Tooltip("Survivor, TeamBattle, Race, Maze, Tournament")]
+        public string type = "Survivor";
+        public string name = "Survivor";
+        [Tooltip("Days it runs: Mon,Tue,Wed,Thu,Fri,Sat,Sun (comma separated) or 'all'.")]
+        public string days = "Mon,Wed,Fri";
+        public float startHourUtc = 0f;
+        public float durationHours = 24f;
+        [Tooltip("Higher = gets a lobby slot first when more than 3 events are on.")]
+        public int priority = 1;
+        public int entryFuel = 1;
+        public bool allowRevive = false;
+        public bool countsForMissions = true;
+        public bool givesProduce = false;
+        public Reward participation = new Reward("Coins", 10);
+        public Reward win = new Reward("Coins", 60);
+        [Tooltip("Rewarded ad to double the result reward (PRD: off by default).")]
+        public bool doubleRewardAd = false;
+        [Tooltip("Unclaimed rewards when the event ends: 'autoclaim' or 'grace'.")]
+        public string unclaimedAtEnd = "autoclaim";
+
+        [Header("Map and rules")]
+        public int mapSize = 60;
+        public int botCount = 7;
+        public float botSpeedMultiplier = 0.9f;
+        public float botAggression = 0.4f;
+        [Tooltip("Game time limit (0 = none).")]
+        public float roundSeconds = 0f;
+        [Tooltip("Survivor: seconds before the frame starts closing, seconds between steps, units per step.")]
+        public float startDelay = 8f;
+        public float stepSeconds = 6f;
+        public float stepUnits = 3f;
+        [Tooltip("Survivor: true = outside the frame you die; false = you only lose that land.")]
+        public bool outsideKills = true;
+        [Tooltip("Team battle: players per team.")]
+        public int teamSize = 5;
+        [Tooltip("Race: scroll speed (units/s), extra speed per 10 s, finish distance (0 = endless, score = distance).")]
+        public float scrollSpeed = 3f;
+        public float scrollSpeedUp = 0.4f;
+        public float finishDistance = 0f;
+        public int raceLength = 600;
+        public int raceWidth = 26;
+        [Tooltip("Race and maze: moving obstacles per 100 units / moving bars per maze.")]
+        public int obstacles = 6;
+        public float obstacleSpeed = 6f;
+        [Tooltip("Maze: corridors across, seeds of the layouts that rotate (comma separated).")]
+        public int mazeCells = 7;
+        public string mazeSeeds = "11,23,37,51";
+        [Tooltip("Race reward tiers: distance for the win reward.")]
+        public float winDistance = 300f;
+    }
+
+    [Serializable]
+    public class TournamentReward
+    {
+        public int fromRank = 1;
+        public int toRank = 1;
+        public Reward reward = new Reward("Gems", 30);
+    }
+
+    [Serializable]
+    public class LiveOpsConfig
+    {
+        public List<LiveEventDef> events = new List<LiveEventDef>();
+        [Tooltip("Tournament leaderboard size (bots fill it; PRD: population open).")]
+        public int leaderboardSize = 30;
+        [Tooltip("Kills the best bot reaches by the end of a tournament window.")]
+        public int leaderboardTopKills = 120;
+        public List<TournamentReward> tournamentRewards = new List<TournamentReward>();
+
+        public static List<LiveEventDef> Defaults() => new List<LiveEventDef>
+        {
+            new LiveEventDef { id = "survivor", type = "Survivor", name = "Survivor", days = "Mon,Wed,Fri,Sun", priority = 3, entryFuel = 1, mapSize = 56, botCount = 9, win = new Reward("Coins", 80) },
+            new LiveEventDef { id = "team", type = "TeamBattle", name = "Team Battle", days = "Tue,Thu,Sat", priority = 3, entryFuel = 1, mapSize = 70, teamSize = 5, roundSeconds = 150, win = new Reward("Coins", 80) },
+            new LiveEventDef { id = "race", type = "Race", name = "Race", days = "Sat,Sun", priority = 2, entryFuel = 1, botCount = 0, win = new Reward("Gems", 3), obstacles = 6 },
+            new LiveEventDef { id = "maze", type = "Maze", name = "Maze", days = "Wed,Sun", priority = 2, entryFuel = 1, botCount = 0, roundSeconds = 120, obstacles = 5, win = new Reward("Coins", 70) },
+            new LiveEventDef { id = "tournament", type = "Tournament", name = "Kill Tournament", days = "all", priority = 4, entryFuel = 1, durationHours = 24f, mapSize = 64, botCount = 7, botAggression = 0.5f, roundSeconds = 120, participation = new Reward("Coins", 5), win = new Reward("Coins", 0) },
+        };
+
+        public static List<TournamentReward> DefaultTournamentRewards() => new List<TournamentReward>
+        {
+            new TournamentReward { fromRank = 1, toRank = 1, reward = new Reward("Gems", 30) },
+            new TournamentReward { fromRank = 2, toRank = 3, reward = new Reward("Gems", 15) },
+            new TournamentReward { fromRank = 4, toRank = 10, reward = new Reward("Coins", 300) },
+            new TournamentReward { fromRank = 11, toRank = 9999, reward = new Reward("Coins", 50) },
+        };
+    }
+
+    // ------------------------------------------------------------------------------------------ tiers
+    [Serializable]
+    public class TierDef
+    {
+        public string name = "Seedling";
+        public int stars = 0;
+    }
+
+    /// <summary>PRD: Tiers content is open. A simple ladder by stars, shown on the placeholder Tiers screen.</summary>
+    [Serializable]
+    public class TiersConfig
+    {
+        public List<TierDef> list = new List<TierDef>();
+
+        public static List<TierDef> Defaults() => new List<TierDef>
+        {
+            new TierDef { name = "Seedling", stars = 0 }, new TierDef { name = "Sprout", stars = 5 },
+            new TierDef { name = "Farmhand", stars = 15 }, new TierDef { name = "Grower", stars = 30 },
+            new TierDef { name = "Rancher", stars = 60 }, new TierDef { name = "Land Baron", stars = 100 },
+        };
+    }
+
+    // ------------------------------------------------------------------------------------------ UI theme
+    /// <summary>PRD UI Theme and Style Guide: every colour token (screens never hardcode colours).</summary>
+    [Serializable]
+    public class UITheme
+    {
+        public string sky = "#5BC8F5", skyLight = "#BDEBFB", grass = "#7ED957", grassDark = "#4CAF3A";
+        public string wheat = "#F7C948", barnRed = "#D9473B", wood = "#C9955A", woodDark = "#8B5A2B";
+        public string outline = "#4A2C12", cream = "#FFF4D6", white = "#FFFFFF", disabled = "#B8B2A7";
+        public string primary = "#5CC93A", primaryEdge = "#3A9A22", secondary = "#4DA6F5", secondaryEdge = "#2F7FCB";
+        public string premium = "#F9D349", premiumEdge = "#E8A317", danger = "#E5483B", dangerEdge = "#B52E24";
+        public string ad = "#B070F0", adEdge = "#8A4CC8";
+        public string coins = "#F7C948", gems = "#E04BA8", fuel = "#F28C28", stars = "#FFD84D", season = "#4DB6A8";
+        public string survivor = "#E5663B", teamBlue = "#3C8DEF", teamRed = "#E5483B", race = "#8A5CF0", maze = "#2FB5A8", tournament = "#F7C948";
+        [Tooltip("Background dim behind pop-ups (0-1).")]
+        public float dim = 0.45f;
+    }
+}

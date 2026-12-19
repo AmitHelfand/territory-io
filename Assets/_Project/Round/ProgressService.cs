@@ -1,0 +1,138 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace TerritoryIO.V2
+{
+    /// <summary>
+    /// Levels and round results (PRD architecture, "Round results"):
+    ///  - 100% in one game: the bonus level comes next, and it gives the larger coin amount.
+    ///  - 100% added up over several tries: the basic coins.
+    ///  - Lose: coinsOnLoss (0).
+    /// Passing a level: next level, stars, land tiles, the "Pass X levels" mission.
+    /// Produce collected in the game moves to Trading at the end (PRD EL-1..5).
+    /// </summary>
+    public class ProgressService
+    {
+        private readonly SaveService save;
+        private readonly BalanceConfig cfg;
+        private SaveData D => save.Data;
+
+        public ProgressService(SaveService save, BalanceConfig cfg) { this.save = save; this.cfg = cfg; }
+
+        public int Level => Mathf.Max(1, D.level);
+        public float LevelProgress => D.levelProgress;
+        public int NextTry => D.levelTries + 1;
+        /// <summary>The player level used to scale mission targets.</summary>
+        public int PlayerLevel => Level;
+
+        public RoundSetup MainSetup()
+        {
+            int lvl = Level;
+            return new RoundSetup
+            {
+                Mode = RoundMode.Main, Level = lvl, Try = NextTry,
+                Profile = Svc.Config.difficulty.For(lvl, Svc.AbGroup),
+                Seed = lvl * 7919 + D.levelTries * 31 + D.gamesPlayed,
+                AllowRevive = true, GivesProduce = true, MissionsCount = true,
+            };
+        }
+
+        public RoundSetup BonusSetup()
+        {
+            var p = Svc.Config.difficulty.For(Mathf.Max(1, Level - 1), Svc.AbGroup);
+            var bonus = new DifficultyProfile
+            {
+                id = "bonus", botCount = cfg.bonusBots, mapSize = Mathf.RoundToInt(p.mapSize * 0.8f), mapShape = "circle",
+                aggression = 0.1f, speedMultiplier = 0.75f, reactionDelay = 1f, visionRadius = 6f, botGreed = 4f,
+                minSpawnDistance = p.minSpawnDistance, roundSeconds = cfg.bonusSeconds, revivesPerGame = 0,
+            };
+            return new RoundSetup { Mode = RoundMode.Bonus, Level = Level - 1, Try = 1, Profile = bonus, Seed = D.gamesPlayed * 13 + 5, AllowRevive = false, GivesProduce = true };
+        }
+
+        /// <summary>Applies a finished main-mode or bonus game: coins, level progress, produce. Fills result's reward fields.</summary>
+        public void Apply(GameResult r)
+        {
+            D.gamesPlayed++;
+            if (r.Mode == RoundMode.Bonus)
+            {
+                r.Coins = cfg.bonusCoinsMin + Mathf.RoundToInt(r.BestShare * cfg.bonusCoinsPerPercent);
+                Svc.Currency.Add(Currency.Coins, r.Coins, "bonus_level");
+                r.Headline = "Bonus level!";
+            }
+            else if (r.Mode == RoundMode.Main)
+            {
+                D.levelTries++;
+                r.LevelProgressBefore = D.levelProgress;
+                bool single = r.Reached100;
+                D.levelProgress = Mathf.Min(100f, D.levelProgress + r.BestShare);
+                if (single) D.levelProgress = 100f;
+                r.LevelProgressAfter = D.levelProgress;
+
+                if (D.levelProgress >= 100f)
+                {
+                    bool bonus = single && (!cfg.bonusOnlyOnFirstTry || r.Try == 1);
+                    r.BonusEarned = bonus;
+                    if (!bonus)
+                    {
+                        r.Coins = cfg.coinsBasic;
+                        Svc.Currency.Add(Currency.Coins, r.Coins, "level_100_accumulated");
+                    }
+                    r.Headline = bonus ? "100% in one game!" : "Level complete!";
+                    PassLevel(r);
+                }
+                else
+                {
+                    r.Coins = cfg.coinsOnLoss;
+                    if (r.Coins > 0) Svc.Currency.Add(Currency.Coins, r.Coins, "loss");
+                    r.Headline = $"Level {r.Level}: {Mathf.FloorToInt(D.levelProgress)}%";
+                }
+            }
+            save.MarkDirty();
+        }
+
+        private void PassLevel(GameResult r)
+        {
+            r.LevelPassed = true;
+            int passed = D.level;
+            D.level++;
+            D.levelProgress = 0f;
+            D.levelTries = 0;
+            D.levelsPassed++;
+            if (cfg.starsPerLevelPassed > 0)
+            {
+                Svc.Currency.Add(Currency.Stars, cfg.starsPerLevelPassed, "level_passed");
+                r.Rewards.Add(new Reward("Stars", cfg.starsPerLevelPassed));
+            }
+            Svc.Land.Recompute();
+            Svc.Analytics.Log("level_passed", "level", passed, "tries", r.Try, "single", r.Reached100);
+            GameEventBus.LevelPassed(passed);
+        }
+
+        /// <summary>
+        /// Moves the game's produce to the Trading inventory. Saved in one safe write together with the game id,
+        /// so closing the app during the transfer never loses or doubles produce (PRD EL-5).
+        /// </summary>
+        public List<CropAmount> TransferProduce(GameResult r)
+        {
+            var moved = new List<CropAmount>();
+            if (D.pendingTransferId == r.GameId) return moved; // already moved
+            float keep = (r.EndedBy == "death" || r.EndedBy == "revive_death" || r.Abandoned) ? cfg.produceKeptOnDeathPercent / 100f : 1f;
+            foreach (var p in r.Produce)
+            {
+                int n = Mathf.FloorToInt(p.amount * keep);
+                if (n <= 0) continue;
+                int got = Svc.Inventory.Add(p.crop, n, "round_" + r.Mode);
+                if (got > 0) moved.Add(new CropAmount(p.crop, got));
+            }
+            D.pendingTransferId = r.GameId;
+            if (moved.Count > 0)
+            {
+                D.tradingNew = true;
+                D.lastDelivery = moved;
+            }
+            foreach (var m in moved) Svc.Analytics.Log("level_end_produce", "crop", m.crop, "amount", m.amount);
+            save.SaveNow();
+            return moved;
+        }
+    }
+}

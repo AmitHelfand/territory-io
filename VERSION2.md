@@ -1,0 +1,100 @@
+# Territory.io version 2 (from the PRD)
+
+Version 2 is a **second, separate game** built from "Game PRDs and Unity Prompts". Version 1 is not changed:
+its scene (`Assets/Scenes/SampleScene.unity`), its code (`Assets/Scripts/TerritoryIO`) and its back office
+(`BackOffice/Territory_BackOffice.xlsx`) work exactly as before. You can open either one any time.
+
+| | Version 1 | Version 2 |
+|---|---|---|
+| Code | `Assets/Scripts/TerritoryIO` | `Assets/_Project` |
+| Scenes | `Assets/Scenes/SampleScene` | `Assets/_Project/Scenes/V2_Boot`, `V2_Lobby`, `V2_Round` |
+| Back office | `BackOffice/Territory_BackOffice.xlsx` → `settings.json` | `BackOffice/Territory_V2_BackOffice.xlsx` → `settings_v2.json` |
+| Save file | PlayerPrefs | `territory_v2_save.json` (separate, so they never mix) |
+
+Version 2 reuses only the parts of version 1 that are not game rules: the grid and capture maths
+(`Core/GridMap`, `Core/CaptureSolver`), the input helpers, the ad service (placeholder or LevelPlay) and vibration.
+
+## Play version 2 in Unity (first time)
+
+1. **GitHub Desktop**: Current branch **main** → **Fetch origin** → **Pull origin** (after the pull request is merged).
+2. Open the project in **Unity Hub** as always. Wait until the bar at the bottom right is gone.
+   The first time, Unity creates the 3 version 2 scenes by itself (Console: "Territory.io V2: scenes ready").
+3. Top menu **Territory.io → Version 2 → Open version 2 (then press Play)**.
+4. Press **Play** (▶). In the **Game** tab pick a portrait size (for example 1080x1920) so it looks like a phone.
+5. Back to version 1: **Territory.io → Version 2 → Open version 1**, or in the game Settings → **Play version 1**.
+
+If the menu is missing: look at the Console for red errors and send me a screenshot.
+If the scenes are missing: **Territory.io → Version 2 → Set up scenes**.
+
+## Which version the phone build starts with
+
+Version 1 stays first (nothing changes for phone builds) until you choose:
+**Territory.io → Version 2 → Phone build starts with version 2** (or **…with version 1** to go back).
+Then build as always (File → Build Profiles → Android → Build).
+
+## What is inside (PRD sections)
+
+- **Lobby**: top bar (coins, gems, fuel with timer, stars, settings), the farm land that grows as you pass levels
+  (scroll, pinch or mouse wheel to zoom, tap a ripe field to harvest), left and right rails with live events and
+  offers, bottom bar Market / Season / **PLAY** / Trading / Tiers with red dots when something is waiting.
+- **Round**: capture land with your crop (corn). Kills, loops, trails, revive with a rewarded ad, results with
+  produce flying into your crate. A level is passed when your best % adds up to 100% over tries; 100% in a single
+  game also opens the **bonus level** (timed round, coins by land %).
+- **Feedback tiers** (small / medium / large capture): screen pulse, particles, sound, vibration; A/B strength.
+- **Difficulty steps** by level range with A/B groups; **metrics** (close calls, big captures, early deaths, event
+  density) saved to CSV, and a **bot simulation** to tune difficulty (Debug panel).
+- **Season Pass**: 30 levels, free and Gold track, season points from missions and events, Gold Pass (mock purchase).
+- **Daily missions**: 3 per day from 7 types, scaled by level, reset at 00:00 UTC.
+- **Market (store)**: daily promo, Gold Pass, gem packs, coin offers, harvest offers, free gems for ads (1, 2, 3,
+  then 24 hours), daily free gift + 1 ad gift. Purchases are **mock** (no real money) until a store is connected.
+- **Trading**: sell produce (daily limit per crop), orders from farm characters, exchange produce for fuel/gems/crops.
+  Crafting is a "coming soon" tab, as in the PRD.
+- **Live ops events**: Survivor (closing frame), Team Battle (5 v 5), Race (scrolling, no trails), Maze, and the
+  Kill Tournament with a leaderboard. A weekly calendar in the Excel decides which day each one is on.
+- **Tiers**: placeholder ladder by stars (the PRD leaves its content open).
+- **Debug panel**: Settings → Debug panel (or **F1** in the Editor): add currencies, skip time, force offline,
+  finish missions, season points, start any event, run the bot simulation, reset the save.
+
+## Change values: the version 2 back office
+
+Same idea as version 1, separate file: `BackOffice/Territory_V2_BackOffice.xlsx`. Change a value, save, commit and
+push to main. GitHub makes `BackOffice/settings_v2.json` (tab **Actions**, 1-2 minutes) and players get it the next
+time the game opens. The sheet **Read me** explains the rules. Sheet **Main** has the single values (fuel, coins,
+bonus level, ads, speeds, season, missions, store, trading, colours); the other sheets are tables (crops,
+difficulty steps, season levels, missions, offers, gifts, orders, exchange, live events, tournament prizes, tiers).
+
+To try values in the Editor only: **Territory.io → Version 2 → Create config asset**, select
+`Assets/_Project/Resources/V2Config` and change values in the Inspector. The back office still wins when it is online.
+
+## Offline
+
+Following the PRD, version 2 does **not** block the game when offline (version 1 does): the lobby and rounds work,
+a bar says "Offline", and purchases, ads and the tournament are turned off until the connection is back.
+
+## Choices I made where the PRD leaves a question open
+
+All are values in the version 2 Excel, so you can change them without code:
+
+| Question | My default | Excel (sheet Main unless named) |
+|---|---|---|
+| Fuel | 5 max, 1 back every 20 minutes, 1 per round, refill 10 gems, ad = 1 fuel | `balance.fuelMax`, `fuelRegenMinutes`, `fuelPerRound`, `fuelRefillGems`, `fuelAdAmount` |
+| How the farm grows | 1 tile per level passed, 4 open at start | `balance.landUnlockRule`, `tilesPerLevelPassed`, `landStartUnlocked` |
+| Stars per level | 1 | `balance.starsPerLevelPassed` |
+| Bonus level | 40 s, 3 bots, coins 30 + 1 per land % | `balance.bonusSeconds`, `bonusBots`, `bonusCoinsMin`, `bonusCoinsPerPercent` |
+| Produce when you die | kept 100%, max 400 per level | `balance.produceKeptOnDeathPercent`, `produceCapPerLevel` |
+| Map edge in the main game | does not kill, you slide along it | `balance.bordersKill` |
+| Season | 7 days, 30 levels, first season 2026-12-14 | `season.*`, sheet **Season levels** |
+| Missions | 3 a day, autoclaim at reset, no reroll | `missions.*`, sheet **Missions** |
+| Ads | revive, free gems, ad gift, fuel; placeholder ad 15 s, no interstitial, no "x2 for an ad" in events | `balance.adSeconds`, `interstitialAfterGameOver`, sheet **Live events** `doubleRewardAd` |
+| Tournament players | bots fill a 30 place leaderboard | `liveOps.leaderboardSize`, `leaderboardTopKills` |
+
+## Not real yet (needs accounts or decisions)
+
+- **Purchases** are mock: buying gives the items for free after a short wait. Real purchases need
+  Unity IAP and Google Play products with the ids in the Excel.
+- **Ads** use the same service as version 1 (LevelPlay on phones when it is set up, otherwise the placeholder).
+- **Tournament and season** are on the phone only (no server): the leaderboard is bots.
+- **Text** uses Unity's built-in Text with an outline and two free fonts (Lilita One, Nunito), not TextMeshPro,
+  so no extra package import is needed.
+- Art: icons and land patterns are drawn by code. To use a picture, put a PNG with the icon's name in
+  `Assets/_Project/Resources/Icons/` (for example `coin.png`).

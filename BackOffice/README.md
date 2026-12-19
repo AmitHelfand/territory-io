@@ -62,3 +62,11 @@ in **Value**. The Inspector shows names with spaces ("Life Price"); here you wri
   connection is back. (GameManager > Require Internet, untick only for testing.)
 - This repository is public, so anyone can read this file. That is fine for prices and timings,
   but never put passwords or secret keys here.
+
+## Version 2 has its own back office
+
+`Territory_V2_BackOffice.xlsx` is the back office of **version 2** (the PRD game). GitHub turns it into
+`settings_v2.json` with its own Action (`.github/workflows/backoffice_v2.yml`, script `tools/excel_v2_to_json.py`).
+It works the same way as this file (change, save, push to main, wait for the green tick in **Actions**), and its
+sheet **Read me** has the rules. The two files never affect each other. More in `VERSION2.md`.
+

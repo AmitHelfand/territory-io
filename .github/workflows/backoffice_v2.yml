@@ -1,0 +1,38 @@
+# VERSION 2 back office: when Territory_V2_BackOffice.xlsx changes, turn it into settings_v2.json
+# (the file version 2 downloads). Version 1 has its own workflow (backoffice.yml); this one does not touch it.
+# If the Excel file has a mistake, this run fails (red X on the commit, GitHub emails you) and
+# settings_v2.json stays as it was, so players keep the last good values.
+name: Version 2 back office Excel to settings_v2.json
+
+on:
+  push:
+    branches: [main]
+    paths: ["BackOffice/Territory_V2_BackOffice.xlsx", "BackOffice/tools/excel_v2_to_json.py"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install openpyxl==3.1.5
+      - name: Excel to settings_v2.json
+        run: python BackOffice/tools/excel_v2_to_json.py
+      - name: Save settings_v2.json
+        run: |
+          if git diff --quiet -- BackOffice/settings_v2.json; then
+            echo "settings_v2.json already up to date."
+            exit 0
+          fi
+          git config user.name "back-office-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add BackOffice/settings_v2.json
+          git commit -m "Back office: settings_v2.json from the version 2 Excel file"
+          git pull --rebase
+          git push

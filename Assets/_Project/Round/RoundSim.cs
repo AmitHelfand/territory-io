@@ -1,0 +1,565 @@
+using System;
+using System.Collections.Generic;
+using TerritoryIO.Core;
+using UnityEngine;
+
+namespace TerritoryIO.V2
+{
+    /// <summary>A player or bot in a version 2 round. Positions are in grid cells.</summary>
+    public class SimPlayer
+    {
+        public int Id;
+        /// <summary>The owner id of its land on the grid (its own id, or its team's id in team battle).</summary>
+        public int LandId;
+        public int Team;
+        public string Name;
+        public Color32 Color;
+        public string Crop;
+        public bool IsHuman;
+        /// <summary>The player the round is about (the human, or bot 1 in a bot-only simulation).</summary>
+        public bool IsSubject;
+        public bool Alive;
+        public Vector2 Pos;
+        public Vector2 Heading = Vector2.up;
+        public Vector2Int Cell;
+        public float Speed;
+        public float TurnRate;
+        public readonly List<Vector2Int> Trail = new List<Vector2Int>();
+        public int Kills;
+        public int KillsThisLoop;
+        public float RespawnAt = -1f;
+        public float ProtectedUntil;
+        public float BestShare;
+        public BotAI Bot;
+        public Vector2 Desired;
+        public int Deaths;
+        public bool Outside => Trail.Count > 0;
+    }
+
+    /// <summary>
+    /// The core loop of version 2 (PRD architecture, "Round"), with no Unity scene code so it can also run
+    /// bot-only simulations (PRD Debug tools). Start on your land, leave it and draw a trail, close the loop
+    /// to capture; a rival hitting your open trail kills you (the killer takes your land and trail); revive
+    /// once with an ad; play until you die without a revive, the timer ends, or you own 100%.
+    /// The mode's rules (main level, bonus, survivor, team battle, race, maze, tournament) plug in via IRoundRules.
+    /// Uses version 1's Unity-free GridMap and CaptureSolver.
+    /// </summary>
+    public class RoundSim
+    {
+        public enum Phase { Playing, WaitingRevive, Spectating, Ended }
+
+        public readonly RoundSetup Setup;
+        public readonly V2Config Cfg;
+        public readonly IRoundRules Rules;
+        public readonly System.Random Rng;
+        public GridMap Grid { get; private set; }
+        public readonly List<SimPlayer> Players = new List<SimPlayer>();
+        public SimPlayer Me { get; private set; }
+        public Phase State { get; private set; } = Phase.Playing;
+        public float Time { get; private set; }
+        public int Res { get; private set; }
+        public int NeckCells { get; private set; }
+        public int RevivesLeft { get; private set; }
+        public bool Revived { get; private set; }
+        public GameResult Result { get; private set; }
+        public MetricsRecorder Metrics;
+        public SimPlayer Leader { get; private set; }
+        /// <summary>Direction the human wants to go (from the touch joystick or keys); zero = straight on.</summary>
+        public Vector2 HumanInput;
+        public readonly List<Hazard> Hazards = new List<Hazard>();
+        /// <summary>Race: the bottom edge of the screen in cells (fall below it and you die).</summary>
+        public float ScrollY;
+        public float ViewHalfHeight = 40f;
+        public bool Paused;
+
+        // produce balances of the subject (PRD CB-1..6)
+        public readonly Dictionary<string, float> Produce = new Dictionary<string, float>();
+        public event Action<string> OnNewCrop;
+        public event Action<string, int> OnProduceChanged;
+
+        // feedback hooks for the scene
+        public event Action<SimPlayer, float> OnCaptured;            // player, gain in percentage points
+        public event Action<SimPlayer, SimPlayer> OnKill;            // killer, victim
+        public event Action<SimPlayer, string> OnDeath;              // player, cause
+        public event Action<SimPlayer> OnLeadChanged;
+        public event Action<SimPlayer> OnSpawned;
+        public event Action OnReviveOffered;
+        public event Action<GameResult> OnEnded;
+        public event Action OnFullRedraw;
+
+        private readonly CaptureSolver solver = new CaptureSolver();
+        private int[] areaBefore;
+        private float nextLeaderCheck;
+        private const float SubStep = 0.45f;
+
+        public RoundSim(RoundSetup setup, V2Config cfg)
+        {
+            Setup = setup;
+            Cfg = cfg;
+            Rng = new System.Random(setup.Seed);
+            Res = Mathf.Clamp(cfg.balance.cellsPerUnit, 1, 8);
+            NeckCells = Mathf.Max(3, Res * 2);
+            RevivesLeft = setup.AllowRevive ? Mathf.Max(0, setup.Profile != null ? setup.Profile.revivesPerGame : cfg.balance.revivesPerGame) : 0;
+            Rules = RoundRules.For(setup.Mode);
+            Rules.Setup(this);
+            areaBefore = new int[Grid.MaxPlayers + 1];
+            Leader = TopPlayer();
+        }
+
+        // ------------------------------------------------------------------ building (used by the rules)
+        public void MakeGrid(int w, int h, int maxIds, bool[] mask) => Grid = new GridMap(w, h, maxIds, mask);
+
+        public SimPlayer AddPlayer(string name, Color32 color, string crop, bool human, int team = 0)
+        {
+            var p = new SimPlayer
+            {
+                Id = Players.Count + 1, Name = name, Color = color, Crop = crop, IsHuman = human && !Setup.Simulation, Team = team,
+                TurnRate = Cfg.balance.turnRate,
+            };
+            p.LandId = p.Id;
+            p.Speed = Cfg.balance.humanSpeed * Res * (human ? 1f : (Setup.Profile?.speedMultiplier ?? 0.9f));
+            if (!p.IsHuman) p.Bot = new BotAI(this, p, Setup.Profile ?? new DifficultyProfile());
+            if (human) { p.IsSubject = true; Me = p; }
+            Players.Add(p);
+            return p;
+        }
+
+        public float Units(float u) => u * Res;
+
+        /// <summary>Finds a free spot (playable, nobody's land, far enough from other heads) and gives the player a round start land.</summary>
+        public bool Spawn(SimPlayer p, Vector2? at = null, bool giveLand = true, float minDist = -1f)
+        {
+            float landR = Units(Cfg.balance.startLandRadius);
+            if (minDist < 0) minDist = Units(Setup.Profile?.minSpawnDistance ?? 10f);
+            Vector2 pos;
+            if (at.HasValue) pos = at.Value;
+            else if (!FindSpot(landR + 2f, minDist, out pos) && !FindSpot(landR + 1f, minDist * 0.4f, out pos)) return false;
+
+            p.Alive = true;
+            p.Pos = pos;
+            p.Cell = new Vector2Int(Mathf.FloorToInt(pos.x), Mathf.FloorToInt(pos.y));
+            double a = Rng.NextDouble() * Math.PI * 2;
+            p.Heading = new Vector2((float)Math.Cos(a), (float)Math.Sin(a));
+            p.Trail.Clear();
+            p.KillsThisLoop = 0;
+            p.RespawnAt = -1f;
+            p.ProtectedUntil = Time + (p.IsSubject ? (Setup.Profile?.protectedSeconds ?? 0f) : 0f);
+            if (giveLand && Rules.UsesTrails)
+            {
+                int r = Mathf.CeilToInt(landR);
+                for (int dy = -r; dy <= r; dy++)
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    int x = p.Cell.x + dx, y = p.Cell.y + dy;
+                    if (dx * dx + dy * dy > landR * landR || !Grid.IsPlayable(x, y) || !Rules.Inside(this, x, y)) continue;
+                    Grid.SetOwner(x, y, p.LandId);
+                    if (Grid.GetTrail(x, y) != 0) Grid.SetTrail(x, y, 0);
+                }
+            }
+            p.Bot?.OnSpawn();
+            OnSpawned?.Invoke(p);
+            return true;
+        }
+
+        private bool FindSpot(float clearR, float minDist, out Vector2 pos)
+        {
+            int r = Mathf.CeilToInt(clearR);
+            for (int attempt = 0; attempt < 300; attempt++)
+            {
+                int x = Rng.Next(r + 1, Grid.Width - r - 1), y = Rng.Next(r + 1, Grid.Height - r - 1);
+                if (!Rules.Inside(this, x, y)) continue;
+                bool ok = true;
+                foreach (var o in Players)
+                    if (o.Alive && (o.Pos - new Vector2(x, y)).sqrMagnitude < minDist * minDist) { ok = false; break; }
+                for (int dy = -r; ok && dy <= r; dy += 2)
+                for (int dx = -r; ok && dx <= r; dx += 2)
+                {
+                    int cx = x + dx, cy = y + dy;
+                    if (!Grid.IsPlayable(cx, cy) || Grid.GetOwner(cx, cy) != 0 || Grid.GetTrail(cx, cy) != 0 || !Rules.Inside(this, cx, cy)) ok = false;
+                }
+                if (!ok) continue;
+                pos = new Vector2(x + 0.5f, y + 0.5f);
+                return true;
+            }
+            pos = Vector2.zero;
+            return false;
+        }
+
+        // ------------------------------------------------------------------ queries
+        public SimPlayer ById(int id) => id >= 1 && id <= Players.Count ? Players[id - 1] : null;
+        public float Share(SimPlayer p) => Grid.AreaPercent(p.LandId);
+        public bool SameTeam(SimPlayer a, SimPlayer b) => a == b || (a.Team != 0 && a.Team == b.Team);
+        public int AliveCount { get { int n = 0; foreach (var p in Players) if (p.Alive) n++; return n; } }
+        public int FreeCells
+        {
+            get
+            {
+                int owned = 0;
+                for (int id = 1; id <= Grid.MaxPlayers; id++) owned += Grid.Area(id);
+                return Mathf.Max(0, Rules.InsideCount(this) - owned);
+            }
+        }
+
+        public SimPlayer TopPlayer()
+        {
+            SimPlayer best = null; float bestA = -1;
+            foreach (var p in Players)
+            {
+                if (!p.Alive) continue;
+                float a = Grid.Area(p.LandId);
+                if (a > bestA) { bestA = a; best = p; }
+            }
+            return best;
+        }
+
+        /// <summary>Distance (cells) from any rival head to the player's open trail (or head when no trail).</summary>
+        public float NearestRivalToTrail(SimPlayer p)
+        {
+            float best = float.MaxValue;
+            foreach (var o in Players)
+            {
+                if (!o.Alive || SameTeam(o, p)) continue;
+                float d = (o.Pos - p.Pos).sqrMagnitude;
+                for (int i = 0; i < p.Trail.Count; i += 2)
+                {
+                    var c = p.Trail[i];
+                    float dd = (o.Pos - new Vector2(c.x + 0.5f, c.y + 0.5f)).sqrMagnitude;
+                    if (dd < d) d = dd;
+                }
+                if (d < best) best = d;
+            }
+            return best == float.MaxValue ? 9999f : Mathf.Sqrt(best);
+        }
+
+        public float NearestRivalHead(SimPlayer p)
+        {
+            float best = 9999f;
+            foreach (var o in Players)
+                if (o.Alive && !SameTeam(o, p)) best = Mathf.Min(best, (o.Pos - p.Pos).magnitude);
+            return best;
+        }
+
+        // ------------------------------------------------------------------ the loop
+        public void Step(float dt)
+        {
+            if (State == Phase.Ended || State == Phase.WaitingRevive || Paused) return;
+            Time += dt;
+            Rules.Tick(this, dt);
+
+            for (int i = 0; i < Players.Count; i++)
+            {
+                var p = Players[i];
+                if (!p.Alive)
+                {
+                    if (p.RespawnAt >= 0 && Time >= p.RespawnAt && !p.IsSubject && !Spawn(p)) p.RespawnAt = Time + 1f;
+                    continue;
+                }
+                Vector2 want = p.IsHuman ? HumanInput : p.Bot.Think(dt);
+                Steer(p, want, dt);
+                Move(p, dt);
+                if (State == Phase.Ended) return;
+            }
+
+            // moving obstacles (race, maze)
+            for (int h = 0; h < Hazards.Count; h++)
+                foreach (var p in Players)
+                    if (p.Alive && Hazards[h].Hits(p.Pos, 0.5f)) Die(p, "obstacle", null);
+
+            if (Time >= nextLeaderCheck)
+            {
+                nextLeaderCheck = Time + 1f;
+                var top = TopPlayer();
+                if (top != null && top != Leader)
+                {
+                    Leader = top;
+                    Metrics?.LeadChanged(this, top);
+                    OnLeadChanged?.Invoke(top);
+                }
+            }
+            if (Me != null && Me.Alive) Me.BestShare = Mathf.Max(Me.BestShare, Share(Me));
+            Metrics?.Tick(this, dt);
+
+            if (State == Phase.Playing || State == Phase.Spectating)
+                if (Rules.CheckEnd(this, out bool won, out string by)) End(won, by);
+        }
+
+        private static void Steer(SimPlayer p, Vector2 want, float dt)
+        {
+            if (want.sqrMagnitude < 1e-6f) return;
+            want.Normalize();
+            float ang = Vector2.SignedAngle(p.Heading, want);
+            float max = p.TurnRate * dt;
+            ang = Mathf.Clamp(ang, -max, max);
+            p.Heading = (Quaternion.Euler(0, 0, ang) * p.Heading).normalized;
+        }
+
+        private void Move(SimPlayer p, float dt)
+        {
+            float dist = p.Speed * dt;
+            while (dist > 0f && p.Alive && State != Phase.Ended)
+            {
+                float s = Mathf.Min(SubStep, dist);
+                dist -= s;
+                Vector2 next = p.Pos + p.Heading * s;
+                var cell = new Vector2Int(Mathf.FloorToInt(next.x), Mathf.FloorToInt(next.y));
+                if (!Grid.IsPlayable(cell.x, cell.y))
+                {
+                    if (Rules.BordersKill(this)) { Die(p, "border", null); return; }
+                    // slide along the wall (version 1 rule: walls don't kill in the main mode)
+                    var tryX = new Vector2(next.x, p.Pos.y); var tryY = new Vector2(p.Pos.x, next.y);
+                    if (Grid.IsPlayable(Mathf.FloorToInt(tryX.x), Mathf.FloorToInt(tryX.y))) { next = tryX; p.Heading = new Vector2(Mathf.Sign(p.Heading.x), 0); }
+                    else if (Grid.IsPlayable(Mathf.FloorToInt(tryY.x), Mathf.FloorToInt(tryY.y))) { next = tryY; p.Heading = new Vector2(0, Mathf.Sign(p.Heading.y)); }
+                    else { p.Heading = -p.Heading; continue; }
+                    cell = new Vector2Int(Mathf.FloorToInt(next.x), Mathf.FloorToInt(next.y));
+                }
+                p.Pos = next;
+                if (cell != p.Cell)
+                {
+                    p.Cell = cell;
+                    EnterCell(p, cell);
+                }
+            }
+        }
+
+        private void EnterCell(SimPlayer p, Vector2Int c)
+        {
+            if (!Rules.Inside(this, c.x, c.y) && Rules.OutsideKills(this)) { Die(p, "frame", null); return; }
+            p.Bot?.OnCell();
+
+            if (Rules.UsesTrails)
+            {
+                int t = Grid.GetTrail(c.x, c.y);
+                if (t != 0)
+                {
+                    if (t == p.Id)
+                    {
+                        int idx = p.Trail.LastIndexOf(c);
+                        if (idx >= 0 && idx < p.Trail.Count - NeckCells) { Die(p, "own_trail", null); return; }
+                    }
+                    else
+                    {
+                        var q = ById(t);
+                        if (q != null && q.Alive && !SameTeam(p, q) && Time >= q.ProtectedUntil) Kill(q, p);
+                        if (!p.Alive) return;
+                    }
+                }
+            }
+
+            // head-on: the one outside its land (or with less land) loses
+            foreach (var o in Players)
+            {
+                if (o == p || !o.Alive || o.Cell != c || SameTeam(o, p)) continue;
+                bool pHome = Grid.GetOwner(c.x, c.y) == p.LandId, oHome = Grid.GetOwner(c.x, c.y) == o.LandId;
+                if (pHome && !oHome) Kill(o, p);
+                else if (oHome && !pHome) { Kill(p, o); return; }
+                else if (Grid.Area(p.LandId) >= Grid.Area(o.LandId)) Kill(o, p);
+                else { Kill(p, o); return; }
+            }
+            if (!p.Alive || !Rules.UsesTrails) return;
+
+            if (Grid.GetOwner(c.x, c.y) == p.LandId)
+            {
+                if (p.Trail.Count > 0) CloseLoop(p);
+            }
+            else
+            {
+                Grid.SetTrail(c.x, c.y, p.Id);
+                p.Trail.Add(c);
+            }
+        }
+
+        private void SnapshotAreas()
+        {
+            for (int id = 0; id <= Grid.MaxPlayers; id++) areaBefore[id] = id == 0 ? 0 : Grid.Area(id);
+        }
+
+        private void CloseLoop(SimPlayer p)
+        {
+            SnapshotAreas();
+            float near = NearestRivalToTrail(p);
+            int trailLen = p.Trail.Count;
+            foreach (var c in p.Trail)
+            {
+                Grid.SetTrail(c.x, c.y, 0);
+                Grid.SetOwner(c.x, c.y, p.LandId);
+            }
+            p.Trail.Clear();
+            solver.FillEnclosed(Grid, p.LandId);
+            Rules.AfterCapture(this, p);
+            int gained = Grid.Area(p.LandId) - areaBefore[p.LandId];
+            float pct = 100f * gained / Mathf.Max(1, Rules.InsideCount(this));
+            int kills = p.KillsThisLoop;
+            p.KillsThisLoop = 0;
+            if (gained <= 0) return;
+            GiveProduceFromCapture(p, gained);
+            Metrics?.LoopClosed(this, p, pct, trailLen / (float)Res, near / Res, kills);
+            if (p.IsSubject && Setup.MissionsCount && !Setup.Simulation) GameEventBus.LandCaptured(pct, true);
+            OnCaptured?.Invoke(p, pct);
+        }
+
+        /// <summary>Kill logic (PRD): the victim dies; the killer takes the victim's land and trail.</summary>
+        public void Kill(SimPlayer victim, SimPlayer killer)
+        {
+            if (!victim.Alive) return;
+            killer.Kills++;
+            killer.KillsThisLoop++;
+            SnapshotAreas();
+            foreach (var c in victim.Trail)
+            {
+                Grid.SetTrail(c.x, c.y, 0);
+                if (Rules.Inside(this, c.x, c.y)) Grid.SetOwner(c.x, c.y, killer.LandId);
+            }
+            victim.Trail.Clear();
+            if (victim.LandId != killer.LandId && victim.Team == 0) Grid.TransferOwner(victim.LandId, killer.LandId);
+            solver.FillEnclosed(Grid, killer.LandId);
+            Rules.AfterCapture(this, killer);
+            int gained = Grid.Area(killer.LandId) - areaBefore[killer.LandId];
+            GiveProduceFromCapture(killer, gained);
+            Metrics?.Kill(this, killer, victim);
+            if (killer.IsSubject && Setup.MissionsCount && !Setup.Simulation)
+            {
+                GameEventBus.OpponentKilled(killer.KillsThisLoop);
+                if (gained > 0) GameEventBus.LandCaptured(100f * gained / Mathf.Max(1, Rules.InsideCount(this)), false);
+            }
+            OnKill?.Invoke(killer, victim);
+            Die(victim, "rival_cut", killer);
+        }
+
+        public void Die(SimPlayer p, string cause, SimPlayer killer)
+        {
+            if (!p.Alive) return;
+            if (killer == null && Time < p.ProtectedUntil && cause != "fell" && cause != "frame") return;
+            p.Alive = false;
+            p.Deaths++;
+            foreach (var c in p.Trail) if (Grid.GetTrail(c.x, c.y) == p.Id) Grid.SetTrail(c.x, c.y, 0);
+            p.Trail.Clear();
+            if (killer == null && p.Team == 0) { SnapshotAreas(); Grid.ClearOwner(p.LandId); }
+            Metrics?.Death(this, p, cause, killer);
+            OnDeath?.Invoke(p, cause);
+            if (Rules.BotsRespawn && !p.IsSubject) p.RespawnAt = Time + Cfg.balance.botRespawnSeconds;
+
+            if (p.IsSubject)
+            {
+                if (RevivesLeft > 0 && !Setup.Simulation)
+                {
+                    State = Phase.WaitingRevive;
+                    Metrics?.ReviveOffered();
+                    OnReviveOffered?.Invoke();
+                }
+                else if (Rules.CanSpectate(this)) State = Phase.Spectating;
+                else End(false, Revived ? "revive_death" : (cause == "fell" ? "fell" : "death"));
+            }
+        }
+
+        /// <summary>Revive after the rewarded ad: same game, a fresh start land, produce kept (PRD HB-5).</summary>
+        public void Revive()
+        {
+            if (State != Phase.WaitingRevive) return;
+            RevivesLeft--;
+            Revived = true;
+            State = Phase.Playing;
+            Metrics?.ReviveTaken(true);
+            if (!Rules.Respawn(this, Me)) Spawn(Me, null, true, Units(4f));
+        }
+
+        public void DeclineRevive()
+        {
+            if (State != Phase.WaitingRevive) return;
+            Metrics?.ReviveTaken(false);
+            if (Rules.CanSpectate(this)) { State = Phase.Spectating; return; }
+            End(false, "death");
+        }
+
+        public void Quit()
+        {
+            if (State == Phase.Ended) return;
+            End(false, "quit", true);
+        }
+
+        private void End(bool won, string by, bool abandoned = false)
+        {
+            if (State == Phase.Ended) return;
+            State = Phase.Ended;
+            var r = new GameResult
+            {
+                Mode = Setup.Mode, Level = Setup.Level, Try = Setup.Try, Won = won, EndedBy = by, Duration = Time,
+                FinalShare = Me != null && Me.Alive ? Share(Me) : 0f, BestShare = Me?.BestShare ?? 0f,
+                Kills = Me?.Kills ?? 0, Revived = Revived, Abandoned = abandoned, EventKey = Setup.EventKey,
+            };
+            r.Reached100 = by == "100";
+            Rules.FillResult(this, r);
+            if (Setup.GivesProduce)
+                foreach (var kv in Produce)
+                {
+                    int n = Mathf.FloorToInt(kv.Value);
+                    if (n > 0) r.Produce.Add(new CropAmount(kv.Key, n));
+                }
+            Result = r;
+            Metrics?.End(this, r);
+            OnEnded?.Invoke(r);
+        }
+
+        // ------------------------------------------------------------------ produce
+        private void GiveProduceFromCapture(SimPlayer p, int gained)
+        {
+            // who lost the cells the player just gained?
+            int fromOthers = 0;
+            for (int id = 1; id <= Grid.MaxPlayers; id++)
+            {
+                if (id == p.LandId) continue;
+                int lost = areaBefore[id] - Grid.Area(id);
+                if (lost <= 0) continue;
+                fromOthers += lost;
+                var owner = OwnerOfLand(id);
+                if (p.IsSubject && owner != null) AddProduce(owner.Crop, lost);
+                if (owner != null && owner.IsSubject && Cfg.balance.loseProduceWithLand) AddProduce(owner.Crop, -lost);
+            }
+            if (p.IsSubject) AddProduce(p.Crop, Mathf.Max(0, gained - fromOthers));
+        }
+
+        private SimPlayer OwnerOfLand(int landId)
+        {
+            foreach (var p in Players) if (p.LandId == landId) return p;
+            return null;
+        }
+
+        private void AddProduce(string crop, int cells)
+        {
+            if (!Setup.GivesProduce || cells == 0 || string.IsNullOrEmpty(crop)) return;
+            var def = Cfg.crops.Get(crop);
+            float amount = cells / (float)(Res * Res) * def.producePerCell;
+            float total = 0; foreach (var v in Produce.Values) total += v;
+            int cap = Cfg.balance.produceCapPerLevel;
+            if (amount > 0 && cap > 0) amount = Mathf.Min(amount, Mathf.Max(0, cap - total));
+            bool isNew = !Produce.ContainsKey(crop);
+            Produce.TryGetValue(crop, out float before);
+            float after = Mathf.Max(0, before + amount);
+            Produce[crop] = after;
+            if (isNew && after > 0) { OnNewCrop?.Invoke(crop); Svc.Analytics?.Log("crop_unlocked_in_level", "crop", crop); }
+            int delta = Mathf.FloorToInt(after) - Mathf.FloorToInt(before);
+            if (delta != 0)
+            {
+                OnProduceChanged?.Invoke(crop, Mathf.FloorToInt(after));
+                if (delta > 0 && crop == "corn" && Setup.MissionsCount && !Setup.Simulation) GameEventBus.CornHarvested(delta);
+            }
+        }
+
+        public void FullRedraw() => OnFullRedraw?.Invoke();
+        public void EndNow(bool won, string by) => End(won, by);
+    }
+
+    /// <summary>A moving obstacle: a bar (segment) with a thickness. Touching it kills.</summary>
+    public class Hazard
+    {
+        public Vector2 A, B;
+        public float Radius = 1f;
+        public Color32 Color = new Color32(217, 71, 59, 255);
+
+        public bool Hits(Vector2 p, float extra)
+        {
+            Vector2 ab = B - A;
+            float t = ab.sqrMagnitude < 1e-4f ? 0f : Mathf.Clamp01(Vector2.Dot(p - A, ab) / ab.sqrMagnitude);
+            return (A + ab * t - p).sqrMagnitude <= (Radius + extra) * (Radius + extra);
+        }
+    }
+}
