@@ -21,8 +21,9 @@ namespace TerritoryIO.V2
         public void Init()
         {
             MakeCanvas(100);
-            Ui.Dim(safe, Close);
-            card = Ui.Panel(safe, "Trading", new Vector2(1020, 1760), Close, out var inside);
+            Ui.ScreenBackground(safe);
+            card = Ui.Panel(safe, "Trading", new Vector2(1020, 1760), null, out var inside);
+            Ui.BackButton(card, Close); // its own screen with a back button (PRD lobby BB-5)
             inventoryRow = Ui.Box(inside, "Inventory", Ui.Top, new Vector2(0, -90), new Vector2(inside.sizeDelta.x - 40, 150), Theme.Hex("#FFFBEF"), 4f);
             string[] names = { "sell", "orders", "exchange", "crafting" };
             string[] labels = { "Sell", "Orders", "Exchange", "Crafting" };

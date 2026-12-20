@@ -87,6 +87,7 @@ All are values in the version 2 Excel, so you can change them without code:
 | Missions | 3 a day, autoclaim at reset, no reroll | `missions.*`, sheet **Missions** |
 | Ads | revive, free gems, ad gift, fuel; placeholder ad 15 s, no interstitial, no "x2 for an ad" in events | `balance.adSeconds`, `interstitialAfterGameOver`, sheet **Live events** `doubleRewardAd` |
 | Tournament players | bots fill a 30 place leaderboard | `liveOps.leaderboardSize`, `leaderboardTopKills` |
+| Lobby rails on first launch (PRD: "mostly empty") | live ops and promos show after 1 game | `balance.liveOpsWidgetsAfterGames`, `promoWidgetsAfterGames` |
 
 ## Not real yet (needs accounts or decisions)
 

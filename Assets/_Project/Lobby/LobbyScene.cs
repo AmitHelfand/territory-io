@@ -26,11 +26,12 @@ namespace TerritoryIO.V2
 
         private RectTransform safe, root, leftRail, rightRail;
         private readonly Dictionary<Currency, (RectTransform pill, CountUpText count, Text extra)> counters = new Dictionary<Currency, (RectTransform, CountUpText, Text)>();
-        private RectTransform storeDot, seasonDot, tradingDot, tradingButton, offlineBar;
+        private RectTransform storeDot, seasonDot, tradingDot, tiersDot, tradingButton, offlineBar;
         private Text playLevel, seasonTimer;
         private LandView land;
         private string leftKeys = "", rightKeys = "";
         private float nextRefresh;
+        private static readonly List<WidgetItem> NoWidgets = new List<WidgetItem>();
 
         private void Start()
         {
@@ -214,7 +215,7 @@ namespace TerritoryIO.V2
             seasonDot = Nav(bar, "Season", "pass", new Vector2(-270, 160), OpenSeason);
             tradingDot = Nav(bar, "Trading", "crate", new Vector2(270, 160), OpenTrading);
             tradingButton = (RectTransform)tradingDot.parent;
-            Nav(bar, "Tiers", "trophy", new Vector2(440, 160), OpenTiers);
+            tiersDot = Nav(bar, "Tiers", "trophy", new Vector2(440, 160), OpenTiers);
             seasonTimer = Ui.Label(seasonDot.parent, "", 24, Theme.White, Ui.Top, new Vector2(0, 26), new Vector2(200, 40));
 
             var play = Ui.Button(bar, "PLAY", ButtonStyle.Primary, Ui.Bottom, new Vector2(0, 170), new Vector2(360, 250), Play, 96);
@@ -240,16 +241,21 @@ namespace TerritoryIO.V2
             DebugPanel.Hotkey();
             if (Time.unscaledTime < nextRefresh) return;
             nextRefresh = Time.unscaledTime + 0.5f;
-            FillRail(leftRail, (MockLeft ?? LiveOpsFeed).Items(), "left", ref leftKeys);
-            FillRail(rightRail, (MockRight ?? PromoFeed).Items(), "right", ref rightKeys);
+            // first launch: the rails stay empty until the player has played a little (PRD lobby 7)
+            var bal = Svc.Config.balance;
+            int games = Svc.Save.Data.gamesPlayed;
+            FillRail(leftRail, MockLeft != null ? MockLeft.Items() : games >= bal.liveOpsWidgetsAfterGames ? LiveOpsFeed.Items() : NoWidgets, "left", ref leftKeys);
+            FillRail(rightRail, MockRight != null ? MockRight.Items() : games >= bal.promoWidgetsAfterGames ? PromoFeed.Items() : NoWidgets, "right", ref rightKeys);
             storeDot.gameObject.SetActive(Svc.Store.HasDot);
             seasonDot.gameObject.SetActive(Svc.Missions.AnyClaimable || Svc.Season.AnyClaimable);
             tradingDot.gameObject.SetActive(Svc.Trading.HasNew);
+            tiersDot.gameObject.SetActive(TiersScreen.HasNewTier);
             seasonTimer.text = Svc.Season.EndingSoon ? "ends " + TimeService.Format(Svc.Season.TimeLeft) : "";
             playLevel.text = $"Level {Svc.Progress.Level}  ·  {Svc.Config.balance.fuelPerRound} fuel";
             if (counters.TryGetValue(Currency.Fuel, out var f) && f.extra != null)
             {
                 int fuel = Svc.Currency.Get(Currency.Fuel);
+                f.count.Suffix = "/" + Svc.Currency.FuelMax; // the back office can change the tank size
                 f.extra.text = fuel < Svc.Currency.FuelMax ? "+1 in " + TimeService.Format(Svc.Currency.UntilNextFuel()) : "";
                 f.count.Set(fuel);
             }

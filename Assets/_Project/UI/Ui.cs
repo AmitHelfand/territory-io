@@ -241,6 +241,24 @@ namespace TerritoryIO.V2
             return frame;
         }
 
+        /// <summary>The sky background of a full screen (Store, Season Pass, Trading, Tiers): blocks taps on the lobby.</summary>
+        public static Image ScreenBackground(Transform parent)
+        {
+            var bg = Image(parent, "Bg", Theme.Sky, Icons.White);
+            Stretch(bg.rectTransform);
+            bg.raycastTarget = true;
+            return bg;
+        }
+
+        /// <summary>The back button at the top-left corner of a full screen (PRD BB-5).</summary>
+        public static UButton BackButton(Transform frame, Action onBack)
+        {
+            var b = IconButton(frame, "back", ButtonStyle.Secondary, new Vector2(0, 1), new Vector2(10, -10), 110, onBack);
+            b.Root.pivot = new Vector2(0.3f, 0.7f);
+            b.Root.name = "Back";
+            return b;
+        }
+
         /// <summary>Full-screen dim (dark brown, about 45%) that closes the pop-up when tapped outside it.</summary>
         public static RectTransform Dim(Transform parent, Action onTap)
         {
