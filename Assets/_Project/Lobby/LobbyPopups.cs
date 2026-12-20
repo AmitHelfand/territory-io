@@ -107,8 +107,21 @@ namespace TerritoryIO.V2
     /// <summary>Tiers (PRD: content open). A placeholder ladder by stars, with a back button.</summary>
     public class TiersScreen : Screen2
     {
+        /// <summary>The tier the player's stars reach now (0 = the first).</summary>
+        public static int CurrentTier()
+        {
+            int stars = Svc.Currency.Get(Currency.Stars), current = 0;
+            var list = Svc.Config.tiers.list;
+            for (int i = 0; i < list.Count; i++) if (stars >= list[i].stars) current = i;
+            return current;
+        }
+
+        /// <summary>A new tier was reached since the Tiers screen was last opened (the dot on the Tiers button, PRD BB-3).</summary>
+        public static bool HasNewTier => CurrentTier() > Svc.Save.Data.tierSeen;
+
         public void Init()
         {
+            if (Svc.Save.Data.tierSeen != CurrentTier()) { Svc.Save.Data.tierSeen = CurrentTier(); Svc.Save.MarkDirty(); }
             MakeCanvas(100);
             var bg = Ui.Image(safe, "Bg", Theme.Sky, Icons.White);
             Ui.Stretch(bg.rectTransform);

@@ -43,6 +43,8 @@
     "loseProduceWithLand": false,
     "hudMaxProducePills": 4,
     "showEmptyWidgetSlots": false,
+    "liveOpsWidgetsAfterGames": 1,
+    "promoWidgetsAfterGames": 1,
     "backOfficeUrl": "https://raw.githubusercontent.com/AmitHelfand/territory-io/main/BackOffice/settings_v2.json",
     "onlineCheckSeconds": 30
   },

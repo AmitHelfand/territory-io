@@ -162,6 +162,10 @@ namespace TerritoryIO.V2
 
         [Header("Lobby rails")]
         public bool showEmptyWidgetSlots = false;
+        [Tooltip("PRD lobby 7 (first launch: rails mostly empty): live ops widgets show after this many games (0 = from the start).")]
+        public int liveOpsWidgetsAfterGames = 1;
+        [Tooltip("Promo widgets show after this many games (0 = from the start).")]
+        public int promoWidgetsAfterGames = 1;
 
         [Header("Back office")]
         public string backOfficeUrl = "https://raw.githubusercontent.com/AmitHelfand/territory-io/main/BackOffice/settings_v2.json";

@@ -117,6 +117,7 @@ namespace TerritoryIO.V2
             D.unlockedTiles++;
             Plant(tile);
             save.MarkDirty();
+            Svc.Analytics.Log("land_tile_unlocked", "tile", tile, "count", D.unlockedTiles, "source", "debug");
             OnTileUnlocked?.Invoke(tile);
         }
 

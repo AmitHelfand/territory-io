@@ -24,8 +24,9 @@ namespace TerritoryIO.V2
             source = string.IsNullOrEmpty(section) ? "lobby_button" : section == "gems" || section == "coins" ? "currency_tap" : "promo";
             openedAt = Time.unscaledTime;
             MakeCanvas(100);
-            Ui.Dim(safe, Close);
-            card = Ui.Panel(safe, "Market", new Vector2(1000, 1700), Close, out var inside);
+            Ui.ScreenBackground(safe);
+            card = Ui.Panel(safe, "Market", new Vector2(1000, 1700), null, out var inside);
+            Ui.BackButton(card, Close); // its own screen with a back button (PRD lobby BB-5)
             // awning stripes on top of the stall (roadside market look)
             var awning = new GameObject("Awning", typeof(RectTransform)).GetComponent<RectTransform>();
             Ui.Rect(awning.gameObject, card, Ui.Top, new Vector2(0, -70), new Vector2(940, 60));

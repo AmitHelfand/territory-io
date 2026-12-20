@@ -119,6 +119,7 @@ namespace TerritoryIO.V2
             canvas = Ui.Canvas(GetType().Name, order);
             canvas.transform.SetParent(transform, false);
             safe = Ui.SafeArea(canvas.transform);
+            gameObject.AddComponent<BackKey>().Screen = this;
         }
 
         protected void Open()
@@ -145,5 +146,38 @@ namespace TerritoryIO.V2
         }
 
         public static T Create<T>() where T : Screen2 => new GameObject(typeof(T).Name).AddComponent<T>();
+    }
+
+    /// <summary>The phone's back key (Escape on PC) closes the top screen or pop-up, like its back button.</summary>
+    public class BackKey : MonoBehaviour
+    {
+        public Screen2 Screen;
+        private static readonly List<BackKey> open = new List<BackKey>();
+        private static int handledFrame = -1;
+        private bool closing;
+
+        private void OnEnable() => open.Add(this);
+        private void OnDisable() => open.Remove(this);
+
+        private void Update()
+        {
+            if (closing || open.Count == 0 || open[open.Count - 1] != this || handledFrame == Time.frameCount) return;
+            if (!Pressed()) return;
+            handledFrame = Time.frameCount;
+            closing = true;
+            Screen.Close();
+        }
+
+        private static bool Pressed()
+        {
+#if ENABLE_INPUT_SYSTEM
+            var k = UnityEngine.InputSystem.Keyboard.current;
+            return k != null && k.escapeKey.wasPressedThisFrame;
+#elif ENABLE_LEGACY_INPUT_MANAGER
+            return Input.GetKeyDown(KeyCode.Escape);
+#else
+            return false;
+#endif
+        }
     }
 }

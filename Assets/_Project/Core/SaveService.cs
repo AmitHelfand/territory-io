@@ -49,6 +49,9 @@ namespace TerritoryIO.V2
         public bool seasonIntroSeen;
         public int lastSeasonEndNotified = -1;
 
+        // tiers (lobby Tiers button dot)
+        public int tierSeen;
+
         // daily missions
         public int missionDay = -1;
         public List<MissionState> missions = new List<MissionState>();
