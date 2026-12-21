@@ -6,6 +6,7 @@ using UnityEngine;
 namespace TerritoryIO.V2
 {
     [Serializable] public class CropAmount { public string crop; public int amount; public CropAmount() { } public CropAmount(string c, int a) { crop = c; amount = a; } }
+    [Serializable] public class CachedPrice { public string id; public string price; }
     [Serializable] public class FieldState { public int tile; public long plantedAt; }
     [Serializable] public class MissionState { public string id; public string type; public string category; public string text; public int target; public int progress; public int reward; public int state; public float exact; }
     [Serializable] public class OrderState { public string template; public long readyAt; public bool empty; }
@@ -63,6 +64,7 @@ namespace TerritoryIO.V2
         public long freeGemsCooldownUntil;
         public int promoDay = -1;
         public bool promoBought;
+        public List<CachedPrice> priceCache = new List<CachedPrice>(); // last known store prices, shown while offline
         public bool noAds;
 
         // trading

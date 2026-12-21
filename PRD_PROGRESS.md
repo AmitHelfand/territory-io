@@ -6,8 +6,8 @@ and checks that every requirement in it works in the game (version 2, `Assets/_P
 | # | Chapter | Status | PR |
 |---|---|---|---|
 | 1 | PRD: Lobby Screen | Done, round 2 (Hay Day look) | #24, #25 |
-| 2 | PRD: Store | Next | |
-| 3 | PRD: Season Pass | | |
+| 2 | PRD: Store | Done, waiting for Amit to try it in Unity | #28 |
+| 3 | PRD: Season Pass | Next | |
 | 4 | PRD: Core-Mode Produce, Crafting, and Trading | | |
 | 5 | PRD: Live Ops Events | | |
 | 6 | PRD: Difficulty and Excitement Metrics | | |
@@ -77,7 +77,7 @@ water around the island. All art is drawn in code (`UI/FarmArt.cs`); a sprite in
 | BB-2 | Store, Season Pass, Trading, Tiers, two on each side | Done |
 | BB-3 | Icon, label, optional dot on each | Done (Tiers dot added in round 1) |
 | BB-4 | Play starts a round and uses fuel; no fuel = "Not enough fuel" popup with refills | Done (gems, rewarded ad, timer) |
-| BB-5 | Each opens its own screen with a back button | Done (round 1); the phone's back key also works |
+| BB-5 | Each opens its own screen with a back button | Done (round 1); the phone's back key also works. Chapter 2: the Store is now a pop-up with an X, as its own chapter asks (PS-1, PS-2) |
 
 ### 6. Currencies
 | Item | Status |
@@ -108,3 +108,69 @@ Store open rate: `store_opened` with its source. Retention: `app_started` with t
 - Trading and Tiers content: their own chapters.
 - First live ops and promos: sheets Live events and Daily promos.
 - Ads in the lobby: the fuel refill ad (popup and Store Fuel section) and the Free gems promo.
+
+## Chapter 2: Store
+
+Checked section by section against the PRD text as written (PRD app, "PRD: Store", Draft v1). The Season Pass chapter
+is not touched: only the gold pass **banner in the store** (6.2) belongs here. Preview: `Docs/v2-store-preview.png`
+(drawn from the real store code outside Unity).
+
+### 4 and 5. Presentation and layout
+| ID | Requirement | Status |
+|---|---|---|
+| PS-1 | A pop-up that does not cover the whole screen, lobby dimmed behind | Fixed: it was a full screen that hid the lobby |
+| PS-2 | X in the top corner; X or a tap outside closes | Fixed (it had a back arrow). The phone's back key works too |
+| PS-3 | Roadside market: wooden stall, striped awning, crates and baskets | Redrawn: posts, counter, scalloped awning, sign, crates for gems and coins, woven baskets for harvest |
+| PS-4 | Scrolls vertically | Done. The stall also fits narrow, tall phones |
+| PS-5 | Open and close under 0.3 s | Done: 0.25 s and 0.12 s |
+| 5 | Order: promo, gold pass, gems, coins, harvest, free gems, daily gift | Fixed. The Fuel section (needed by lobby TB-4) sits between harvest and free gems |
+
+### 6.1 to 6.5 Selling
+| ID | Requirement | Status |
+|---|---|---|
+| DP-1 | Title, reward preview, price, countdown | Done: the countdown is now live |
+| DP-2, DP-3 | Changes daily from config; hidden with no gap when there is none | Done (sheet Daily promos, `showDailyPromo`) |
+| DP-4 | Tapping the banner buys; purchased state | Fixed: the whole banner is tappable |
+| SP-1, SP-2 | $5, 7 days, duration, price, benefits | Fixed: the price was $4.99, now $5.00 (`season.goldPassPrice`) |
+| SP-3, SP-4 | Tap to buy, owned state with days left, unlocks levels already reached | Done; an owned pass can't be bought twice |
+| GP-1 to GP-3 | 3 packs, growing icon, local price, optional tag, all from config | Done (sheet Gem packs) |
+| GP-4 | Tapping the container buys; reward animation | Fixed: whole crate tappable, reward pops up and flies to the counter; a double tap buys once |
+| CO-1, CO-4 | 3 coin offers priced in gems, from config | Done (sheet Coin offers) |
+| CO-2 | Too few gems: a prompt that scrolls to the gem packs | Fixed: it used to scroll past them |
+| CO-3 | Gems out, coins in at once, with feedback | Done |
+| HO-1 to HO-4 | 3 goods bundles, amount, price, to the inventory, fixed or rotating | Done (sheet Harvest offers, `harvestRotation`) |
+
+### 6.6 and 6.7 Daily gift and free gems
+| ID | Requirement | Status |
+|---|---|---|
+| DG-1 to DG-3 | Free gift opens with an animation; then ad gifts, amount per day from config | Done (`adGiftsPerDay`) |
+| DG-4 | Countdown after the last gift | Done, live |
+| DG-5 | Separate weighted tables for free and ad gifts | Done (sheets Free gift, Ad gift) |
+| DG-6, FG-6 | Ad fails or is unavailable: stays locked / available, a toast explains | Fixed: also when offline, where the button did nothing |
+| DG-7 | Dot on the lobby's Store button | Done |
+| FG-1 to FG-3 | Steps of 1, 2, 3 gems, amount and ad icon | Done |
+| FG-4, FG-5, FG-7 | 24 h countdown, back to step 1, saved, mockable clock, from config | Done (`freeGemSteps`, `freeGemsCooldownHours`) |
+
+### 8. States and edge cases
+| Item | Status |
+|---|---|
+| Purchase fails or is cancelled | Done: toast, nothing changes |
+| Offline: cached prices, buying off with an explanation | Fixed: prices are saved; tapping explains |
+| Prices unavailable: skeleton, then retry | Fixed: it was only a fake delay. Retries every `priceRetrySeconds` (3) |
+| Gift claimed, pass owned | Done |
+| Restore purchases in Settings | Button is there; the mock store has nothing to restore until real purchases are connected |
+| Midnight while the store is open | Fixed: could draw every section twice |
+
+### 9. Analytics
+All events are sent. Fixed: `store_opened` sources, `store_item_viewed` once per item when it is really on screen, `store_item_clicked`
+with section and item, purchases with price and currency, `ad_gems_offered` when the slot is seen.
+
+### 11. Open questions (defaults, all in the Excel)
+- Harvest offers cost coins or gems, set per offer.
+- Gem packs: 3 sizes in one row, as in 6.3.
+- Gold pass: 7 days from purchase; the season is also 7 days.
+- Daily promo: a fixed rotation of discounted bundles.
+- Ad gifts: 1 a day after the free one.
+- Free gems sit above the daily gift.
+- Fuel refills are sold in the store (10 gems to fill, or an ad for 1) and in the "Not enough fuel" pop-up.
+- No Ads purchase: not built.

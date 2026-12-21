@@ -295,6 +295,8 @@ namespace TerritoryIO.V2
         public void OpenEvent(ActiveEvent ev) => Screen2.Create<EventInfoPopup>().Init(ev);
 
         public RectTransform TradingButton => tradingButton;
+        /// <summary>The top bar counter of a currency (null for stars): the Store's rewards fly there.</summary>
+        public RectTransform CounterOf(Currency c) => counters.TryGetValue(c, out var v) ? v.pill : null;
         public void ResetRails() { leftKeys = rightKeys = "~"; }
     }
 

@@ -85,6 +85,9 @@ namespace TerritoryIO.V2
             Add("Rotate daily promo (+1 day)", () => Svc.Store.DebugRotatePromo());
             Add("Toggle offline mode", () => { Svc.Online.ForcedOffline = !Svc.Online.ForcedOffline; Svc.Online.CheckNow(); Say("Offline forced: " + Svc.Online.ForcedOffline); });
             Add("Next purchase FAILS", () => { if (Svc.Purchases is MockPurchaseService m) m.FailNext = true; });
+            Add("Store prices unavailable (on/off)", () => { if (Svc.Purchases is MockPurchaseService m) { m.PricesUnavailable = !m.PricesUnavailable; Svc.Save.Data.priceCache.Clear(); Say("Prices unavailable: " + m.PricesUnavailable); } });
+            Add("Toggle owned gold pass", () => { Svc.Season.DebugToggleGold(); Say("Gold pass owned: " + Svc.Season.GoldOwned); });
+            Add("Free gems slot: back to step 1", () => Svc.Store.DebugResetFreeGems());
             Add("Next ad FAILS", () => { if (Svc.Ads is SharedAdService a) a.FailNext = true; });
 
             Section("Metrics and tuning");

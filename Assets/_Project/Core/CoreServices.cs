@@ -299,30 +299,41 @@ namespace TerritoryIO.V2
     public interface IPurchaseService
     {
         void Buy(string productId, Action<bool> onDone);
+        /// <summary>The price in the player's currency, or null while the store has not answered yet.</summary>
         string GetLocalizedPrice(string productId, string fallback);
+        /// <summary>Asks the store for its prices (again).</summary>
+        void RefreshPrices();
         void RestorePurchases(Action<int> onDone);
     }
 
-    /// <summary>Pretend store: every purchase works after a short wait (the debug panel can make the next one fail).</summary>
+    /// <summary>
+    /// Pretend store: every purchase works after a short wait, and prices arrive a moment after they are asked for
+    /// (the debug panel can make the next purchase fail, or make the prices unavailable).
+    /// </summary>
     public class MockPurchaseService : IPurchaseService
     {
         public bool FailNext;
+        public bool PricesUnavailable;
+        private bool pricesReady;
         public readonly HashSet<string> Owned = new HashSet<string>();
 
         public void Buy(string productId, Action<bool> onDone)
         {
-            Svc.Analytics.Log("purchase_started", "item", productId);
             bool ok = !FailNext && Svc.Online.IsOnline;
             FailNext = false;
             Svc.Runner.After(0.6f, () =>
             {
                 if (ok) Owned.Add(productId);
-                Svc.Analytics.Log(ok ? "purchase_succeeded" : "purchase_failed", "item", productId);
                 onDone?.Invoke(ok);
             });
         }
 
-        public string GetLocalizedPrice(string productId, string fallback) => fallback;
+        public string GetLocalizedPrice(string productId, string fallback) => pricesReady && !PricesUnavailable ? fallback : null;
+
+        public void RefreshPrices()
+        {
+            if (!pricesReady) Svc.Runner.After(0.6f, () => { if (Svc.Online.IsOnline) pricesReady = true; });
+        }
 
         public void RestorePurchases(Action<int> onDone) => Svc.Runner.After(0.5f, () => onDone?.Invoke(0));
     }

@@ -365,7 +365,7 @@ namespace TerritoryIO.V2
         [Tooltip("First season start, UTC (yyyy-MM-dd). Seasons follow each other.")]
         public string firstSeasonStart = "2026-12-14";
         public string goldPassProductId = "gold_pass_7d";
-        public string goldPassPrice = "$4.99";
+        public string goldPassPrice = "$5.00";
         public float goldPassDays = 7f;
         public string goldBenefits = "Gold reward on every level|Claim all levels you already reached|More gems and fuel";
         [Tooltip("Hours before the end to warn the player.")]
@@ -503,6 +503,8 @@ namespace TerritoryIO.V2
         public int giftResetHourUtc = 0;
         public List<WeightedReward> freeGiftTable = new List<WeightedReward>();
         public List<WeightedReward> adGiftTable = new List<WeightedReward>();
+        [Tooltip("Store prices not loaded yet: seconds between tries.")]
+        public float priceRetrySeconds = 3f;
         public bool noAdsOffer = false;
         public string noAdsPrice = "$2.99";
 

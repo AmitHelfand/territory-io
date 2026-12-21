@@ -117,7 +117,7 @@
     "seasonDays": 7,
     "firstSeasonStart": "2026-12-14",
     "goldPassProductId": "gold_pass_7d",
-    "goldPassPrice": "$4.99",
+    "goldPassPrice": "$5.00",
     "goldPassDays": 7,
     "goldBenefits": "Gold reward on every level|Claim all levels you already reached|More gems and fuel",
     "endWarningHours": 24,
@@ -606,6 +606,7 @@
     "freeGemsCooldownHours": 24,
     "adGiftsPerDay": 1,
     "giftResetHourUtc": 0,
+    "priceRetrySeconds": 3,
     "noAdsOffer": false,
     "noAdsPrice": "$2.99",
     "promos": [
