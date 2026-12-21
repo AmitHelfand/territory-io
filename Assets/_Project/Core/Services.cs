@@ -61,19 +61,26 @@ namespace TerritoryIO.V2
             Ads = new SharedAdService { Seconds = Config.balance.adSeconds };
             Purchases = new MockPurchaseService();
 
-            TerritoryIO.Gameplay.Haptics.Enabled = Save.Data.haptics;
-            Sfx.Enabled = Save.Data.sound;
+            ApplyFeel();
             Ready = true;
             Svc.Analytics.Log("app_started", "install", Save.Data.installId.Substring(0, 8), "group", AbGroup);
             Online.Begin(Config.balance.backOfficeUrl, Config.balance.onlineCheckSeconds);
         }
 
         /// <summary>Called after the back office values arrived: lets services re-read lists that changed.</summary>
+        /// <summary>Sound and vibration come from the back office only (Amit, 2026-12-21: no settings screen in the game).</summary>
+        private static void ApplyFeel()
+        {
+            TerritoryIO.Gameplay.Haptics.Enabled = Config.balance.vibrationOn;
+            Sfx.Enabled = Config.balance.soundOn;
+        }
+
         public static void ConfigChanged()
         {
             Config.EnsureDefaults();
             Ads = Ads ?? new SharedAdService();
             if (Ads is SharedAdService s) s.Seconds = Config.balance.adSeconds;
+            ApplyFeel();
             Missions.Refresh();
             Trading.Refresh();
         }

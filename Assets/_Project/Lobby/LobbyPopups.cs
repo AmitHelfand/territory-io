@@ -55,55 +55,6 @@ namespace TerritoryIO.V2
         }
     }
 
-    /// <summary>Settings: sound, haptics (PRD FB-5), restore purchases, your name, switch to version 1, debug panel in dev builds.</summary>
-    public class SettingsPanel : Screen2
-    {
-        private UButton sound, haptics;
-
-        public void Init()
-        {
-            MakeCanvas(110);
-            Ui.Dim(safe, Close);
-            card = Ui.Panel(safe, "Settings", new Vector2(880, 1300), Close, out var inside);
-            var D = Svc.Save.Data;
-            Ui.Ink(inside, "Your name", 36, Ui.Top, new Vector2(0, -80), new Vector2(600, 50));
-            var field = TerritoryIO.View.UiKit.InputField(inside, D.playerName, new Vector2(0, 0), new Vector2(560, 100), 44, 14, v =>
-            {
-                if (!string.IsNullOrWhiteSpace(v)) { Svc.Save.Data.playerName = v.Trim(); Svc.Save.MarkDirty(); }
-            });
-            var frt = (RectTransform)field.transform;
-            frt.anchorMin = frt.anchorMax = Ui.Top; frt.anchoredPosition = new Vector2(0, -160);
-            field.textComponent.font = Ui.Body;
-
-            sound = Ui.Button(inside, "", ButtonStyle.Secondary, Ui.Top, new Vector2(0, -310), new Vector2(560, 120), () =>
-            {
-                Svc.Save.Data.sound = !Svc.Save.Data.sound; Sfx.Enabled = Svc.Save.Data.sound; Svc.Save.MarkDirty(); Labels();
-            }, 46);
-            haptics = Ui.Button(inside, "", ButtonStyle.Secondary, Ui.Top, new Vector2(0, -450), new Vector2(560, 120), () =>
-            {
-                Svc.Save.Data.haptics = !Svc.Save.Data.haptics; TerritoryIO.Gameplay.Haptics.Enabled = Svc.Save.Data.haptics; Svc.Save.MarkDirty(); Labels();
-            }, 46);
-            Labels();
-            Ui.Button(inside, "Restore purchases", ButtonStyle.Wood, Ui.Top, new Vector2(0, -590), new Vector2(560, 110), () =>
-                Svc.Purchases.RestorePurchases(n => Toast.Show(n > 0 ? $"{n} purchases restored" : "Nothing to restore")), 40);
-            Ui.Button(inside, "Play version 1", ButtonStyle.Wood, Ui.Top, new Vector2(0, -720), new Vector2(560, 110), () =>
-            {
-                Screen.orientation = ScreenOrientation.AutoRotation;
-                Scenes.Load(Scenes.Version1);
-            }, 40);
-            if (Debug.isDebugBuild)
-                Ui.Button(inside, "Debug panel", ButtonStyle.Danger, Ui.Top, new Vector2(0, -850), new Vector2(560, 110), () => { Close(); Screen2.Create<DebugPanel>().Init(); }, 40);
-            Ui.Ink(inside, $"Version 2  ·  {Application.version}  ·  group {Svc.AbGroup}\n{Svc.Online.LastStatus}", 26, Ui.Bottom, new Vector2(0, 60), new Vector2(760, 90));
-            Open();
-        }
-
-        private void Labels()
-        {
-            sound.SetLabel("Sound: " + (Svc.Save.Data.sound ? "ON" : "OFF"));
-            haptics.SetLabel("Vibration: " + (Svc.Save.Data.haptics ? "ON" : "OFF"));
-        }
-    }
-
     /// <summary>Tiers (PRD: content open). A placeholder ladder by stars, with a back button.</summary>
     public class TiersScreen : Screen2
     {

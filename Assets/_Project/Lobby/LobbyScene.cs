@@ -30,12 +30,20 @@ namespace TerritoryIO.V2
         private Text playLevel, seasonTimer;
         private LandView land;
         private string leftKeys = "", rightKeys = "";
-        private float nextRefresh;
-        private static readonly List<WidgetItem> NoWidgets = new List<WidgetItem>();
+        private float nextRefresh, openedAt;
+
+        /// <summary>PRD lobby 7: on first launch (no game played yet) the widget slots are mostly empty.</summary>
+        private static List<WidgetItem> FirstLaunchCap(List<WidgetItem> items)
+        {
+            int cap = Svc.Config.balance.firstLaunchWidgetsPerRail;
+            if (Svc.Save.Data.gamesPlayed > 0 || cap < 0 || items.Count <= cap) return items;
+            return items.GetRange(0, cap);
+        }
 
         private void Start()
         {
             Instance = this;
+            openedAt = Time.realtimeSinceStartup;
             Svc.Init();
             Screen.orientation = ScreenOrientation.Portrait;
             if (Camera.main == null) new GameObject("Main Camera", typeof(Camera)).tag = "MainCamera";
@@ -88,11 +96,10 @@ namespace TerritoryIO.V2
             var bar = Ui.Image(safe, "TopBar", new Color(Theme.Outline.r, Theme.Outline.g, Theme.Outline.b, 0.25f), Icons.White).rectTransform;
             bar.anchorMin = new Vector2(0, 1); bar.anchorMax = new Vector2(1, 1); bar.pivot = new Vector2(0.5f, 1);
             bar.sizeDelta = new Vector2(0, 170); bar.anchoredPosition = Vector2.zero;
-            Counter(bar, Currency.Coins, new Vector2(-390, -85));
-            Counter(bar, Currency.Gems, new Vector2(-80, -85));
-            Counter(bar, Currency.Fuel, new Vector2(230, -85));
-            var gear = Ui.IconButton(bar, "gear", ButtonStyle.Wood, new Vector2(1, 1), new Vector2(-75, -85), 120, OpenSettings);
-            gear.Root.pivot = Ui.Center;
+            // no Settings button: Amit (2026-12-21) moved every setting to the back office
+            Counter(bar, Currency.Coins, new Vector2(-330, -85));
+            Counter(bar, Currency.Gems, new Vector2(0, -85));
+            Counter(bar, Currency.Fuel, new Vector2(330, -85));
 
             offlineBar = Ui.Box(safe, "Offline", Ui.Top, new Vector2(0, -200), new Vector2(980, 80), Theme.BarnRed, 4f, true);
             Ui.Label(offlineBar, "Offline: purchases, ads and the tournament are off", 32, Theme.White, Ui.Center, Vector2.zero, new Vector2(960, 70));
@@ -132,8 +139,8 @@ namespace TerritoryIO.V2
         private void CurrencyTapped(Currency c)
         {
             Svc.Analytics.Log("currency_tapped", "currency", c);
-            if (c == Currency.Fuel) OpenFuel();
-            else OpenStore(c == Currency.Gems ? "gems" : c == Currency.Coins ? "coins" : "");
+            // PRD TB-4: every currency opens its own section of the Store
+            OpenStore(c == Currency.Gems ? "gems" : c == Currency.Coins ? "coins" : c == Currency.Fuel ? "fuel" : "");
         }
 
         // ------------------------------------------------------------------ rails
@@ -241,11 +248,8 @@ namespace TerritoryIO.V2
             DebugPanel.Hotkey();
             if (Time.unscaledTime < nextRefresh) return;
             nextRefresh = Time.unscaledTime + 0.5f;
-            // first launch: the rails stay empty until the player has played a little (PRD lobby 7)
-            var bal = Svc.Config.balance;
-            int games = Svc.Save.Data.gamesPlayed;
-            FillRail(leftRail, MockLeft != null ? MockLeft.Items() : games >= bal.liveOpsWidgetsAfterGames ? LiveOpsFeed.Items() : NoWidgets, "left", ref leftKeys);
-            FillRail(rightRail, MockRight != null ? MockRight.Items() : games >= bal.promoWidgetsAfterGames ? PromoFeed.Items() : NoWidgets, "right", ref rightKeys);
+            FillRail(leftRail, MockLeft != null ? MockLeft.Items() : FirstLaunchCap(LiveOpsFeed.Items()), "left", ref leftKeys);
+            FillRail(rightRail, MockRight != null ? MockRight.Items() : FirstLaunchCap(PromoFeed.Items()), "right", ref rightKeys);
             storeDot.gameObject.SetActive(Svc.Store.HasDot);
             seasonDot.gameObject.SetActive(Svc.Missions.AnyClaimable || Svc.Season.AnyClaimable);
             tradingDot.gameObject.SetActive(Svc.Trading.HasNew);
@@ -267,7 +271,7 @@ namespace TerritoryIO.V2
         public void Play()
         {
             int fuel = Svc.Currency.Get(Currency.Fuel);
-            Svc.Analytics.Log("play_pressed", "fuel", fuel);
+            Svc.Analytics.Log("play_pressed", "fuel", fuel, "seconds_in_lobby", Mathf.RoundToInt(Time.realtimeSinceStartup - openedAt)); // PRD lobby 9: time from lobby open to Play
             if (!Svc.Currency.TrySpend(Currency.Fuel, Svc.Config.balance.fuelPerRound, "round")) { OpenFuel(); return; }
             RoundSetup.Next = Svc.Progress.MainSetup();
             Scenes.Load(Scenes.Round);
@@ -285,168 +289,11 @@ namespace TerritoryIO.V2
         public void OpenSeason() => Screen2.Create<SeasonPassScreen>().Init();
         public void OpenTrading() => Screen2.Create<TradingScreen>().Init();
         public void OpenTiers() => Screen2.Create<TiersScreen>().Init();
-        public void OpenSettings() => Screen2.Create<SettingsPanel>().Init();
         public void OpenFuel() => Screen2.Create<FuelPopup>().Init();
         public void OpenEvent(ActiveEvent ev) => Screen2.Create<EventInfoPopup>().Init(ev);
 
         public RectTransform TradingButton => tradingButton;
         public void ResetRails() { leftKeys = rightKeys = "~"; }
-    }
-
-    // ============================================================================================ land view
-    /// <summary>The scrollable, zoomable land (PRD LD-1..6): fog on locked tiles, fields on unlocked ones.</summary>
-    public class LandView : MonoBehaviour
-    {
-        private const float TileSize = 230f;
-        private ScrollRect scroll;
-        private RectTransform content;
-        private LobbyScene lobby;
-        private readonly List<(RectTransform rt, Image face, Image icon, RectTransform bar, Text badge)> tiles = new List<(RectTransform, Image, Image, RectTransform, Text)>();
-        private int shownUnlocked = -1;
-        private float zoom = 1f;
-
-        public static LandView Build(RectTransform parent, LobbyScene lobby)
-        {
-            var go = new GameObject("Land", typeof(RectTransform), typeof(Image), typeof(ScrollRect), typeof(RectMask2D));
-            var rt = (RectTransform)go.transform;
-            rt.SetParent(parent, false);
-            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
-            rt.offsetMin = new Vector2(0, 300); rt.offsetMax = new Vector2(0, -170);
-            go.GetComponent<Image>().color = new Color(0, 0, 0, 0.001f);
-            var v = go.AddComponent<LandView>();
-            v.lobby = lobby;
-            v.scroll = go.GetComponent<ScrollRect>();
-            v.scroll.horizontal = v.scroll.vertical = true;
-            v.scroll.movementType = ScrollRect.MovementType.Clamped; // PRD LD-4: clamped to the land, with inertia
-            v.scroll.inertia = true;
-            v.scroll.decelerationRate = 0.12f;
-            v.scroll.viewport = rt;
-            v.content = new GameObject("Content", typeof(RectTransform)).GetComponent<RectTransform>();
-            v.content.SetParent(rt, false);
-            v.scroll.content = v.content;
-            v.BuildTiles();
-            return v;
-        }
-
-        private void BuildTiles()
-        {
-            var L = Svc.Land;
-            int w = L.Width, h = L.Height;
-            content.sizeDelta = new Vector2(w * TileSize + 400, h * TileSize + 400);
-            content.anchorMin = content.anchorMax = content.pivot = new Vector2(0.5f, 0.5f);
-            var water = Ui.Image(content, "Water", Theme.SkyLight, Icons.Rounded);
-            Ui.Stretch(water.rectTransform);
-            for (int i = 0; i < w * h; i++)
-            {
-                int x = i % w, y = i / w;
-                var pos = new Vector2((x - (w - 1) * 0.5f) * TileSize, (y - (h - 1) * 0.5f) * TileSize);
-                var box = Ui.Box(content, "Tile" + i, Ui.Center, pos, new Vector2(TileSize - 10, TileSize - 10), Theme.Grass, 4f);
-                var face = box.Find("Face").GetComponent<Image>();
-                var icon = Ui.Icon(box, Icons.Get("cloud", Theme.White), Ui.Center, new Vector2(0, 10), 120);
-                var bar = Ui.Bar(box, Ui.Bottom, new Vector2(0, 24), new Vector2(170, 28), Theme.Wheat);
-                var badge = Ui.Label(box, "", 40, Theme.White, new Vector2(1, 1), new Vector2(-30, -30), new Vector2(60, 60));
-                var btn = box.gameObject.AddComponent<Button>();
-                btn.targetGraphic = face;
-                box.GetComponent<Image>().raycastTarget = true;
-                int tile = i;
-                btn.onClick.AddListener(() => Tap(tile));
-                tiles.Add((box, face, icon, bar, badge));
-            }
-            // start centred on the farm
-            content.anchoredPosition = Vector2.zero;
-            gameObject.AddComponent<LandZoom>().Init(this);
-            Refresh();
-        }
-
-        public void SetZoom(float z)
-        {
-            var b = Svc.Config.balance;
-            zoom = Mathf.Clamp(z, b.landMinZoom, b.landMaxZoom);
-            content.localScale = Vector3.one * zoom;
-        }
-
-        public float Zoom => zoom;
-
-        public void Refresh()
-        {
-            var L = Svc.Land;
-            for (int i = 0; i < tiles.Count; i++)
-            {
-                var t = tiles[i];
-                bool on = L.IsUnlocked(i);
-                if (on)
-                {
-                    float g = L.Growth(i);
-                    t.face.color = Color.Lerp(Theme.Hex("#A07A4A"), Theme.Grass, 0.35f + 0.65f * g);
-                    t.icon.sprite = Icons.Crop(L.CropOf(i));
-                    t.icon.rectTransform.localScale = Vector3.one * Mathf.Lerp(0.4f, 1f, g);
-                    t.bar.parent.gameObject.SetActive(g < 1f);
-                    if (g < 1f) Ui.SetBar(t.bar, g);
-                    t.badge.text = g >= 1f ? "!" : "";
-                    var wig = t.icon.GetComponent<Wiggle>();
-                    if (g >= 1f && wig == null) t.icon.gameObject.AddComponent<Wiggle>();
-                    if (g < 1f && wig != null) { Destroy(wig); t.icon.transform.localRotation = Quaternion.identity; }
-                }
-                else
-                {
-                    bool frontier = L.IsFrontier(i);
-                    t.face.color = frontier ? Theme.Disabled : Color.Lerp(Theme.Disabled, Theme.SkyLight, 0.5f);
-                    t.icon.sprite = Icons.Get(frontier ? "lock" : "cloud", frontier ? Theme.Wood : Theme.White);
-                    t.icon.rectTransform.localScale = Vector3.one;
-                    t.bar.parent.gameObject.SetActive(false);
-                    t.badge.text = "";
-                }
-            }
-            shownUnlocked = L.Unlocked;
-        }
-
-        /// <summary>The newest tiles fade and scale in (PRD LD-3).</summary>
-        public void PlayReveals(int n)
-        {
-            if (n <= 0) return;
-            var order = Svc.Land.Order;
-            for (int k = 0; k < n; k++)
-            {
-                int idx = Svc.Land.Unlocked - 1 - k;
-                if (idx < 0) break;
-                var rt = tiles[order[idx]].rt;
-                StartCoroutine(Reveal(rt, k * 0.25f));
-            }
-            Toast.Show(n == 1 ? "New land unlocked!" : $"{n} new fields unlocked!");
-        }
-
-        private IEnumerator Reveal(RectTransform rt, float delay)
-        {
-            rt.localScale = Vector3.one * 0.3f;
-            yield return new WaitForSecondsRealtime(0.3f + delay);
-            Sfx.Play(Sfx.Kind.Claim, 0.5f);
-            yield return Tween.Punch(rt, 1f, 0.45f);
-        }
-
-        private void Tap(int tile)
-        {
-            var L = Svc.Land;
-            if (L.IsUnlocked(tile))
-            {
-                if (L.Growth(tile) >= 1f)
-                {
-                    string crop = L.CropOf(tile);
-                    if (L.Harvest(tile))
-                    {
-                        Sfx.Play(Sfx.Kind.Coin, 0.6f);
-                        var src = tiles[tile].icon;
-                        var copy = Instantiate(src.gameObject, transform.root).GetComponent<RectTransform>();
-                        var target = lobby != null && lobby.TradingButton != null ? lobby.TradingButton.position : src.transform.position;
-                        StartCoroutine(Tween.Fly(copy, src.transform.position, target, 0.6f, null));
-                        Toast.Show($"+{Svc.Config.balance.fieldYield} {Svc.Config.crops.Get(crop).name} (in Trading)");
-                        Refresh();
-                    }
-                }
-                else Toast.Show("Ready in " + TimeService.Format(L.UntilReady(tile)));
-            }
-            else if (L.IsFrontier(tile)) Toast.Show(L.UnlockHint());
-            else Toast.Show("Keep playing to explore more land");
-        }
     }
 
     /// <summary>Pinch to zoom on phones, mouse wheel on PC (PRD: min/max configurable).</summary>

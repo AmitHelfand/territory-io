@@ -78,6 +78,7 @@ namespace TerritoryIO.V2
                 Ui.Label(row, "You're offline: buying is off until you're back online.", 34, Theme.BarnRed, Ui.Center, Vector2.zero, new Vector2(W, 80), TextAnchor.MiddleCenter, true, false);
             }
             Promo(); Pass();
+            Fuel();
             Header("gems", "Gems");
             OfferRow(Svc.Store.Config.gemPacks, true);
             Header("coins", "Coins");
@@ -196,6 +197,50 @@ namespace TerritoryIO.V2
                 if (why == "not_enough_gems") { Toast.Show("Not enough gems. Get more here:"); StartCoroutine(ScrollTo("gems")); }
                 else if (why == "not_enough_coins") { Toast.Show("Not enough coins"); StartCoroutine(ScrollTo("coins")); }
             });
+        }
+
+        // ------------------------------------------------------------------ fuel (the lobby's fuel counter opens here, PRD lobby TB-4)
+        private void Fuel()
+        {
+            Header("fuel", "Fuel");
+            var b = Svc.Config.balance;
+            var row = Ui.Row(content, W, 220, "Fuel");
+            var box = Ui.Box(row, "Fuel", Ui.Center, Vector2.zero, new Vector2(W, 210), Theme.Hex("#FBE3C8"));
+            Ui.Icon(box, Icons.Get("fuel", Theme.CurrencyColor(Currency.Fuel)), new Vector2(0, 0.5f), new Vector2(100, 0), 130);
+            int fuel = Svc.Currency.Get(Currency.Fuel);
+            Ui.Ink(box, $"Fuel {fuel}/{b.fuelMax}", 44, new Vector2(0, 0.5f), new Vector2(330, 30), new Vector2(300, 60), TextAnchor.MiddleLeft, false);
+            var timer = Ui.Ink(box, "", 28, new Vector2(0, 0.5f), new Vector2(330, -30), new Vector2(300, 50), TextAnchor.MiddleLeft);
+            StartCoroutine(FuelTimer(timer));
+            var fill = Ui.Button(box, $"Fill  {b.fuelRefillGems}", ButtonStyle.Premium, new Vector2(1, 0.5f), new Vector2(b.fuelAdAmount > 0 ? -330 : -150, 0), new Vector2(230, 110), () =>
+            {
+                int missing = b.fuelMax - Svc.Currency.Get(Currency.Fuel);
+                if (missing <= 0) { Toast.Show("Your tank is full"); return; }
+                if (!Svc.Currency.TrySpend(Currency.Gems, b.fuelRefillGems, "fuel_refill")) { Toast.Show("Not enough gems. Get more here:"); StartCoroutine(ScrollTo("gems")); return; }
+                Svc.Currency.Add(Currency.Fuel, missing, "fuel_refill");
+                Sfx.Play(Sfx.Kind.Claim);
+                Rebuild();
+            }, 40, "gem");
+            if (fill.IconImage != null) fill.IconImage.sprite = Icons.Get("gem", Theme.CurrencyColor(Currency.Gems));
+            if (b.fuelAdAmount > 0)
+            {
+                var ad = Ui.Button(box, $"+{b.fuelAdAmount}", ButtonStyle.Ad, new Vector2(1, 0.5f), new Vector2(-110, 0), new Vector2(180, 110), () =>
+                    Svc.Ads.ShowRewarded("fuel_refill", ok =>
+                    {
+                        if (!ok) { Toast.Show("The ad didn't play. Try again later."); return; }
+                        Svc.Currency.Add(Currency.Fuel, b.fuelAdAmount, "fuel_ad");
+                        Rebuild();
+                    }), 44, "ad");
+                ad.SetEnabled(Svc.Online.IsOnline, ButtonStyle.Ad);
+            }
+        }
+
+        private IEnumerator FuelTimer(Text t)
+        {
+            while (t != null)
+            {
+                t.text = Svc.Currency.Get(Currency.Fuel) >= Svc.Currency.FuelMax ? "Tank full" : "+1 in " + TimeService.Format(Svc.Currency.UntilNextFuel());
+                yield return new WaitForSecondsRealtime(0.5f);
+            }
         }
 
         // ------------------------------------------------------------------ free gems slot
