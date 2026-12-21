@@ -96,10 +96,11 @@ namespace TerritoryIO.V2
             var bar = Ui.Image(safe, "TopBar", new Color(Theme.Outline.r, Theme.Outline.g, Theme.Outline.b, 0.25f), Icons.White).rectTransform;
             bar.anchorMin = new Vector2(0, 1); bar.anchorMax = new Vector2(1, 1); bar.pivot = new Vector2(0.5f, 1);
             bar.sizeDelta = new Vector2(0, 170); bar.anchoredPosition = Vector2.zero;
-            // no Settings button: Amit (2026-12-21) moved every setting to the back office
-            Counter(bar, Currency.Coins, new Vector2(-330, -85));
-            Counter(bar, Currency.Gems, new Vector2(0, -85));
-            Counter(bar, Currency.Fuel, new Vector2(330, -85));
+            Counter(bar, Currency.Coins, new Vector2(-390, -85));
+            Counter(bar, Currency.Gems, new Vector2(-80, -85));
+            Counter(bar, Currency.Fuel, new Vector2(230, -85));
+            var gear = Ui.IconButton(bar, "gear", ButtonStyle.Wood, new Vector2(1, 1), new Vector2(-75, -85), 120, OpenSettings); // PRD TB-5
+            gear.Root.pivot = Ui.Center;
 
             offlineBar = Ui.Box(safe, "Offline", Ui.Top, new Vector2(0, -200), new Vector2(980, 80), Theme.BarnRed, 4f, true);
             Ui.Label(offlineBar, "Offline: purchases, ads and the tournament are off", 32, Theme.White, Ui.Center, Vector2.zero, new Vector2(960, 70));
@@ -289,6 +290,7 @@ namespace TerritoryIO.V2
         public void OpenSeason() => Screen2.Create<SeasonPassScreen>().Init();
         public void OpenTrading() => Screen2.Create<TradingScreen>().Init();
         public void OpenTiers() => Screen2.Create<TiersScreen>().Init();
+        public void OpenSettings() => Screen2.Create<SettingsPanel>().Init();
         public void OpenFuel() => Screen2.Create<FuelPopup>().Init();
         public void OpenEvent(ActiveEvent ev) => Screen2.Create<EventInfoPopup>().Init(ev);
 

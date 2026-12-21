@@ -5,7 +5,7 @@ and checks that every requirement in it works in the game (version 2, `Assets/_P
 
 | # | Chapter | Status | PR |
 |---|---|---|---|
-| 1 | PRD: Lobby Screen | Done, round 2 (Hay Day look, no settings) | #24, round 2 PR |
+| 1 | PRD: Lobby Screen | Done, round 2 (Hay Day look) | #24, #25 |
 | 2 | PRD: Store | Next | |
 | 3 | PRD: Season Pass | | |
 | 4 | PRD: Core-Mode Produce, Crafting, and Trading | | |
@@ -15,8 +15,8 @@ and checks that every requirement in it works in the game (version 2, `Assets/_P
 ## Chapter 1: Lobby Screen
 
 Checked section by section against the PRD text as written (PRD app, "PRD: Lobby Screen", Draft v1).
-Round 1 (PR #24) closed the first gaps. Round 2 follows Amit's notes of 2026-12-21:
-the land must look like the Hay Day farm, and there are no settings in the game, only in the back office.
+Round 1 (PR #24) closed the first gaps. Round 2 (PR #25) follows Amit's notes of 2026-12-21:
+the land must look like the Hay Day farm. (Amit first asked to remove the in-game settings, then decided to keep them for now.)
 
 ### 1-3. Purpose, goals, non-goals
 | Item | Status |
@@ -30,7 +30,7 @@ the land must look like the Hay Day farm, and there are no settings in the game,
 ### 4. Layout (portrait)
 | Item | Status |
 |---|---|
-| Top bar: Coins, Gems, Fuel, Settings | Coins, Gems, Fuel done. **Settings removed** on Amit's decision (2026-12-21): see TB-5 |
+| Top bar: Coins, Gems, Fuel, Settings | Done |
 | Centre: scrollable land with fields | Done |
 | Left rail 3 live ops slots, right rail 3 promo slots | Done |
 | Bottom bar: Play centre, Store, Season Pass, Trading, Tiers | Done |
@@ -42,7 +42,7 @@ the land must look like the Hay Day farm, and there are no settings in the game,
 | TB-2 | Fuel as current/max | Done (the max follows the back office) | `LobbyScene.Update` |
 | TB-3 | Currency changes count up | Done | `UI/Ui.cs` `CountUpText` |
 | TB-4 | Tapping a currency opens its Store section | Done. Round 2: Fuel now opens the Store's new **Fuel** section (fill up with gems, or a rewarded ad) instead of a pop-up | `CurrencyTapped`, `StorePopup.Fuel` |
-| TB-5 | Settings button opens the settings panel | **Removed by Amit** (2026-12-21): "the only setting will be at the back office". Sound and vibration are Excel values for everyone (`soundOn`, `vibrationOn`). The player name stays "Farmer". The debug panel opens with 4 fingers in development builds | `Core/Services.cs` `ApplyFeel` |
+| TB-5 | Settings button opens the settings panel | Done: name, sound, vibration, restore purchases, version 1, debug panel (development builds; also 4 fingers) | `SettingsPanel` |
 
 ### 5.2 Land ("similar in spirit to the Hay Day meta")
 Drawn like a farm seen from above at an angle: diamond tiles, a farmyard with a barn, a farmhouse and a silo in

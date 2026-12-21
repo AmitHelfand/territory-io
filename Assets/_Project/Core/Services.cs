@@ -68,11 +68,11 @@ namespace TerritoryIO.V2
         }
 
         /// <summary>Called after the back office values arrived: lets services re-read lists that changed.</summary>
-        /// <summary>Sound and vibration come from the back office only (Amit, 2026-12-21: no settings screen in the game).</summary>
+        /// <summary>Sound and vibration: the player's choice in Settings.</summary>
         private static void ApplyFeel()
         {
-            TerritoryIO.Gameplay.Haptics.Enabled = Config.balance.vibrationOn;
-            Sfx.Enabled = Config.balance.soundOn;
+            TerritoryIO.Gameplay.Haptics.Enabled = Save.Data.haptics;
+            Sfx.Enabled = Save.Data.sound;
         }
 
         public static void ConfigChanged()

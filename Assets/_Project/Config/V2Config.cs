@@ -162,10 +162,6 @@ namespace TerritoryIO.V2
         [Tooltip("How many produce pills the round HUD shows (the largest first).")]
         public int hudMaxProducePills = 4;
 
-        [Header("Sound and vibration (no settings screen in the game: the back office decides)")]
-        public bool soundOn = true;
-        public bool vibrationOn = true;
-
         [Header("Lobby rails")]
         public bool showEmptyWidgetSlots = false;
         [Tooltip("PRD lobby 7 (first launch: widget slots mostly empty): widgets per rail before the first game. -1 = no limit.")]

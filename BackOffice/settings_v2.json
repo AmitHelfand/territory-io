@@ -43,8 +43,6 @@
     "produceKeptOnDeathPercent": 100,
     "loseProduceWithLand": false,
     "hudMaxProducePills": 4,
-    "soundOn": true,
-    "vibrationOn": true,
     "showEmptyWidgetSlots": false,
     "firstLaunchWidgetsPerRail": 1,
     "backOfficeUrl": "https://raw.githubusercontent.com/AmitHelfand/territory-io/main/BackOffice/settings_v2.json",

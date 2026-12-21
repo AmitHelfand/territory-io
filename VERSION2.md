@@ -21,7 +21,7 @@ Version 2 reuses only the parts of version 1 that are not game rules: the grid a
    The first time, Unity creates the 3 version 2 scenes by itself (Console: "Territory.io V2: scenes ready").
 3. Top menu **Territory.io → Version 2 → Open version 2 (then press Play)**.
 4. Press **Play** (▶). In the **Game** tab pick a portrait size (for example 1080x1920) so it looks like a phone.
-5. Back to version 1: **Territory.io → Version 2 → Open version 1** (version 2 has no settings screen).
+5. Back to version 1: **Territory.io → Version 2 → Open version 1**, or in the game Settings → **Play version 1**.
 
 If the menu is missing: look at the Console for red errors and send me a screenshot.
 If the scenes are missing: **Territory.io → Version 2 → Set up scenes**.
@@ -34,7 +34,7 @@ Then build as always (File → Build Profiles → Android → Build).
 
 ## What is inside (PRD sections)
 
-- **Lobby**: top bar (coins, gems, fuel with timer; no settings: sound and vibration are back office values), a
+- **Lobby**: top bar (coins, gems, fuel with timer, settings), a
   farm in the spirit of Hay Day seen from above at an angle: a farmyard with a barn, farmhouse and silo in the
   middle, ploughed fields with crops around it, wild forest under fog beyond, opening field by field as you pass
   levels (scroll, pinch or mouse wheel to zoom, tap a ripe field to harvest), left and right rails with live events and
@@ -54,7 +54,7 @@ Then build as always (File → Build Profiles → Android → Build).
 - **Live ops events**: Survivor (closing frame), Team Battle (5 v 5), Race (scrolling, no trails), Maze, and the
   Kill Tournament with a leaderboard. A weekly calendar in the Excel decides which day each one is on.
 - **Tiers**: placeholder ladder by stars (the PRD leaves its content open).
-- **Debug panel** (development builds only): touch the screen with 4 fingers on a phone, or **F1** in the Editor: add currencies, skip time, force offline,
+- **Debug panel** (development builds only): Settings → Debug panel, 4 fingers on a phone, or **F1** in the Editor: add currencies, skip time, force offline,
   finish missions, season points, start any event, run the bot simulation, reset the save.
 
 ## Change values: the version 2 back office
@@ -91,7 +91,6 @@ All are values in the version 2 Excel, so you can change them without code:
 | Tournament players | bots fill a 30 place leaderboard | `liveOps.leaderboardSize`, `leaderboardTopKills` |
 | Lobby rails on first launch (PRD: "mostly empty") | 1 widget per rail until the first game | `balance.firstLaunchWidgetsPerRail` |
 | Farmyard in the middle of the land | 2 x 2 tiles | `balance.landYardSize` |
-| Sound and vibration (no settings screen) | both on | `balance.soundOn`, `vibrationOn` |
 
 ## Not real yet (needs accounts or decisions)
 

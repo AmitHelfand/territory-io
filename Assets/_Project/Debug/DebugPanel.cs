@@ -18,7 +18,7 @@ namespace TerritoryIO.V2
 #if ENABLE_INPUT_SYSTEM
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb != null && kb.f1Key.wasPressedThisFrame && Debug.isDebugBuild && FindObjectOfType<DebugPanel>() == null) Create<DebugPanel>().Init();
-            // on a phone (development builds only): touch the screen with 4 fingers (the Settings button that had it is gone)
+            // on a phone (development builds only): touch the screen with 4 fingers, or Settings > Debug panel
             var ts = UnityEngine.InputSystem.Touchscreen.current;
             if (ts != null && Debug.isDebugBuild && FindObjectOfType<DebugPanel>() == null)
             {
