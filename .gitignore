@@ -64,6 +64,17 @@ crashlytics-build.properties
 /[Aa]ssets/[Ss]treamingAssets/aa.meta
 /[Aa]ssets/[Ss]treamingAssets/aa/*
 
+# Unity Android build cache
+.utmp/
+
+# Debug folders Unity puts next to a build (never ship or commit them)
+*_BurstDebugInformation_DoNotShip/
+*_BackUpThisFolder_ButDontShipItWithYourGame/
+lib_burst_generated.txt
+
+# Excel lock files (exist only while a workbook is open)
+~$*.xls*
+
 # Old zip deliveries
 *.zip
 
