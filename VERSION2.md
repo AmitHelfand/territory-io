@@ -25,6 +25,7 @@ Version 2 reuses only the parts of version 1 that are not game rules: the grid a
 
 If the menu is missing: look at the Console for red errors and send me a screenshot.
 If the scenes are missing: **Territory.io → Version 2 → Set up scenes**.
+If Play shows only an empty blue screen: stop Play, choose **Open version 2** again (it repairs the scenes), then press Play.
 
 ## Which version the phone build starts with
 
