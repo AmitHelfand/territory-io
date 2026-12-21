@@ -8,7 +8,7 @@ namespace TerritoryIO.V2
     [Serializable] public class CropAmount { public string crop; public int amount; public CropAmount() { } public CropAmount(string c, int a) { crop = c; amount = a; } }
     [Serializable] public class CachedPrice { public string id; public string price; }
     [Serializable] public class FieldState { public int tile; public long plantedAt; }
-    [Serializable] public class MissionState { public string id; public string type; public string category; public string text; public int target; public int progress; public int reward; public int state; public float exact; }
+    [Serializable] public class MissionState { public string id; public string type; public string category; public string text; public int target; public int progress; public int reward; public int state; public float exact; public bool shown; }
     [Serializable] public class OrderState { public string template; public long readyAt; public bool empty; }
     [Serializable] public class EventProgress { public string key; public float best; public int kills; public int games; public bool claimed; public bool won; public long endsAt; public string type; }
 
@@ -45,10 +45,12 @@ namespace TerritoryIO.V2
         public int seasonId = -1;
         public int seasonPoints;
         public long goldPassUntil;
+        public int goldSeason = -1; // the season the gold pass was bought in: it always covers that whole season (PRD PB-4)
         public List<int> claimedFree = new List<int>();
         public List<int> claimedGold = new List<int>();
         public bool seasonIntroSeen;
-        public int lastSeasonEndNotified = -1;
+        public int endedLevel = -1; // level reached in the season that ended, until the player was told (-1 = nothing to tell)
+        public int endedLost;       // rewards of that season that were not claimed in time
 
         // tiers (lobby Tiers button dot)
         public int tierSeen;

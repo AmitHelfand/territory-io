@@ -68,6 +68,7 @@ namespace TerritoryIO.V2
 
             Section("Season pass");
             Add("+100 season points", () => Svc.Season.AddPoints(100, "debug"));
+            Add("Jump to the next season level", () => Svc.Season.DebugNextLevel());
             Add("Complete all missions", () => Svc.Missions.DebugCompleteAll());
             Add("Force daily reset", () => Svc.Missions.ForceReset());
             Add("Force season end", () => Svc.Season.DebugEndSeason());

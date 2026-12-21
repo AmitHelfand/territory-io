@@ -64,16 +64,9 @@ namespace TerritoryIO.V2
         }
 
         // ------------------------------------------------------------------ the stall
-        /// <summary>The safe area in canvas units, worked out here because the canvas gets its scale one frame later.</summary>
-        private static Vector2 SafeSize()
-        {
-            float byWidth = Mathf.Log(Mathf.Max(1, Screen.width) / 1080f, 2f), byHeight = Mathf.Log(Mathf.Max(1, Screen.height) / 1920f, 2f);
-            return Screen.safeArea.size / Mathf.Pow(2f, (byWidth + byHeight) * 0.5f);
-        }
-
         private void BuildStall()
         {
-            Vector2 room = SafeSize();
+            Vector2 room = Ui.SafeSize();
             // the lobby's top bar and a strip of the farm stay visible around the stall (PRD PS-1)
             var size = new Vector2(Mathf.Min(960, room.x - 60), Mathf.Min(1640, room.y - 360));
             var hit = Ui.Image(safe, "Stall", new Color(0, 0, 0, 0), Icons.White);

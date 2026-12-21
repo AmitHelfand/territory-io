@@ -6,9 +6,9 @@ and checks that every requirement in it works in the game (version 2, `Assets/_P
 | # | Chapter | Status | PR |
 |---|---|---|---|
 | 1 | PRD: Lobby Screen | Done, round 2 (Hay Day look) | #24, #25 |
-| 2 | PRD: Store | Done, waiting for Amit to try it in Unity | #28 |
-| 3 | PRD: Season Pass | Next | |
-| 4 | PRD: Core-Mode Produce, Crafting, and Trading | | |
+| 2 | PRD: Store | Done | #28 |
+| 3 | PRD: Season Pass | Done, waiting for Amit to try it in Unity | #29 |
+| 4 | PRD: Core-Mode Produce, Crafting, and Trading | Next | |
 | 5 | PRD: Live Ops Events | | |
 | 6 | PRD: Difficulty and Excitement Metrics | | |
 
@@ -174,3 +174,64 @@ with section and item, purchases with price and currency, `ad_gems_offered` when
 - Free gems sit above the daily gift.
 - Fuel refills are sold in the store (10 gems to fill, or an ad for 1) and in the "Not enough fuel" pop-up.
 - No Ads purchase: not built.
+
+## Chapter 3: Season Pass
+
+Checked section by section against the PRD text as written (PRD app, "PRD: Season Pass", Draft v1).
+Preview: `Docs/v2-season-pass-preview.png` (drawn from the real code outside Unity).
+
+### 5. Daily missions
+| ID | Requirement | Status |
+|---|---|---|
+| 5.1 | 7 mission types; "single loop" = one trail-and-close | Done (sheet Missions) |
+| DM-1, DM-2 | Fixed number a day, balanced mix | Done: 3 a day from 3 different categories (`missionsPerDay`) |
+| DM-3 | Description, progress bar, reward | Done |
+| DM-4 | Progress in real time, in rounds and in the lobby | Fixed: the open screen did not refresh when progress changed |
+| DM-5 | Claim adds the currency and updates the bar | Fixed: the bar now runs up through the levels; messages no longer cover it |
+| DM-6 | Fixed daily reset; completed ones auto-claimed or lost | Done: 00:00 UTC, auto-claimed (`unclaimedAtReset`), also after several days closed |
+| DM-7, DM-8 | Targets grow with the level; all from config | Done |
+| 5.3 | Corn, levels, combat and land events exist | Done |
+
+### 6. Progression bar and rewards
+| ID | Requirement | Status |
+|---|---|---|
+| 6.1 | Track with the current level highlighted, free row on top, gold below, progress line | Fixed: the **next** level was highlighted, and there was no progress on the track |
+| PB-1 | Always see level, progress and the next few rewards | Fixed: rewards were only in the Rewards tab, and the bar had no numbers |
+| PB-2, PB-7 | One free and one gold reward per level, from config | Done (sheet Season levels) |
+| PB-3 | Gold visible but locked, clear upgrade button | Fixed: opens a Gold Pass pop-up on this screen (it used to leave for the Store); tapping a locked reward opens it too |
+| PB-4 | Buying unlocks gold for the current season, also for levels already passed | Done. Fixed: the pass always covers the whole season it was bought in, even if `goldPassDays` is short |
+| PB-5 | Claimed state is saved | Done |
+| PB-6 | Reaching a level grants the free reward immediately | Fixed: it had to be claimed by hand (`autoClaimFree`). Gold rewards are claimed by tap or "Claim all" |
+| PB-8 | Season timer | Done |
+
+### 7 and 8. Season currency, end of track
+| Item | Status |
+|---|---|
+| Only from missions, only fills the bar, cannot be spent | Done |
+| Themed name | **Seeds** for now (`currencyName`); the final name is open in the PRD |
+| Resets at season end with a clear warning | Fixed: a red strip in the last 24 hours (`endWarningHours`), not only a red timer |
+| Endless loop left open | Done: "More coming soon" at the end of the track |
+
+### 9. States and edge cases
+| Item | Status |
+|---|---|
+| All missions done | Done: live timer to the next ones |
+| Season ended | Fixed: a "New season!" message says the level reached and what was lost; it also works when the game was closed for days |
+| Offline | Fixed: last state shown, progress counts, claiming is off with an explanation |
+| First open | Done: short intro |
+| Tall and narrow phones | Fixed: the screen was wider than the phone |
+
+### 10 and 11. Analytics
+All events are sent. Fixed: `mission_shown` only when the player really sees the mission, once; `season_ended` knows if the
+player had the gold pass even when the game was opened days later.
+
+### Balance found while checking
+The 30 levels needed 6,150 points, but a player who does every mission gets about 140 a day (970 a season), so nobody could pass level 9.
+Now 885 in all: every mission every day reaches level 30 on the last day (sheet Season levels, column points).
+
+### 12. Open questions (defaults, all in the Excel)
+- Currency name: Seeds. Season: 7 days, 30 levels, 3 missions a day.
+- Unclaimed rewards at season end: lost (`unclaimedAtEnd` = `lost` or `give`).
+- Stars: a reward, not the unit of the bar.
+- Reroll for an ad: built, off (`missions.rerollEnabled`). Gold pass: $5.00, no level skips.
+- Endless loop: not designed, on purpose.

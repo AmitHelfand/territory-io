@@ -46,7 +46,7 @@ Then build as always (File → Build Profiles → Android → Build).
 - **Feedback tiers** (small / medium / large capture): screen pulse, particles, sound, vibration; A/B strength.
 - **Difficulty steps** by level range with A/B groups; **metrics** (close calls, big captures, early deaths, event
   density) saved to CSV, and a **bot simulation** to tune difficulty (Debug panel).
-- **Season Pass**: 30 levels, free and Gold track, season points from missions and events, Gold Pass (mock purchase).
+- **Season Pass**: 30 levels, free and Gold track, filled by Seeds (the season currency) that come only from daily missions. Free rewards arrive at once, gold rewards are tapped. Gold Pass (mock purchase) can be bought right on the screen.
 - **Daily missions**: 3 per day from 7 types, scaled by level, reset at 00:00 UTC.
 - **Market (store)**: a market stall that pops up over the dimmed lobby (X or a tap outside closes it): daily promo, Gold Pass, gem packs, coin offers, harvest offers, free gems for ads (1, 2, 3,
   then 24 hours), daily free gift + 1 ad gift. Purchases are **mock** (no real money) until a store is connected.
@@ -86,7 +86,10 @@ All are values in the version 2 Excel, so you can change them without code:
 | Bonus level | 40 s, 3 bots, coins 30 + 1 per land % | `balance.bonusSeconds`, `bonusBots`, `bonusCoinsMin`, `bonusCoinsPerPercent` |
 | Produce when you die | kept 100%, max 400 per level | `balance.produceKeptOnDeathPercent`, `produceCapPerLevel` |
 | Map edge in the main game | does not kill, you slide along it | `balance.bordersKill` |
-| Season | 7 days, 30 levels, first season 2026-12-14 | `season.*`, sheet **Season levels** |
+| Season | 7 days, 30 levels, first season 2026-12-14; 885 Seeds in all, about 6.5 days of doing every mission | `season.*`, sheet **Season levels** |
+| Season currency name | Seeds | `season.currencyName` |
+| Free rewards | given the moment the level is reached | `season.autoClaimFree` |
+| Rewards not claimed when the season ends | lost, with a warning 24 hours before (`give` = given automatically) | `season.unclaimedAtEnd`, `endWarningHours` |
 | Missions | 3 a day, autoclaim at reset, no reroll | `missions.*`, sheet **Missions** |
 | Ads | revive, free gems, ad gift, fuel; placeholder ad 15 s, no interstitial, no "x2 for an ad" in events | `balance.adSeconds`, `interstitialAfterGameOver`, sheet **Live events** `doubleRewardAd` |
 | Tournament players | bots fill a 30 place leaderboard | `liveOps.leaderboardSize`, `leaderboardTopKills` |
