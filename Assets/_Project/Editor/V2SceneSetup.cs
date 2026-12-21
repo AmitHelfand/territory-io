@@ -25,6 +25,8 @@ namespace TerritoryIO.V2.EditorTools
                 if (EditorApplication.isPlayingOrWillChangePlaymode) return;
                 if (!File.Exists(PathOf(Scenes.Boot)) || !File.Exists(PathOf(Scenes.Lobby)) || !File.Exists(PathOf(Scenes.Round)))
                     SetUp(false);
+                else
+                    RepairAll();
             };
         }
 
@@ -37,6 +39,7 @@ namespace TerritoryIO.V2.EditorTools
             Make(Scenes.Boot, typeof(BootScene));
             Make(Scenes.Lobby, typeof(LobbyScene));
             Make(Scenes.Round, typeof(RoundScene));
+            RepairAll();
             AddToBuild(false);
             AssetDatabase.SaveAssets();
             Debug.Log("Territory.io V2: scenes ready in " + Folder + " and added to the build.");
@@ -62,6 +65,63 @@ namespace TerritoryIO.V2.EditorTools
             EditorSceneManager.CloseScene(scene, true);
         }
 
+        /// <summary>Fixes scenes that were saved without their script, and puts missing ones back in the build.</summary>
+        private static void RepairAll()
+        {
+            Repair(Scenes.Boot, typeof(BootScene));
+            Repair(Scenes.Lobby, typeof(LobbyScene));
+            Repair(Scenes.Round, typeof(RoundScene));
+            AddToBuild(null);
+        }
+
+        /// <summary>
+        /// Puts a scene's script back when it is missing (the first V2_Boot was saved without BootScene, so Play
+        /// showed only the camera's blue). Does nothing when the scene is fine.
+        /// </summary>
+        private static void Repair(string name, System.Type component)
+        {
+            string path = PathOf(name);
+            if (!File.Exists(path)) return;
+            // a healthy scene file names its script's id
+            string guid = AssetDatabase.AssetPathToGUID(ScriptPath(component));
+            if (string.IsNullOrEmpty(guid) || File.ReadAllText(path).Contains(guid)) return;
+
+            var scene = SceneManager.GetSceneByPath(path);
+            bool wasOpen = scene.IsValid() && scene.isLoaded;
+            if (!wasOpen)
+            {
+                // Unity can't open a second scene next to a new, never saved one; "Open version 2" repairs it later
+                if (string.IsNullOrEmpty(SceneManager.GetActiveScene().path)) return;
+                scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+            }
+
+            GameObject holder = null;
+            foreach (var go in scene.GetRootGameObjects()) if (go.name == name) holder = go;
+            if (holder == null)
+            {
+                holder = new GameObject(name);
+                SceneManager.MoveGameObjectToScene(holder, scene);
+            }
+            var old = holder.GetComponent(component);
+            if (old != null) Object.DestroyImmediate(old);
+            GameObjectUtility.RemoveMonoBehavioursWithMissingScript(holder);
+            holder.AddComponent(component);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log($"Territory.io V2: repaired scene {name} (its script was missing).");
+            if (!wasOpen) EditorSceneManager.CloseScene(scene, true);
+        }
+
+        private static string ScriptPath(System.Type component)
+        {
+            foreach (var guid in AssetDatabase.FindAssets(component.Name + " t:MonoScript"))
+            {
+                string p = AssetDatabase.GUIDToAssetPath(guid);
+                if (Path.GetFileNameWithoutExtension(p) == component.Name) return p;
+            }
+            return "";
+        }
+
         /// <summary>Adds the version 2 scenes to File > Build Profiles. versionTwoFirst = version 2 starts on the phone.</summary>
         private static void AddToBuild(bool? versionTwoFirst)
         {
@@ -76,14 +136,16 @@ namespace TerritoryIO.V2.EditorTools
                 var first = versionTwoFirst.Value ? boot : v1;
                 if (first != null) { list.Remove(first); list.Insert(0, first); }
             }
-            EditorBuildSettings.scenes = list.ToArray();
+            if (versionTwoFirst.HasValue || list.Count != EditorBuildSettings.scenes.Length) EditorBuildSettings.scenes = list.ToArray();
         }
 
         [MenuItem("Territory.io/Version 2/Open version 2 (then press Play)", false, 2)]
         public static void OpenV2()
         {
             if (!File.Exists(PathOf(Scenes.Boot))) SetUp(false);
-            if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) EditorSceneManager.OpenScene(PathOf(Scenes.Boot));
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            EditorSceneManager.OpenScene(PathOf(Scenes.Boot));
+            RepairAll();
         }
 
         [MenuItem("Territory.io/Version 2/Open version 1", false, 3)]
