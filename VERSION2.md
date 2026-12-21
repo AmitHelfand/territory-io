@@ -34,8 +34,10 @@ Then build as always (File → Build Profiles → Android → Build).
 
 ## What is inside (PRD sections)
 
-- **Lobby**: top bar (coins, gems, fuel with timer, stars, settings), the farm land that grows as you pass levels
-  (scroll, pinch or mouse wheel to zoom, tap a ripe field to harvest), left and right rails with live events and
+- **Lobby**: top bar (coins, gems, fuel with timer, settings), a
+  farm in the spirit of Hay Day seen from above at an angle: a farmyard with a barn, farmhouse and silo in the
+  middle, ploughed fields with crops around it, wild forest under fog beyond, opening field by field as you pass
+  levels (scroll, pinch or mouse wheel to zoom, tap a ripe field to harvest), left and right rails with live events and
   offers, bottom bar Market / Season / **PLAY** / Trading / Tiers with red dots when something is waiting.
 - **Round**: capture land with your crop (corn). Kills, loops, trails, revive with a rewarded ad, results with
   produce flying into your crate. A level is passed when your best % adds up to 100% over tries; 100% in a single
@@ -52,7 +54,7 @@ Then build as always (File → Build Profiles → Android → Build).
 - **Live ops events**: Survivor (closing frame), Team Battle (5 v 5), Race (scrolling, no trails), Maze, and the
   Kill Tournament with a leaderboard. A weekly calendar in the Excel decides which day each one is on.
 - **Tiers**: placeholder ladder by stars (the PRD leaves its content open).
-- **Debug panel**: Settings → Debug panel (or **F1** in the Editor): add currencies, skip time, force offline,
+- **Debug panel** (development builds only): Settings → Debug panel, 4 fingers on a phone, or **F1** in the Editor: add currencies, skip time, force offline,
   finish missions, season points, start any event, run the bot simulation, reset the save.
 
 ## Change values: the version 2 back office
@@ -87,7 +89,8 @@ All are values in the version 2 Excel, so you can change them without code:
 | Missions | 3 a day, autoclaim at reset, no reroll | `missions.*`, sheet **Missions** |
 | Ads | revive, free gems, ad gift, fuel; placeholder ad 15 s, no interstitial, no "x2 for an ad" in events | `balance.adSeconds`, `interstitialAfterGameOver`, sheet **Live events** `doubleRewardAd` |
 | Tournament players | bots fill a 30 place leaderboard | `liveOps.leaderboardSize`, `leaderboardTopKills` |
-| Lobby rails on first launch (PRD: "mostly empty") | live ops and promos show after 1 game | `balance.liveOpsWidgetsAfterGames`, `promoWidgetsAfterGames` |
+| Lobby rails on first launch (PRD: "mostly empty") | 1 widget per rail until the first game | `balance.firstLaunchWidgetsPerRail` |
+| Farmyard in the middle of the land | 2 x 2 tiles | `balance.landYardSize` |
 
 ## Not real yet (needs accounts or decisions)
 

@@ -5,8 +5,9 @@ using UnityEngine;
 namespace TerritoryIO.V2
 {
     /// <summary>
-    /// The lobby land (PRD LD-1..6): a grid of tiles, locked (fog) or unlocked (a field). Tiles unlock from the
-    /// middle outward as the player progresses (back office: landUnlockRule = levels or stars). Every unlocked
+    /// The lobby land (PRD LD-1..6): a grid of tiles, locked (fog) or unlocked (a field). In the middle is the
+    /// farmyard (barn, farmhouse, silo; back office landYardSize), always open. Fields unlock around it, ring
+    /// by ring, as the player progresses (back office: landUnlockRule = levels or stars). Every unlocked
     /// tile is a field that grows a crop; when it is ready the player taps it to harvest (this is the "land
     /// farming loop" the season pass corn missions need).
     /// </summary>
@@ -19,7 +20,8 @@ namespace TerritoryIO.V2
         private readonly TimeService time;
         private readonly BalanceConfig cfg;
         private List<int> order;
-        private int orderW, orderH;
+        private int[] rank;
+        private int orderW, orderH, orderYard = -1;
         private SaveData D => save.Data;
 
         public LandProgressService(SaveService save, TimeService time, BalanceConfig cfg)
@@ -36,23 +38,40 @@ namespace TerritoryIO.V2
         public int Width => Mathf.Max(2, cfg.landWidth);
         public int Height => Mathf.Max(2, cfg.landHeight);
         public int TileCount => Width * Height;
-        public int Unlocked => Mathf.Min(TileCount, D.unlockedTiles);
+        /// <summary>Fields the land can have (every tile but the farmyard).</summary>
+        public int FieldTiles => Order.Count;
+        public int Unlocked => Mathf.Min(FieldTiles, D.unlockedTiles);
 
-        /// <summary>Tiles in unlock order: from the middle outward.</summary>
+        /// <summary>Side of the square farmyard in the middle (0 = no farmyard).</summary>
+        public int YardSize => Mathf.Clamp(cfg.landYardSize, 0, Mathf.Min(Width, Height) - 1);
+
+        /// <summary>A farmyard tile (barn, farmhouse, silo): always open, never a field.</summary>
+        public bool IsYard(int tile)
+        {
+            int k = YardSize;
+            if (k <= 0) return false;
+            int x0 = (Width - k) / 2, y0 = (Height - k) / 2, x = tile % Width, y = tile / Width;
+            return x >= x0 && x < x0 + k && y >= y0 && y < y0 + k;
+        }
+
+        /// <summary>Field tiles in unlock order: from the farmyard outward, ring by ring.</summary>
         public List<int> Order
         {
             get
             {
-                if (order != null && orderW == Width && orderH == Height) return order;
-                orderW = Width; orderH = Height;
+                if (order != null && orderW == Width && orderH == Height && orderYard == YardSize) return order;
+                orderW = Width; orderH = Height; orderYard = YardSize;
                 order = new List<int>();
-                for (int i = 0; i < TileCount; i++) order.Add(i);
+                for (int i = 0; i < TileCount; i++) if (!IsYard(i)) order.Add(i);
                 float cx = (Width - 1) * 0.5f, cy = (Height - 1) * 0.5f;
                 order.Sort((a, b) =>
                 {
                     float da = Dist(a, cx, cy), db = Dist(b, cx, cy);
                     return da != db ? da.CompareTo(db) : a.CompareTo(b);
                 });
+                rank = new int[TileCount];
+                for (int i = 0; i < rank.Length; i++) rank[i] = int.MaxValue;
+                for (int i = 0; i < order.Count; i++) rank[order[i]] = i;
                 return order;
             }
         }
@@ -63,7 +82,16 @@ namespace TerritoryIO.V2
             return Mathf.Max(Mathf.Abs(x), Mathf.Abs(y)) * 10f + Mathf.Atan2(y, x); // rings, then around
         }
 
-        public bool IsUnlocked(int tile) => Order.IndexOf(tile) < Unlocked;
+        public bool IsUnlocked(int tile)
+        {
+            if (tile < 0 || tile >= TileCount) return false;
+            if (IsYard(tile)) return true;
+            _ = Order; // builds the rank table
+            return rank[tile] < Unlocked;
+        }
+
+        /// <summary>An unlocked tile that is a field (not the farmyard).</summary>
+        public bool IsField(int tile) => !IsYard(tile) && IsUnlocked(tile);
 
         /// <summary>A locked tile next to an unlocked one (tapping it says how to unlock it, PRD LD-5).</summary>
         public bool IsFrontier(int tile)
@@ -97,7 +125,7 @@ namespace TerritoryIO.V2
             int target = cfg.landUnlockRule == "stars"
                 ? cfg.landStartUnlocked + D.stars / Mathf.Max(1, cfg.starsPerTile)
                 : cfg.landStartUnlocked + D.levelsPassed * Mathf.Max(0, cfg.tilesPerLevelPassed);
-            target = Mathf.Min(TileCount, target);
+            target = Mathf.Min(FieldTiles, target);
             while (D.unlockedTiles < target)
             {
                 int tile = Order[D.unlockedTiles];
@@ -112,7 +140,7 @@ namespace TerritoryIO.V2
         /// <summary>Unlocks one more tile (debug panel).</summary>
         public void DebugUnlock()
         {
-            if (D.unlockedTiles >= TileCount) return;
+            if (D.unlockedTiles >= FieldTiles) return;
             int tile = Order[D.unlockedTiles];
             D.unlockedTiles++;
             Plant(tile);
@@ -152,7 +180,7 @@ namespace TerritoryIO.V2
         /// <summary>0..1 growth of an unlocked tile's crop (1 = ready to harvest).</summary>
         public float Growth(int tile)
         {
-            if (!IsUnlocked(tile)) return 0f;
+            if (!IsField(tile)) return 0f;
             var f = Field(tile, true);
             float grow = Mathf.Max(1f, cfg.fieldGrowMinutes * 60f);
             return Mathf.Clamp01((time.Now - f.plantedAt) / grow);
@@ -166,7 +194,7 @@ namespace TerritoryIO.V2
 
         public bool Harvest(int tile)
         {
-            if (!IsUnlocked(tile) || Growth(tile) < 1f) return false;
+            if (!IsField(tile) || Growth(tile) < 1f) return false;
             var f = Field(tile, true);
             f.plantedAt = time.Now;
             string crop = CropOf(tile);

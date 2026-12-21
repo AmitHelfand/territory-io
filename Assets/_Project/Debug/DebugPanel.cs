@@ -18,6 +18,21 @@ namespace TerritoryIO.V2
 #if ENABLE_INPUT_SYSTEM
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb != null && kb.f1Key.wasPressedThisFrame && Debug.isDebugBuild && FindObjectOfType<DebugPanel>() == null) Create<DebugPanel>().Init();
+            // on a phone (development builds only): touch the screen with 4 fingers, or Settings > Debug panel
+            var ts = UnityEngine.InputSystem.Touchscreen.current;
+            if (ts != null && Debug.isDebugBuild && FindObjectOfType<DebugPanel>() == null)
+            {
+                int down = 0, started = 0;
+                foreach (var t in ts.touches)
+                {
+                    if (t.press.isPressed) down++;
+                    if (t.press.wasPressedThisFrame) started++;
+                }
+                if (down >= 4 && started > 0) Create<DebugPanel>().Init();
+            }
+#elif ENABLE_LEGACY_INPUT_MANAGER
+            if (Debug.isDebugBuild && FindObjectOfType<DebugPanel>() == null && (Input.GetKeyDown(KeyCode.F1) || (Input.touchCount >= 4 && Input.GetTouch(Input.touchCount - 1).phase == TouchPhase.Began)))
+                Create<DebugPanel>().Init();
 #endif
         }
 

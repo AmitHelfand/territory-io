@@ -105,6 +105,8 @@ namespace TerritoryIO.V2
         public int landWidth = 12;
         public int landHeight = 12;
         public int landStartUnlocked = 4;
+        [Tooltip("Side of the farmyard in the middle of the land (barn, farmhouse, silo), in tiles. 0 = no farmyard.")]
+        public int landYardSize = 2;
         [Tooltip("How the land grows: 'levels' = tiles per level passed, 'stars' = 1 tile per starsPerTile stars.")]
         public string landUnlockRule = "levels";
         public int tilesPerLevelPassed = 1;
@@ -162,10 +164,8 @@ namespace TerritoryIO.V2
 
         [Header("Lobby rails")]
         public bool showEmptyWidgetSlots = false;
-        [Tooltip("PRD lobby 7 (first launch: rails mostly empty): live ops widgets show after this many games (0 = from the start).")]
-        public int liveOpsWidgetsAfterGames = 1;
-        [Tooltip("Promo widgets show after this many games (0 = from the start).")]
-        public int promoWidgetsAfterGames = 1;
+        [Tooltip("PRD lobby 7 (first launch: widget slots mostly empty): widgets per rail before the first game. -1 = no limit.")]
+        public int firstLaunchWidgetsPerRail = 1;
 
         [Header("Back office")]
         public string backOfficeUrl = "https://raw.githubusercontent.com/AmitHelfand/territory-io/main/BackOffice/settings_v2.json";
