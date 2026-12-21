@@ -43,17 +43,19 @@ namespace TerritoryIO.V2
         // ------------------------------------------------------------------ daily promo
         public DailyPromo TodaysPromo => cfg.showDailyPromo && cfg.promos.Count > 0 ? cfg.promos[Mathf.Abs(Day) % cfg.promos.Count] : null;
         public bool PromoBought => D.promoBought;
+        public static string ProductId(DailyPromo p) => "promo_" + p.id;
 
         public void BuyPromo(Action<bool> done)
         {
             var p = TodaysPromo;
             if (p == null || D.promoBought) { done?.Invoke(false); return; }
-            Purchase("promo_" + p.id, ok =>
+            int day = Day;
+            Purchase(ProductId(p), p.price, ok =>
             {
                 if (ok)
                 {
                     foreach (var r in p.rewards) Svc.Currency.Grant(r, "daily_promo");
-                    D.promoBought = true;
+                    if (Day == day) D.promoBought = true; // bought across midnight: the new day's promo stays open
                     save.MarkDirty();
                     Svc.Analytics.Log("daily_promo_purchased", "id", p.id);
                 }
@@ -64,7 +66,8 @@ namespace TerritoryIO.V2
         // ------------------------------------------------------------------ gold pass
         public void BuyGoldPass(Action<bool> done)
         {
-            Purchase(Svc.Season.GoldProductId, ok =>
+            if (Svc.Season.GoldOwned) { done?.Invoke(false); return; }
+            Purchase(Svc.Season.GoldProductId, Svc.Season.GoldPrice, ok =>
             {
                 if (ok) Svc.Season.UnlockGoldPass();
                 done?.Invoke(ok);
@@ -75,10 +78,9 @@ namespace TerritoryIO.V2
         /// <summary>Buys an offer in its price currency. Returns a short reason when it can't ("not enough gems").</summary>
         public void BuyOffer(StoreOffer o, Action<bool, string> done)
         {
-            Svc.Analytics.Log("store_item_clicked", "item", o.id);
             if (o.priceCurrency == "RealMoney")
             {
-                Purchase(o.id, ok =>
+                Purchase(o.id, FallbackPrice(o), ok =>
                 {
                     if (ok) Svc.Currency.Grant(o.reward, "store_" + o.id);
                     done?.Invoke(ok, ok ? "" : "Purchase failed");
@@ -92,6 +94,7 @@ namespace TerritoryIO.V2
                 done?.Invoke(false, cur == Currency.Gems ? "not_enough_gems" : "not_enough_coins");
                 return;
             }
+            Svc.Analytics.Log("purchase_started", "item", o.id, "price", price, "currency", cur);
             Svc.Currency.Grant(o.reward, "store_" + o.id);
             Svc.Analytics.Log("purchase_succeeded", "item", o.id, "price", price, "currency", cur);
             done?.Invoke(true, "");
@@ -108,21 +111,43 @@ namespace TerritoryIO.V2
             return res;
         }
 
-        public string PriceLabel(StoreOffer o)
+        // ------------------------------------------------------------------ real-money prices and purchases
+        /// <summary>The Excel price of a real-money offer, as text. The store's local price replaces it.</summary>
+        public static string FallbackPrice(StoreOffer o) => "$" + o.price.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+
+        /// <summary>
+        /// The local price of a product (PRD Store 8): from the store, else the last one seen (offline), else null
+        /// (the store has not answered yet: show a skeleton and try again).
+        /// </summary>
+        public string RealPrice(string productId, string fallback)
         {
-            if (o.priceCurrency == "RealMoney") return Svc.Purchases.GetLocalizedPrice(o.id, "$" + o.price.ToString("0.00"));
-            return Mathf.RoundToInt(o.price).ToString();
+            string price = Svc.Online.IsOnline ? Svc.Purchases.GetLocalizedPrice(productId, fallback) : null;
+            var cached = D.priceCache.Find(c => c.id == productId);
+            if (string.IsNullOrEmpty(price)) return cached?.price;
+            if (cached == null) { cached = new CachedPrice { id = productId }; D.priceCache.Add(cached); }
+            if (cached.price != price) { cached.price = price; save.MarkDirty(); }
+            return price;
         }
 
-        private void Purchase(string productId, Action<bool> done)
+        /// <summary>True while a real-money purchase is waiting for the store (a second tap must not buy twice).</summary>
+        public bool Purchasing { get; private set; }
+
+        private void Purchase(string productId, string fallback, Action<bool> done)
         {
-            if (!Svc.Online.IsOnline) { Toast.Show("You're offline: purchases are off"); done?.Invoke(false); return; }
+            if (Purchasing) { done?.Invoke(false); return; }
+            if (!Svc.Online.IsOnline) { Toast.Show("You're offline: buying is off until you're back online."); done?.Invoke(false); return; }
+            string price = RealPrice(productId, fallback);
+            if (price == null) { Toast.Show("Prices are still loading. Try again in a moment."); done?.Invoke(false); return; }
+            Purchasing = true;
+            Svc.Analytics.Log("purchase_started", "item", productId, "price", price, "currency", "RealMoney");
             OnPurchaseStarted?.Invoke(productId);
             Svc.Purchases.Buy(productId, ok =>
             {
+                Purchasing = false;
+                Svc.Analytics.Log(ok ? "purchase_succeeded" : "purchase_failed", "item", productId, "price", price, "currency", "RealMoney");
                 if (ok) OnPurchaseSucceeded?.Invoke(productId); else { OnPurchaseFailed?.Invoke(productId); Toast.Show("Purchase cancelled. Nothing was charged."); }
-                OnChanged?.Invoke();
                 done?.Invoke(ok);
+                OnChanged?.Invoke();
             });
         }
 
@@ -136,10 +161,9 @@ namespace TerritoryIO.V2
         {
             if (!FreeGemsAvailable) { done?.Invoke(false); return; }
             int step = D.freeGemsStep, gems = FreeGemsAmount;
-            Svc.Analytics.Log("ad_gems_offered", "step", step + 1, "gems", gems);
             Svc.Ads.ShowRewarded("store_free_gems", ok =>
             {
-                if (!ok) { Toast.Show("The ad didn't play. Try again in a moment."); done?.Invoke(false); return; }
+                if (!ok) { Toast.Show(AdFailed("Your free gems are still here.")); done?.Invoke(false); return; }
                 Svc.Currency.Add(Currency.Gems, gems, "free_gems_ad");
                 D.freeGemsStep++;
                 if (D.freeGemsStep >= cfg.freeGemSteps.Count) D.freeGemsCooldownUntil = time.Now + (long)(cfg.freeGemsCooldownHours * 3600);
@@ -149,6 +173,10 @@ namespace TerritoryIO.V2
                 done?.Invoke(true);
             });
         }
+
+        /// <summary>Why a rewarded ad gave nothing (PRD DG-6, FG-6).</summary>
+        private static string AdFailed(string then) =>
+            (Svc.Online.IsOnline ? "The ad didn't play. " : "You're offline, so ads can't play. ") + then;
 
         // ------------------------------------------------------------------ daily gift
         public bool FreeGiftReady => D.giftsOpened == 0;
@@ -163,7 +191,7 @@ namespace TerritoryIO.V2
             if (FreeGiftReady) { done?.Invoke(GiveGift(cfg.freeGiftTable, "free")); return; }
             Svc.Ads.ShowRewarded("store_ad_gift", ok =>
             {
-                if (!ok) { Toast.Show("The ad didn't play, so the gift stays locked."); done?.Invoke(null); return; }
+                if (!ok) { Toast.Show(AdFailed("The gift stays locked.")); done?.Invoke(null); return; }
                 done?.Invoke(GiveGift(cfg.adGiftTable, "ad"));
             });
         }
@@ -187,6 +215,7 @@ namespace TerritoryIO.V2
         public bool HasDot => FreeGiftReady;
 
         public void DebugGiftAvailable() { D.giftsOpened = 0; save.MarkDirty(); OnChanged?.Invoke(); }
+        public void DebugResetFreeGems() { D.freeGemsStep = 0; D.freeGemsCooldownUntil = 0; save.MarkDirty(); OnChanged?.Invoke(); }
         public void DebugRotatePromo() { Svc.Time.DebugOffset += TimeSpan.FromDays(1); Refresh(); }
     }
 }

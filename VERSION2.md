@@ -48,7 +48,7 @@ Then build as always (File → Build Profiles → Android → Build).
   density) saved to CSV, and a **bot simulation** to tune difficulty (Debug panel).
 - **Season Pass**: 30 levels, free and Gold track, season points from missions and events, Gold Pass (mock purchase).
 - **Daily missions**: 3 per day from 7 types, scaled by level, reset at 00:00 UTC.
-- **Market (store)**: daily promo, Gold Pass, gem packs, coin offers, harvest offers, free gems for ads (1, 2, 3,
+- **Market (store)**: a market stall that pops up over the dimmed lobby (X or a tap outside closes it): daily promo, Gold Pass, gem packs, coin offers, harvest offers, free gems for ads (1, 2, 3,
   then 24 hours), daily free gift + 1 ad gift. Purchases are **mock** (no real money) until a store is connected.
 - **Trading**: sell produce (daily limit per crop), orders from farm characters, exchange produce for fuel/gems/crops.
   Crafting is a "coming soon" tab, as in the PRD.
@@ -91,6 +91,8 @@ All are values in the version 2 Excel, so you can change them without code:
 | Ads | revive, free gems, ad gift, fuel; placeholder ad 15 s, no interstitial, no "x2 for an ad" in events | `balance.adSeconds`, `interstitialAfterGameOver`, sheet **Live events** `doubleRewardAd` |
 | Tournament players | bots fill a 30 place leaderboard | `liveOps.leaderboardSize`, `leaderboardTopKills` |
 | Lobby rails on first launch (PRD: "mostly empty") | 1 widget per rail until the first game | `balance.firstLaunchWidgetsPerRail` |
+| Gold Pass price and length | $5.00, 7 days | `season.goldPassPrice`, `goldPassDays` |
+| Store prices not loaded | try again every 3 seconds | `store.priceRetrySeconds` |
 | Farmyard in the middle of the land | 2 x 2 tiles | `balance.landYardSize` |
 
 ## Not real yet (needs accounts or decisions)
