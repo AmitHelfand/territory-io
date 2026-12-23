@@ -19,6 +19,8 @@ namespace TerritoryIO.V2
         private Text share, timer, kills, eventLine, top3, debug, spectate;
         private RectTransform timerPill, producePills, levelBar, reviveCard, pauseCard, resultCard, spectateBar;
         private Image flash;
+        private RectTransform morePill;
+        private Text moreText;
         private readonly Dictionary<string, (RectTransform pill, Text text)> pills = new Dictionary<string, (RectTransform, Text)>();
         private float lastWarnSecond = -1;
         private Coroutine reviveTimer;
@@ -36,7 +38,7 @@ namespace TerritoryIO.V2
             var sharePill = Ui.Box(safe, "SharePill", new Vector2(0, 1), new Vector2(30, -30), new Vector2(300, 110), Theme.Cream);
             sharePill.pivot = new Vector2(0, 1); sharePill.anchoredPosition = new Vector2(30, -30);
             Ui.Icon(sharePill, Icons.Get("flag", (Color)(Color32)sim.Me.Color), new Vector2(0, 0.5f), new Vector2(60, 0), 76);
-            share = Ui.Ink(sharePill, "0%", 56, new Vector2(0, 0.5f), new Vector2(190, 0), new Vector2(200, 100), TextAnchor.MiddleCenter, false);
+            share = Ui.Ink(sharePill, "0%", 56, new Vector2(0, 0.5f), new Vector2(104, 0), new Vector2(186, 100), TextAnchor.MiddleCenter, false);
 
             timerPill = Ui.Box(safe, "TimerPill", Ui.Top, new Vector2(0, -30), new Vector2(240, 110), Theme.Cream);
             timerPill.pivot = new Vector2(0.5f, 1); timerPill.anchoredPosition = new Vector2(0, -30);
@@ -161,22 +163,52 @@ namespace TerritoryIO.V2
         {
             var pill = Pill(crop);
             pill.text.text = Fmt.Num(n);
-            StartCoroutine(Tween.Punch(pill.pill, 1f, 0.2f));
-            // largest first, at most N pills (PRD HB-4 overflow rule)
-            var order = new List<KeyValuePair<string, float>>(sim.Produce);
-            order.Sort((a, b) => b.Value.CompareTo(a.Value));
+            ArrangePills();
+            if (pill.pill.gameObject.activeSelf) StartCoroutine(Bump(pill.pill));
+        }
+
+        private static IEnumerator Bump(RectTransform pill)
+        {
+            pill.localScale = Vector3.one * 1.18f;
+            yield return Tween.Scale(pill, 1f, 0.2f);
+        }
+
+        /// <summary>PRD HB-4: the largest (or the most recent) crops first, at most N pills, the others counted in a "+2" pill.</summary>
+        private void ArrangePills()
+        {
+            var order = new List<string>(pills.Keys);
+            if (Svc.Config.balance.hudProduceOrder == "recent")
+                order.Sort((a, b) => At(sim.ProduceAt, b).CompareTo(At(sim.ProduceAt, a)));
+            else
+                order.Sort((a, b) => At(sim.Produce, b).CompareTo(At(sim.Produce, a)));
             int max = Mathf.Max(1, Svc.Config.balance.hudMaxProducePills);
             for (int i = 0; i < order.Count; i++)
-                if (pills.TryGetValue(order[i].Key, out var p)) { p.pill.SetSiblingIndex(i); p.pill.gameObject.SetActive(i < max); }
+            {
+                pills[order[i]].pill.SetSiblingIndex(i);
+                pills[order[i]].pill.gameObject.SetActive(i < max);
+            }
+            int more = order.Count - max;
+            if (more > 0 && morePill == null)
+            {
+                morePill = Ui.Row(producePills, 100, 76, "Pill_more");
+                var box = Ui.Box(morePill, "Box", Ui.Center, Vector2.zero, new Vector2(100, 76), Theme.Cream, 4f, true);
+                moreText = Ui.Ink(box, "", 38, Ui.Center, Vector2.zero, new Vector2(96, 72), TextAnchor.MiddleCenter, false);
+            }
+            if (morePill == null) return;
+            morePill.gameObject.SetActive(more > 0);
+            morePill.SetAsLastSibling();
+            moreText.text = "+" + more;
         }
+
+        private static float At(Dictionary<string, float> d, string crop) => d.TryGetValue(crop, out var v) ? v : 0f;
 
         private (RectTransform pill, Text text) Pill(string crop)
         {
             if (pills.TryGetValue(crop, out var p)) return p;
-            var row = Ui.Row(producePills, 210, 84, "Pill_" + crop);
-            var box = Ui.Box(row, "Box", Ui.Center, Vector2.zero, new Vector2(210, 84), Theme.Cream, 4f, true);
-            Ui.Icon(box, Icons.Crop(crop), new Vector2(0, 0.5f), new Vector2(44, 0), 66);
-            var t = Ui.Ink(box, "0", 44, new Vector2(0, 0.5f), new Vector2(140, 0), new Vector2(120, 80), TextAnchor.MiddleCenter, false);
+            var row = Ui.Row(producePills, 176, 76, "Pill_" + crop);
+            var box = Ui.Box(row, "Box", Ui.Center, Vector2.zero, new Vector2(176, 76), Theme.Cream, 4f, true);
+            Ui.Icon(box, Icons.Crop(crop), new Vector2(0, 0.5f), new Vector2(8, 0), 62);
+            var t = Ui.Ink(box, "0", 40, new Vector2(0, 0.5f), new Vector2(72, 0), new Vector2(98, 72), TextAnchor.MiddleCenter, false);
             pills[crop] = (row, t);
             return pills[crop];
         }
@@ -222,7 +254,7 @@ namespace TerritoryIO.V2
             Ui.Ink(inside, "Watch a short ad to come back and keep playing this game.\nYour produce stays with you.", 40, Ui.Top, new Vector2(0, -130), new Vector2(680, 200));
             var bar = Ui.Bar(inside, Ui.Center, new Vector2(0, 20), new Vector2(560, 46), Theme.Hex("#B070F0"));
             Ui.Button(inside, "REVIVE", ButtonStyle.Ad, Ui.Center, new Vector2(0, -130), new Vector2(560, 150), yes, 64, "ad");
-            Ui.Button(inside, "No thanks", ButtonStyle.Wood, Ui.Bottom, new Vector2(0, 110), new Vector2(420, 110), () => { HideRevive(); no(); }, 44);
+            Ui.Button(inside, "No thanks", ButtonStyle.Wood, Ui.Bottom, new Vector2(0, 48), new Vector2(420, 110), () => { HideRevive(); no(); }, 44);
             StartCoroutine(Tween.PopIn(reviveCard));
             reviveTimer = StartCoroutine(ReviveCountdown(bar, no));
         }
@@ -299,19 +331,24 @@ namespace TerritoryIO.V2
             // produce collected, flying to the Trading crate (PRD EL-2)
             if (produce != null && produce.Count > 0)
             {
-                Ui.Ink(inside, "Produce sent to Trading", 38, Ui.Top, new Vector2(0, y), new Vector2(700, 50));
-                y -= 100;
-                var crate = Ui.Icon(inside, Icons.Get("crate", Theme.Wood), Ui.Bottom, new Vector2(330, 330), 110);
-                float x = -(Mathf.Min(4, produce.Count) - 1) * 110f;
+                string note = r.ProduceNoRoom > 0 ? $"Your storage is full: {r.ProduceNoRoom} did not fit"
+                    : r.ProduceKeptPercent < 100f ? $"Knocked out: you keep {r.ProduceKeptPercent:0}%" : "";
+                Ui.Ink(inside, "Produce sent to Trading", 38, Ui.Top, new Vector2(-100, y), new Vector2(620, 50));
+                if (note != "") Ui.Ink(inside, note, 28, Ui.Top, new Vector2(-100, y - 44), new Vector2(620, 40)).name = "ProduceNote";
+                y -= note != "" ? 95 : 65;
+                // the same Trading button as in the lobby: the produce flies to it, and it opens the page
+                var trading = Ui.Button(inside, "", ButtonStyle.Secondary, Ui.Top, new Vector2(320, y + 55), new Vector2(170, 190), scene.GoToTrading, 30);
+                trading.Root.name = "GoToTrading";
+                Ui.Icon(trading.Face.rectTransform, Icons.Get("crate", Theme.Wood), Ui.Center, new Vector2(0, 22), 100);
+                Ui.Label(trading.Face.rectTransform, "Trading", 32, Theme.White, Ui.Bottom, new Vector2(0, 16), new Vector2(170, 44));
                 var chips = new List<RectTransform>();
-                for (int i = 0; i < Mathf.Min(4, produce.Count); i++)
-                {
-                    chips.Add(Ui.RewardChip(inside, new Reward("Produce", produce[i].amount, produce[i].crop), Ui.Top, new Vector2(x + 40, y), 76));
-                    x += 220;
-                }
-                StartCoroutine(FlyProduce(chips, crate.rectTransform));
-                y -= 70;
+                for (int i = 0; i < produce.Count && i < 9; i++) // every crop, 3 in a row
+                    chips.Add(Ui.RewardChip(inside, new Reward("Produce", produce[i].amount, produce[i].crop), Ui.Top, new Vector2(-300 + (i % 3) * 195, y - (i / 3) * 84), 70));
+                StartCoroutine(FlyProduce(chips, trading.Root));
+                y -= Mathf.CeilToInt(Mathf.Min(9, produce.Count) / 3f) * 84;
             }
+            else if (sim.Produce.Count > 0 && r.ProduceKeptPercent <= 0f)
+                Ui.Ink(inside, "Knocked out: this game's produce is lost.", 34, Ui.Top, new Vector2(0, y), new Vector2(760, 50));
 
             float by = 120;
             Ui.Button(inside, r.BonusEarned && r.Mode == RoundMode.Main ? "BONUS LEVEL" : "CONTINUE", ButtonStyle.Primary, Ui.Bottom, new Vector2(0, by + 160), new Vector2(620, 150), () => scene.Continue(r), 62);

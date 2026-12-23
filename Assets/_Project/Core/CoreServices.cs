@@ -175,13 +175,16 @@ namespace TerritoryIO.V2
         public int Get(string crop) => Find(crop, false)?.amount ?? 0;
         public IReadOnlyList<CropAmount> All => D.inventory;
 
+        /// <summary>How much more of this crop fits (PRD IV-2: no limit unless the back office sets one).</summary>
+        public int Room(string crop) => cfg.inventoryCapPerCrop > 0 ? Mathf.Max(0, cfg.inventoryCapPerCrop - Get(crop)) : int.MaxValue;
+        public int Capacity => cfg.inventoryCapPerCrop;
+
         /// <summary>Adds produce. Returns how much fitted (the per-crop capacity, when set).</summary>
         public int Add(string crop, int amount, string reason)
         {
             if (string.IsNullOrEmpty(crop) || amount <= 0) return 0;
             var c = Find(crop, true);
-            int room = cfg.inventoryCapPerCrop > 0 ? Mathf.Max(0, cfg.inventoryCapPerCrop - c.amount) : amount;
-            int added = Mathf.Min(room, amount);
+            int added = Mathf.Min(Room(crop), amount);
             if (added <= 0) return 0;
             c.amount += added;
             save.MarkDirty();

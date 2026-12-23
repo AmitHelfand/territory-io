@@ -59,6 +59,10 @@ namespace TerritoryIO.V2
         /// <summary>The pivot of a drawing: ground tiles in the middle, things that stand on the ground at their foot.</summary>
         public static Vector2 Pivot(string name) => IsGround(name) ? new Vector2(0.5f, 0.5f) : new Vector2(0.5f, 0.04f);
 
+        /// <summary>Is there a drawn picture of this produce ("produce_corn"...)?</summary>
+        public static bool HasProduce(string crop) => Array.IndexOf(ProduceNames, crop) >= 0;
+        private static readonly string[] ProduceNames = { "corn", "wheat", "tomato", "potato", "carrot", "pumpkin" };
+
         private static bool IsGround(string name) => name == "grass" || name == "wild" || name == "soil" || name == "yard" || name == "island" || name == "fog";
 
         /// <summary>Pure pixel work (no Unity objects), so it can be checked outside Unity.</summary>
@@ -200,6 +204,58 @@ namespace TerritoryIO.V2
                         };
                     }
                     break;
+                case "produce_corn":
+                    layers = new[]
+                    {
+                        new Layer((u, v) => Circle(u, v - 0.12f, 0.52f, 0.84f), (u, v) =>
+                        {
+                            float ku = Mathf.Repeat(u * 4.6f + 0.5f, 1f) - 0.5f, kv = Mathf.Repeat(v * 5.5f, 1f) - 0.5f;
+                            return ku * ku + kv * kv < 0.17f ? Color.Lerp(tint, Color.white, u < 0f ? 0.4f : 0.15f) : Color.Lerp(tint, Red, 0.3f);
+                        }),
+                        new Layer((u, v) => Leafy(u, v, -1), LeafDark),
+                        new Layer((u, v) => Leafy(u, v, 1), Leaf),
+                    };
+                    break;
+                case "produce_wheat":
+                    layers = new[]
+                    {
+                        new Layer((u, v) => Mathf.Abs(u) < 0.06f && v > -0.96f && v < 0.6f, SoilDark),
+                        new Layer((u, v) => Circle(u + 0.3f - (v + 0.6f) * 0.5f, v + 0.6f, 0.45f, 0.3f), LeafDark),
+                        new Layer((u, v) => Grain(u, v), (u, v) => Color.Lerp(tint, u < 0f ? Color.white : SoilDark, u < 0f ? 0.25f : 0.15f)),
+                    };
+                    break;
+                case "produce_tomato":
+                    layers = new[]
+                    {
+                        new Layer((u, v) => Circle(u, v + 0.12f, 1.1f, 0.8f), (u, v) => Gloss(tint, u, v)),
+                        new Layer((u, v) => StarLeaf(u, v - 0.52f, 0.5f), LeafDark),
+                        new Layer((u, v) => Box(u, v, -0.07f, 0.5f, 0.07f, 0.95f), Leaf),
+                    };
+                    break;
+                case "produce_potato":
+                    layers = new[]
+                    {
+                        new Layer((u, v) => Circle(u + v * 0.25f, v - u * 0.25f, 1.35f, 0.66f), (u, v) => Gloss(tint, u, v)),
+                        new Layer((u, v) => Circle(u - 0.35f, v - 0.2f, 1.6f, 0.07f) || Circle(u + 0.1f, v + 0.25f, 1.6f, 0.08f) || Circle(u - 0.5f, v + 0.2f, 1.6f, 0.06f) || Circle(u + 0.5f, v + 0.05f, 1.6f, 0.07f), SoilDark),
+                    };
+                    break;
+                case "produce_carrot":
+                    layers = new[]
+                    {
+                        new Layer((u, v) => Circle(u, v - 0.72f, 0.4f, 0.26f) || Circle(u + 0.28f - (v - 0.5f) * 0.1f, v - 0.62f, 0.5f, 0.26f) || Circle(u - 0.28f, v - 0.62f, 0.5f, 0.26f), Leaf),
+                        new Layer((u, v) => v <= 0.42f && v >= -0.96f && Mathf.Abs(u) <= 0.5f * Mathf.Pow((v + 0.96f) / 1.38f, 0.6f), (u, v) =>
+                            Mathf.Repeat(v * 2.6f + (u > 0f ? 0.5f : 0f), 1f) < 0.12f && Mathf.Abs(u) > 0.12f ? Color.Lerp(tint, SoilDark, 0.5f) : Gloss(tint, u, v)),
+                    };
+                    break;
+                case "produce_pumpkin":
+                    layers = new[]
+                    {
+                        new Layer((u, v) => Box(u, v, -0.1f, 0.4f, 0.12f, 0.92f), LeafDark),
+                        new Layer((u, v) => Circle(u + 0.5f, v + 0.12f, 0.75f, 0.62f) || Circle(u - 0.5f, v + 0.12f, 0.75f, 0.62f), (u, v) => Color.Lerp(tint, SoilDark, 0.25f)),
+                        new Layer((u, v) => Circle(u + 0.28f, v + 0.12f, 0.6f, 0.69f) || Circle(u - 0.28f, v + 0.12f, 0.6f, 0.69f), (u, v) => Color.Lerp(tint, SoilDark, 0.08f)),
+                        new Layer((u, v) => Circle(u, v + 0.12f, 0.42f, 0.73f), (u, v) => Color.Lerp(tint, Color.white, u < 0f && v > 0f ? 0.3f : 0.1f)),
+                    };
+                    break;
                 default:
                     w = 64; h = 64;
                     layers = new[] { new Layer((u, v) => Circle(u, v, 1f, 0.8f), Color.magenta) };
@@ -320,7 +376,36 @@ namespace TerritoryIO.V2
             return Color.Lerp(Color.Lerp(c, Color.black, 0.12f), Color.Lerp(c, Color.white, 0.1f), t);
         }
 
+        /// <summary>A lit round body: bright at the top left, darker at the bottom right.</summary>
+        private static Color Gloss(Color c, float u, float v)
+        {
+            if (Circle(u + 0.32f, v - 0.2f, 1.2f, 0.17f)) return Color.Lerp(c, Color.white, 0.55f);
+            return Color.Lerp(c, Color.black, Mathf.Clamp01((u - v) * 0.18f));
+        }
+
         // ------------------------------------------------------------------ shapes
+        /// <summary>One husk leaf of the corn (side -1 left, 1 right).</summary>
+        private static bool Leafy(float u, float v, int side) => Circle(u * side - 0.62f, v + 0.05f, 0.75f, 0.95f) && !Circle(u * side - 0.98f, v - 0.3f, 0.75f, 0.95f) && v < 0.25f || Circle(u - side * 0.2f, v + 0.72f, 1.1f, 0.24f);
+
+        /// <summary>The ear of the wheat: pairs of grains and one on top.</summary>
+        private static bool Grain(float u, float v)
+        {
+            if (Circle(u, v - 0.74f, 0.55f, 0.22f)) return true;
+            for (int i = 0; i < 4; i++)
+            {
+                float y = 0.46f - i * 0.27f, a = Mathf.Abs(u);
+                if (Circle(a - 0.24f - (v - y) * 0.5f, v - y, 0.75f, 0.2f)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>The five-pointed green top of a tomato.</summary>
+        private static bool StarLeaf(float u, float v, float r)
+        {
+            float a = Mathf.Atan2(v * 1.7f, u), d = Mathf.Sqrt(u * u + v * v * 2.9f);
+            return d <= r * (0.45f + 0.55f * Mathf.Abs(Mathf.Cos(a * 2.5f - Mathf.PI * 0.25f)));
+        }
+
         private static Func<float, float, bool> Diamond(float r) => (u, v) => Mathf.Abs(u) + Mathf.Abs(v) <= r;
 
         private static bool Box(float u, float v, float x0, float y0, float x1, float y1) => u >= x0 && u <= x1 && v >= y0 && v <= y1;

@@ -22,6 +22,8 @@ namespace TerritoryIO.V2
         private Vector2 origin;
         private float pulse;
         private float baseSize;
+        private bool produceChanged;
+        private float nextKeep;
 
         private void Start()
         {
@@ -57,7 +59,7 @@ namespace TerritoryIO.V2
             Sim.OnReviveOffered += () => hud.ShowRevive(DoRevive, () => Sim.DeclineRevive());
             Sim.OnEnded += OnEnded;
             Sim.OnNewCrop += crop => hud.NewCrop(crop);
-            Sim.OnProduceChanged += (crop, n) => hud.ProduceChanged(crop, n);
+            Sim.OnProduceChanged += (crop, n) => { hud.ProduceChanged(crop, n); produceChanged = true; };
 
             if (setup.Event != null) Svc.Analytics.Log("event_started", "event", setup.Event.type, "entry_cost", setup.Event.entryFuel);
             Svc.Analytics.Log("round_started", "mode", setup.Mode, "level", setup.Level, "try", setup.Try, "profile", setup.Profile.id);
@@ -80,6 +82,7 @@ namespace TerritoryIO.V2
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             Sim.Step(dt);
             hud.Tick();
+            if (produceChanged && Time.unscaledTime >= nextKeep) KeepProduce();
         }
 
         private void LateUpdate()
@@ -134,6 +137,22 @@ namespace TerritoryIO.V2
             else hud.ShowResults(r, moved);
         }
 
+        /// <summary>Saves this game's balances every few seconds, so closing the app in a game never loses them (PRD EL-5).</summary>
+        private void KeepProduce()
+        {
+            if (Sim == null || Sim.State == RoundSim.Phase.Ended || !produceChanged) return;
+            produceChanged = false;
+            nextKeep = Time.unscaledTime + 5f;
+            Svc.Progress.KeepRoundProduce(Sim);
+        }
+
+        /// <summary>From the results screen straight to the Trading page (PRD EL-2).</summary>
+        public void GoToTrading()
+        {
+            LobbyScene.PendingPopup = "trading";
+            Scenes.Load(Scenes.Lobby);
+        }
+
         public void Continue(GameResult r)
         {
             if (r.BonusEarned && r.Mode == RoundMode.Main)
@@ -176,7 +195,16 @@ namespace TerritoryIO.V2
 
         private void OnApplicationPause(bool paused)
         {
-            if (paused && Sim != null && Sim.State == RoundSim.Phase.Playing) hud.Pause(true);
+            if (!paused || Sim == null) return;
+            KeepProduce();
+            Svc.Save.SaveNow();
+            if (Sim.State == RoundSim.Phase.Playing) hud.Pause(true);
+        }
+
+        private void OnApplicationQuit()
+        {
+            KeepProduce();
+            if (Svc.Ready) Svc.Save.SaveNow();
         }
     }
 

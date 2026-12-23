@@ -86,7 +86,7 @@ namespace TerritoryIO.V2
             PendingPopup = "";
             if (p == "fuel") OpenFuel();
             else if (p == "store") OpenStore("");
-            else if (p == "trading") OpenTrading();
+            else if (p == "trading") OpenTrading("round_results");
             if (!Svc.Save.Data.seasonIntroSeen && Svc.Save.Data.gamesPlayed >= 1) { }
         }
 
@@ -221,7 +221,7 @@ namespace TerritoryIO.V2
             bar.pivot = new Vector2(0.5f, 0); bar.anchoredPosition = new Vector2(0, -20);
             storeDot = Nav(bar, "Store", "store", new Vector2(-440, 160), () => OpenStore(""));
             seasonDot = Nav(bar, "Season", "pass", new Vector2(-270, 160), OpenSeason);
-            tradingDot = Nav(bar, "Trading", "crate", new Vector2(270, 160), OpenTrading);
+            tradingDot = Nav(bar, "Trading", "crate", new Vector2(270, 160), () => OpenTrading());
             tradingButton = (RectTransform)tradingDot.parent;
             tiersDot = Nav(bar, "Tiers", "trophy", new Vector2(440, 160), OpenTiers);
             seasonTimer = Ui.Label(seasonDot.parent, "", 24, Theme.White, Ui.Top, new Vector2(0, 26), new Vector2(200, 40));
@@ -288,7 +288,7 @@ namespace TerritoryIO.V2
 
         public void OpenStore(string section) => Screen2.Create<StorePopup>().Init(section);
         public void OpenSeason() => Screen2.Create<SeasonPassScreen>().Init();
-        public void OpenTrading() => Screen2.Create<TradingScreen>().Init();
+        public void OpenTrading(string source = "lobby_button") => Screen2.Create<TradingScreen>().Init(source);
         public void OpenTiers() => Screen2.Create<TiersScreen>().Init();
         public void OpenSettings() => Screen2.Create<SettingsPanel>().Init();
         public void OpenFuel() => Screen2.Create<FuelPopup>().Init();

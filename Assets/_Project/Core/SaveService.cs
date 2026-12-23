@@ -9,7 +9,7 @@ namespace TerritoryIO.V2
     [Serializable] public class CachedPrice { public string id; public string price; }
     [Serializable] public class FieldState { public int tile; public long plantedAt; }
     [Serializable] public class MissionState { public string id; public string type; public string category; public string text; public int target; public int progress; public int reward; public int state; public float exact; public bool shown; }
-    [Serializable] public class OrderState { public string template; public long readyAt; public bool empty; }
+    [Serializable] public class OrderState { public string template; public long readyAt; public bool empty; public float scale; }
     [Serializable] public class EventProgress { public string key; public float best; public int kills; public int games; public bool claimed; public bool won; public long endsAt; public string type; }
 
     /// <summary>Everything version 2 remembers. Saved as JSON in persistentDataPath (PRD: versioned, auto-save on change).</summary>
@@ -72,11 +72,13 @@ namespace TerritoryIO.V2
         // trading
         public int sellDay = -1;
         public List<CropAmount> soldToday = new List<CropAmount>();
+        public List<CropAmount> exchangedToday = new List<CropAmount>(); // exchange rate id, times today
         public List<OrderState> orders = new List<OrderState>();
         public bool tradingNew;
         public List<CropAmount> lastDelivery = new List<CropAmount>();
 
-        // produce on its way to Trading (written with the game result so nothing is lost or doubled, PRD EL-5)
+        // produce on its way to Trading (PRD EL-5): the id of the last game whose produce was moved, and the
+        // balances of the game being played now, delivered at the next start if the app was closed in the middle
         public string pendingTransferId = "";
         public List<CropAmount> pendingProduce = new List<CropAmount>();
 

@@ -29,6 +29,7 @@ namespace TerritoryIO.V2
         public MissionConfig missions = new MissionConfig();
         public StoreConfig store = new StoreConfig();
         public TradingConfig trading = new TradingConfig();
+        public CraftingConfig crafting = new CraftingConfig();
         public LiveOpsConfig liveOps = new LiveOpsConfig();
         public TiersConfig tiers = new TiersConfig();
         public UITheme theme = new UITheme();
@@ -159,8 +160,10 @@ namespace TerritoryIO.V2
         public float produceKeptOnDeathPercent = 100f;
         [Tooltip("Lose produce when you lose land (false = balances never go down in a game).")]
         public bool loseProduceWithLand = false;
-        [Tooltip("How many produce pills the round HUD shows (the largest first).")]
+        [Tooltip("How many produce pills the round HUD shows.")]
         public int hudMaxProducePills = 4;
+        [Tooltip("Which pills come first when there are more crops than pills: 'largest' or 'recent'. The rest are counted in a +N pill.")]
+        public string hudProduceOrder = "largest";
 
         [Header("Lobby rails")]
         public bool showEmptyWidgetSlots = false;
@@ -179,9 +182,11 @@ namespace TerritoryIO.V2
         public string id = "corn";
         public string name = "Corn";
         public string color = "#F5D547";
-        [Tooltip("Shape drawn on land and icons: dot, stripe, cross, diamond, ring.")]
+        [Tooltip("Shape drawn on land and icons: dot, stripe, cross, diamond, ring, square. Give every crop its own.")]
         public string silhouette = "dot";
-        [Tooltip("Produce per captured cell (one unit = cellsPerUnit x cellsPerUnit cells).")]
+        [Tooltip("Picture of the crop: corn, wheat, tomato, potato, carrot, pumpkin (drawn in code), or your own PNG in Resources/Icons/crop_<name>. Empty = the silhouette.")]
+        public string icon = "";
+        [Tooltip("Produce for each captured square unit of land.")]
         public float producePerCell = 0.05f;
         public int sellPrice = 2;
     }
@@ -197,12 +202,12 @@ namespace TerritoryIO.V2
 
         public static List<CropDef> Defaults() => new List<CropDef>
         {
-            new CropDef { id = "corn", name = "Corn", color = "#F5D547", silhouette = "dot", producePerCell = 0.05f, sellPrice = 2 },
-            new CropDef { id = "wheat", name = "Wheat", color = "#E3B74E", silhouette = "stripe", producePerCell = 0.05f, sellPrice = 2 },
-            new CropDef { id = "tomato", name = "Tomato", color = "#E5533D", silhouette = "ring", producePerCell = 0.04f, sellPrice = 3 },
-            new CropDef { id = "potato", name = "Potato", color = "#B98A55", silhouette = "diamond", producePerCell = 0.04f, sellPrice = 3 },
-            new CropDef { id = "carrot", name = "Carrot", color = "#F08A24", silhouette = "cross", producePerCell = 0.04f, sellPrice = 3 },
-            new CropDef { id = "pumpkin", name = "Pumpkin", color = "#E07B1F", silhouette = "dot", producePerCell = 0.03f, sellPrice = 4 },
+            new CropDef { id = "corn", name = "Corn", color = "#F5D547", silhouette = "dot", icon = "corn", producePerCell = 0.05f, sellPrice = 2 },
+            new CropDef { id = "wheat", name = "Wheat", color = "#E3B74E", silhouette = "stripe", icon = "wheat", producePerCell = 0.05f, sellPrice = 2 },
+            new CropDef { id = "tomato", name = "Tomato", color = "#E5533D", silhouette = "ring", icon = "tomato", producePerCell = 0.04f, sellPrice = 3 },
+            new CropDef { id = "potato", name = "Potato", color = "#B98A55", silhouette = "diamond", icon = "potato", producePerCell = 0.04f, sellPrice = 3 },
+            new CropDef { id = "carrot", name = "Carrot", color = "#F08A24", silhouette = "cross", icon = "carrot", producePerCell = 0.04f, sellPrice = 3 },
+            new CropDef { id = "pumpkin", name = "Pumpkin", color = "#E07B1F", silhouette = "square", icon = "pumpkin", producePerCell = 0.03f, sellPrice = 4 },
         };
 
         public CropDef Get(string id)
@@ -577,6 +582,8 @@ namespace TerritoryIO.V2
         public string giveCrop = "corn";
         public int giveAmount = 25;
         public Reward get = new Reward("Fuel", 1);
+        [Tooltip("Times a day this swap can be made (0 = no limit), so produce does not become a second coin system.")]
+        public int dailyLimit = 0;
     }
 
     [Serializable]
@@ -588,6 +595,12 @@ namespace TerritoryIO.V2
         public int orderSlots = 4;
         public float orderCooldownMinutes = 20f;
         public bool allowSkip = true;
+        [Tooltip("Order size formula: every 10 player levels, amounts AND rewards grow by this percent (0 = always as in the table).")]
+        public float orderGrowthPer10Levels = 20f;
+        [Tooltip("The most an order can grow, in percent of the table (300 = 3 times).")]
+        public float orderMaxPercent = 300f;
+        [Tooltip("All order rewards, in percent of the table (100 = as in the table). One number to make orders pay more or less.")]
+        public float orderRewardPercent = 100f;
         [Tooltip("Orders ask only for crops the player has ever held.")]
         public bool ordersOnlyKnownCrops = true;
         [Tooltip("Delivering an order counts as selling for the 'Sell X corn' mission.")]
@@ -601,6 +614,8 @@ namespace TerritoryIO.V2
         {
             new OrderTemplate { id = "bakery", npc = "Baker Bea", crops = "wheat", amounts = "20", reward = new Reward("Coins", 70) },
             new OrderTemplate { id = "popcorn", npc = "Cinema Carl", crops = "corn", amounts = "25", reward = new Reward("Coins", 80) },
+            new OrderTemplate { id = "chicken", npc = "Henny Penny", crops = "corn", amounts = "12", reward = new Reward("Coins", 35) },
+            new OrderTemplate { id = "tortilla", npc = "Miller Moe", crops = "corn", amounts = "40", reward = new Reward("Gems", 2) },
             new OrderTemplate { id = "soup", npc = "Chef Rosa", crops = "tomato,potato", amounts = "10,10", reward = new Reward("Coins", 110) },
             new OrderTemplate { id = "stew", npc = "Grandpa Joe", crops = "carrot,potato", amounts = "8,8", reward = new Reward("Gems", 3) },
             new OrderTemplate { id = "feed", npc = "Farmer Ada", crops = "corn,wheat", amounts = "15,15", reward = new Reward("Fuel", 2) },
@@ -609,11 +624,39 @@ namespace TerritoryIO.V2
 
         public static List<ExchangeRate> DefaultExchange() => new List<ExchangeRate>
         {
-            new ExchangeRate { id = "corn_fuel", giveCrop = "corn", giveAmount = 25, get = new Reward("Fuel", 1) },
-            new ExchangeRate { id = "wheat_gems", giveCrop = "wheat", giveAmount = 40, get = new Reward("Gems", 1) },
+            new ExchangeRate { id = "corn_fuel", giveCrop = "corn", giveAmount = 25, get = new Reward("Fuel", 1), dailyLimit = 5 },
+            new ExchangeRate { id = "wheat_gems", giveCrop = "wheat", giveAmount = 40, get = new Reward("Gems", 1), dailyLimit = 5 },
             new ExchangeRate { id = "corn_wheat", giveCrop = "corn", giveAmount = 10, get = new Reward("Produce", 8, "wheat") },
             new ExchangeRate { id = "wheat_corn", giveCrop = "wheat", giveAmount = 10, get = new Reward("Produce", 8, "corn") },
         };
+    }
+
+    // ------------------------------------------------------------------------------------------ crafting
+    /// <summary>
+    /// One crafting recipe (PRD 7: crafting is open, this only leaves room for it). A crafted item is a row in the
+    /// Crops list with its own id, so the inventory, Trading, orders and exchange already know how to hold it.
+    /// </summary>
+    [Serializable]
+    public class CraftRecipe
+    {
+        public string id = "";
+        public string name = "";
+        [Tooltip("The building that makes it (free text until crafting is designed).")]
+        public string station = "";
+        [Tooltip("What goes in: ids from Crops, comma separated, and an amount for each.")]
+        public string crops = "";
+        public string amounts = "";
+        [Tooltip("What comes out.")]
+        public Reward get = new Reward("Produce", 1, "");
+        public float minutes = 10f;
+    }
+
+    [Serializable]
+    public class CraftingConfig
+    {
+        [Tooltip("Show the Crafting tab on the Trading page ('coming soon', with the recipes below as a preview).")]
+        public bool showTab = true;
+        public List<CraftRecipe> recipes = new List<CraftRecipe>();
     }
 
     // ------------------------------------------------------------------------------------------ live ops

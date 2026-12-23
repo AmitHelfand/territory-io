@@ -78,6 +78,7 @@ namespace TerritoryIO.V2
         /// <summary>Buys an offer in its price currency. Returns a short reason when it can't ("not enough gems").</summary>
         public void BuyOffer(StoreOffer o, Action<bool, string> done)
         {
+            if (!Svc.Trading.HasRoomFor(o.reward)) { Toast.Show("Your storage is full. Sell some of it in Trading first."); done?.Invoke(false, "storage_full"); return; } // only with a storage limit (PRD IV-2)
             if (o.priceCurrency == "RealMoney")
             {
                 Purchase(o.id, FallbackPrice(o), ok =>

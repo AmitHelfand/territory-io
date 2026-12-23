@@ -46,6 +46,9 @@ namespace TerritoryIO.V2
         public bool Abandoned;
         public string EventKey = "";
         public List<CropAmount> Produce = new List<CropAmount>();
+        /// <summary>Filled when the produce moves to Trading: percent kept (PRD EL-4) and units that did not fit in the storage (IV-2).</summary>
+        public float ProduceKeptPercent = 100f;
+        public int ProduceNoRoom;
 
         // filled by ProgressService when the result is applied
         public int Coins;
