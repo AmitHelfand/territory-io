@@ -155,27 +155,31 @@ namespace TerritoryIO.V2
     public class EventInfoPopup : Screen2
     {
         private ActiveEvent ev;
-        private Text left;
+        private Text left, blockedText;
+        private UButton play;
+        private string blocked = "";
 
         public void Init(ActiveEvent e)
         {
             ev = e;
+            Svc.LiveOps.MarkSeen(ev);
             MakeCanvas(110);
             Ui.Dim(safe, Close);
             var d = ev.Def;
             bool tournament = d.type == "Tournament";
-            card = Ui.Panel(safe, d.name, new Vector2(940, tournament ? 1700 : 1300), Close, out var inside);
+            card = Ui.Panel(safe, d.name, new Vector2(940, tournament ? 1700 : 1200), Close, out var inside);
             Ui.SetFace((RectTransform)card.Find("Ribbon"), Theme.EventAccent(d.type));
-            Ui.Icon(inside, Icons.Get(Icons.ForEvent(d.type), Theme.EventAccent(d.type)), Ui.Top, new Vector2(0, -130), 170);
-            left = Ui.Ink(inside, "", 36, Ui.Top, new Vector2(0, -250), new Vector2(800, 50), TextAnchor.MiddleCenter, false);
-            Ui.Ink(inside, Rules(d), 34, Ui.Top, new Vector2(0, -390), new Vector2(800, 220));
-            float y = -540;
+            Ui.Icon(inside, Icons.Get(Icons.ForEvent(d.type), Theme.EventAccent(d.type)), Ui.Top, new Vector2(0, -60), 170);
+            left = Ui.Ink(inside, "", 36, Ui.Top, new Vector2(0, -245), new Vector2(800, 50), TextAnchor.MiddleCenter, false);
+            Ui.Ink(inside, Rules(d), 34, Ui.Top, new Vector2(0, -305), new Vector2(800, 190));
+            if (!ev.Finished) Ui.Ink(inside, Entry(d), 30, Ui.Top, new Vector2(0, -500), new Vector2(800, 44));
+            float y = -570;
             if (!tournament)
             {
                 Ui.Ink(inside, "Rewards", 38, Ui.Top, new Vector2(0, y), new Vector2(800, 50), TextAnchor.MiddleCenter, false);
-                y -= 90;
-                if (d.participation != null && d.participation.amount > 0) { Ui.Ink(inside, "Play:", 32, Ui.Top, new Vector2(-260, y), new Vector2(160, 60)); Ui.RewardChip(inside, d.participation, Ui.Top, new Vector2(-80, y), 70); }
-                if (d.win != null && d.win.amount > 0) { Ui.Ink(inside, "Win:", 32, Ui.Top, new Vector2(120, y), new Vector2(160, 60)); Ui.RewardChip(inside, d.win, Ui.Top, new Vector2(300, y), 70); }
+                y -= 75;
+                if (d.participation != null && d.participation.amount > 0) { Ui.Ink(inside, "Play:", 32, Ui.Top, new Vector2(-290, y), new Vector2(120, 70)); Ui.RewardChip(inside, d.participation, Ui.Top, new Vector2(-140, y), 70); }
+                if (d.win != null && d.win.amount > 0) { Ui.Ink(inside, "Win:", 32, Ui.Top, new Vector2(80, y), new Vector2(120, 70)); Ui.RewardChip(inside, d.win, Ui.Top, new Vector2(230, y), 70); }
             }
             else Leaderboard(inside, ref y);
 
@@ -192,19 +196,33 @@ namespace TerritoryIO.V2
             {
                 string cost = d.entryFuel > 0 ? $"PLAY  ·  {d.entryFuel} fuel" : "PLAY";
                 var play = Ui.Button(inside, cost, ButtonStyle.Primary, Ui.Bottom, new Vector2(0, 110), new Vector2(560, 150), () => { Close(); LobbyScene.Instance?.PlayEvent(ev); }, 56);
-                if (Svc.LiveOps.NeedsOnline(d) && !Svc.Online.IsOnline)
-                {
-                    play.SetEnabled(false, ButtonStyle.Primary);
-                    Ui.Ink(inside, "The tournament needs the internet.", 30, Ui.Bottom, new Vector2(0, 220), new Vector2(800, 50));
-                }
+                play.Root.name = "PlayEvent";
+                this.play = play;
+                blockedText = Ui.Ink(inside, "", 30, Ui.Bottom, new Vector2(0, 275), new Vector2(800, 80));
+                blockedText.name = "Blocked";
+                ShowBlocked();
             }
             Open();
         }
 
         private void Update()
         {
-            if (left != null) left.text = ev.Finished ? "Finished" : "Ends in " + TimeService.Format(ev.Left);
+            if (left != null) left.text = ev.Finished ? "Finished" : ev.Left.TotalSeconds > 0 ? "Ends in " + TimeService.Format(ev.Left) : "This event has ended";
+            if (play != null) ShowBlocked();
         }
+
+        /// <summary>Offline or over: Play is off and the screen says why (PRD 10).</summary>
+        private void ShowBlocked()
+        {
+            string why = Svc.LiveOps.Blocked(ev);
+            if (why == blocked) return;
+            blocked = why;
+            blockedText.text = why;
+            play.SetEnabled(why == "", ButtonStyle.Primary);
+        }
+
+        private static string Entry(LiveEventDef d) =>
+            (d.entryFuel > 0 ? $"Entry: {d.entryFuel} fuel a game" : "Free entry") + (d.allowRevive ? "   ·   1 revive for a short ad" : "   ·   no revive");
 
         private static string Rules(LiveEventDef d)
         {
@@ -212,8 +230,8 @@ namespace TerritoryIO.V2
             {
                 case "Survivor": return "Everyone starts at once on a round land. After a few seconds the frame starts closing in. Stay inside: the last one alive wins.";
                 case "TeamBattle": return $"You're in a team of {d.teamSize} sharing one colour and one land. You can't hurt teammates. Knock out the other team, or own more when the map is full.";
-                case "Race": return "Race up a long strip. The screen scrolls up: stay ahead of the bottom edge. Edges and moving bars knock you out.";
-                case "Maze": return "Find the way out of the maze. Don't touch the walls or the spinning bars. Reach the golden exit before the time runs out.";
+                case "Race": return $"Race up a long strip. The screen scrolls up: stay ahead of the bottom edge. The sides and the moving bars knock you out. Reach {(d.finishDistance > 0 ? d.finishDistance : d.winDistance):0} m to win.";
+                case "Maze": return "Find the way out of the maze. Don't touch the walls or the moving bars. Reach the golden exit before the time runs out.";
                 case "Tournament": return "Get as many kills as you can before the tournament ends. Every kill in every game counts. The best ranks win prizes.";
                 default: return "";
             }
@@ -225,17 +243,28 @@ namespace TerritoryIO.V2
             var me = rows.Find(r => r.IsPlayer);
             Ui.Ink(inside, $"Your rank: {me.Rank}   ·   {me.Kills} kills", 40, Ui.Top, new Vector2(0, y), new Vector2(800, 60), TextAnchor.MiddleCenter, false);
             y -= 70;
-            var content = Ui.ScrollList(inside, Ui.Top, new Vector2(0, y - 300), new Vector2(820, 600), 8, out _);
+            // the prizes by final rank (PRD TN-5)
+            var prizes = Svc.LiveOps.Config.tournamentRewards;
+            for (int i = 0; i < prizes.Count && i < 4; i++)
+            {
+                var t = prizes[i];
+                float x = (i - (Mathf.Min(4, prizes.Count) - 1) / 2f) * 205f;
+                string who = t.fromRank == t.toRank ? "#" + t.fromRank : t.toRank >= rows.Count ? $"#{t.fromRank}+" : $"#{t.fromRank}-{t.toRank}";
+                Ui.Ink(inside, who, 32, Ui.Top, new Vector2(x, y), new Vector2(200, 44), TextAnchor.MiddleCenter, false);
+                Ui.RewardChip(inside, t.reward, Ui.Top, new Vector2(x, y - 46), 54);
+            }
+            y -= 125;
+            // down to the line above the button
+            var content = Ui.ScrollList(inside, Ui.Top, new Vector2(0, y), new Vector2(820, inside.rect.height + y - 365), 8, out _);
             foreach (var r in rows)
             {
                 var row = Ui.Row(content, 800, 64);
                 var box = Ui.Box(row, "Row", Ui.Center, Vector2.zero, new Vector2(800, 60), r.IsPlayer ? Theme.Wheat : Theme.Hex("#FFFBEF"), 3f, true);
-                Ui.Ink(box, $"{r.Rank}.  {r.Name}", 32, new Vector2(0, 0.5f), new Vector2(260, 0), new Vector2(480, 56), TextAnchor.MiddleLeft, !r.IsPlayer);
-                Ui.Ink(box, $"{r.Kills} kills", 32, new Vector2(1, 0.5f), new Vector2(-200, 0), new Vector2(200, 56), TextAnchor.MiddleRight);
+                Ui.Ink(box, $"{r.Rank}.  {r.Name}", 32, new Vector2(0, 0.5f), new Vector2(24, 0), new Vector2(480, 56), TextAnchor.MiddleLeft, !r.IsPlayer);
+                Ui.Ink(box, $"{r.Kills} kills", 32, new Vector2(1, 0.5f), new Vector2(-90, 0), new Vector2(200, 56), TextAnchor.MiddleRight);
                 var rw = Svc.LiveOps.RankReward(r.Rank);
-                if (rw != null && r.Rank <= 10) Ui.Icon(box, Icons.ForReward(rw), new Vector2(1, 0.5f), new Vector2(-50, 0), 48);
+                if (rw != null && r.Rank <= 10) Ui.Icon(box, Icons.ForReward(rw), new Vector2(1, 0.5f), new Vector2(-20, 0), 48);
             }
-            y -= 620;
         }
     }
 }

@@ -88,6 +88,10 @@ namespace TerritoryIO.V2
             label.anchor = TextAnchor.LowerCenter;
             label.color = Color.white;
             heads[p] = (head, label);
+            if (p.Team == 0) return;
+            var mark = MakeSprite("TeamIcon", Icons.Get(TeamRules.TeamIcon(p.Team), Theme.White), 21); // PRD TB-7
+            mark.transform.SetParent(head.transform, false);
+            mark.transform.localScale = Vector3.one * 0.6f;
         }
 
         private Color32 CellColor(int x, int y)
@@ -117,6 +121,7 @@ namespace TerritoryIO.V2
                 if (sim.Rules is MazeRules m && m.Exit.Contains(new Vector2Int(x, y))) c = (Color32)Theme.Wheat;
             }
             if (!inside) c = Color32.Lerp(c, dark, 0.65f);
+            else if (sim.Rules is SurvivorRules s && !s.InNext(x, y)) c = Color32.Lerp(c, (Color32)Theme.BarnRed, 0.28f); // closes next
             return c;
         }
 

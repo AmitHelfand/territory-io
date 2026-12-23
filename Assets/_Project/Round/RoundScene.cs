@@ -61,6 +61,7 @@ namespace TerritoryIO.V2
             Sim.OnNewCrop += crop => hud.NewCrop(crop);
             Sim.OnProduceChanged += (crop, n) => { hud.ProduceChanged(crop, n); produceChanged = true; };
 
+            if (setup.Event != null) Svc.LiveOps.GameStarted(setup.EventKey);
             if (setup.Event != null) Svc.Analytics.Log("event_started", "event", setup.Event.type, "entry_cost", setup.Event.entryFuel);
             Svc.Analytics.Log("round_started", "mode", setup.Mode, "level", setup.Level, "try", setup.Try, "profile", setup.Profile.id);
         }
@@ -173,6 +174,8 @@ namespace TerritoryIO.V2
             {
                 var ev = Svc.LiveOps.Active().Find(a => a.Key == Sim.Setup.EventKey && !a.Finished);
                 if (ev == null) { Toast.Show("This event has ended"); Scenes.Load(Scenes.Lobby); return; }
+                string why = Svc.LiveOps.Blocked(ev);
+                if (why != "") { Toast.Show(why); return; }
                 cost = ev.Def.entryFuel;
                 next = Svc.LiveOps.SetupFor(ev);
             }

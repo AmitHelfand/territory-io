@@ -53,8 +53,10 @@ Then build as always (File → Build Profiles → Android → Build).
 - **Trading**: a roadside market stall with a shelf of all your produce. Sell (choose how many, daily limit per crop), orders
   from farm characters that grow with your level, and exchange for fuel/gems/crops (daily limit). Crafting is a "coming soon"
   tab, as in the PRD; rows in sheet **Recipes** appear there.
-- **Live ops events**: Survivor (closing frame), Team Battle (5 v 5), Race (scrolling, no trails), Maze, and the
-  Kill Tournament with a leaderboard. A weekly calendar in the Excel decides which day each one is on.
+- **Live ops events**: Survivor (closing frame, the next zone is marked), Team Battle (5 v 5, an icon per team), Race
+  (scrolling, three kinds of obstacles, win at 300 m), Maze (4 layouts, moving parts), and a daily Tournament with a
+  leaderboard and prizes by rank. A weekly calendar in the Excel decides which day each one is on; start and end dates
+  make a one-time event.
 - **Tiers**: placeholder ladder by stars (the PRD leaves its content open).
 - **Debug panel** (development builds only): Settings → Debug panel, 4 fingers on a phone, or **F1** in the Editor: add currencies, skip time, force offline,
   finish missions, season points, start any event, run the bot simulation, reset the save.
@@ -97,6 +99,10 @@ All are values in the version 2 Excel, so you can change them without code:
 | Missions | 3 a day, autoclaim at reset, no reroll | `missions.*`, sheet **Missions** |
 | Ads | revive, free gems, ad gift, fuel; placeholder ad 15 s, no interstitial, no "x2 for an ad" in events | `balance.adSeconds`, `interstitialAfterGameOver`, sheet **Live events** `doubleRewardAd` |
 | Tournament players | bots fill a 30 place leaderboard | `liveOps.leaderboardSize`, `leaderboardTopKills` |
+| Revive for an ad in events | yes in Race, Maze, Tournament; no in Survivor, Team Battle | sheet **Live events**, `allowRevive`, `reviveProtectSeconds` |
+| Tournament prize not collected | waits 24 hours, then given automatically | sheet **Live events**, `unclaimedAtEnd`, `graceHours` |
+| Events while offline | off until the server time is known; the tournament always needs the internet | `liveOps.eventsNeedServerTime` |
+| Obstacles in Race and Maze | slide, spin, gate, in turn | sheet **Live events**, `obstacleTypes` |
 | Lobby rails on first launch (PRD: "mostly empty") | 1 widget per rail until the first game | `balance.firstLaunchWidgetsPerRail` |
 | Gold Pass price and length | $5.00, 7 days | `season.goldPassPrice`, `goldPassDays` |
 | Store prices not loaded | try again every 3 seconds | `store.priceRetrySeconds` |

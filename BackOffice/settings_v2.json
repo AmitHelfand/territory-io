@@ -1060,6 +1060,7 @@
   "liveOps": {
     "leaderboardSize": 30,
     "leaderboardTopKills": 120,
+    "eventsNeedServerTime": true,
     "events": [
       {
         "id": "survivor",
@@ -1088,7 +1089,7 @@
         "mapSize": 56,
         "botCount": 9,
         "botSpeedMultiplier": 0.9,
-        "botAggression": 0.4,
+        "botAggression": 0.2,
         "roundSeconds": 0,
         "startDelay": 8,
         "stepSeconds": 6,
@@ -1104,7 +1105,17 @@
         "obstacleSpeed": 6,
         "mazeCells": 7,
         "mazeSeeds": "11,23,37,51",
-        "winDistance": 300
+        "winDistance": 300,
+        "obstacleTypes": "slide,spin,gate",
+        "startDate": "",
+        "endDate": "",
+        "graceHours": 24,
+        "botVision": 11,
+        "botReaction": 0.5,
+        "botCalmSeconds": 8,
+        "playerSpeedMultiplier": 1,
+        "reviveProtectSeconds": 3,
+        "frameMinRadius": 4
       },
       {
         "id": "team",
@@ -1149,7 +1160,17 @@
         "obstacleSpeed": 6,
         "mazeCells": 7,
         "mazeSeeds": "11,23,37,51",
-        "winDistance": 300
+        "winDistance": 300,
+        "obstacleTypes": "slide,spin,gate",
+        "startDate": "",
+        "endDate": "",
+        "graceHours": 24,
+        "botVision": 11,
+        "botReaction": 0.5,
+        "botCalmSeconds": 0,
+        "playerSpeedMultiplier": 1,
+        "reviveProtectSeconds": 3,
+        "frameMinRadius": 4
       },
       {
         "id": "race",
@@ -1160,7 +1181,7 @@
         "durationHours": 24,
         "priority": 2,
         "entryFuel": 1,
-        "allowRevive": false,
+        "allowRevive": true,
         "countsForMissions": true,
         "givesProduce": false,
         "participation": {
@@ -1194,7 +1215,17 @@
         "obstacleSpeed": 6,
         "mazeCells": 7,
         "mazeSeeds": "11,23,37,51",
-        "winDistance": 300
+        "winDistance": 300,
+        "obstacleTypes": "slide,spin,gate",
+        "startDate": "",
+        "endDate": "",
+        "graceHours": 24,
+        "botVision": 11,
+        "botReaction": 0.5,
+        "botCalmSeconds": 0,
+        "playerSpeedMultiplier": 1,
+        "reviveProtectSeconds": 3,
+        "frameMinRadius": 4
       },
       {
         "id": "maze",
@@ -1205,7 +1236,7 @@
         "durationHours": 24,
         "priority": 2,
         "entryFuel": 1,
-        "allowRevive": false,
+        "allowRevive": true,
         "countsForMissions": true,
         "givesProduce": false,
         "participation": {
@@ -1239,18 +1270,28 @@
         "obstacleSpeed": 6,
         "mazeCells": 7,
         "mazeSeeds": "11,23,37,51",
-        "winDistance": 300
+        "winDistance": 300,
+        "obstacleTypes": "spin,slide",
+        "startDate": "",
+        "endDate": "",
+        "graceHours": 24,
+        "botVision": 11,
+        "botReaction": 0.5,
+        "botCalmSeconds": 0,
+        "playerSpeedMultiplier": 0.8,
+        "reviveProtectSeconds": 3,
+        "frameMinRadius": 4
       },
       {
         "id": "tournament",
         "type": "Tournament",
-        "name": "Kill Tournament",
+        "name": "Tournament",
         "days": "all",
         "startHourUtc": 0,
         "durationHours": 24,
         "priority": 4,
         "entryFuel": 1,
-        "allowRevive": false,
+        "allowRevive": true,
         "countsForMissions": true,
         "givesProduce": false,
         "participation": {
@@ -1264,7 +1305,7 @@
           "crop": ""
         },
         "doubleRewardAd": false,
-        "unclaimedAtEnd": "autoclaim",
+        "unclaimedAtEnd": "grace",
         "mapSize": 64,
         "botCount": 7,
         "botSpeedMultiplier": 0.9,
@@ -1284,7 +1325,17 @@
         "obstacleSpeed": 6,
         "mazeCells": 7,
         "mazeSeeds": "11,23,37,51",
-        "winDistance": 300
+        "winDistance": 300,
+        "obstacleTypes": "slide,spin,gate",
+        "startDate": "",
+        "endDate": "",
+        "graceHours": 24,
+        "botVision": 11,
+        "botReaction": 0.5,
+        "botCalmSeconds": 0,
+        "playerSpeedMultiplier": 1,
+        "reviveProtectSeconds": 3,
+        "frameMinRadius": 4
       }
     ],
     "tournamentRewards": [

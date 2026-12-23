@@ -67,6 +67,14 @@ namespace TerritoryIO.V2
 
         private void Decide()
         {
+            // 0. the frame is about to close over me: move in first (survivor)
+            if (sim.Rules.MustMoveIn(sim, p, out Vector2 safe))
+            {
+                mode = Mode.Return; chased = null;
+                target = safe; hasTarget = true;
+                return;
+            }
+
             // 1. danger: a rival close to my open trail -> go home now
             if (p.Outside)
             {
@@ -76,7 +84,7 @@ namespace TerritoryIO.V2
             }
 
             // 2. chase an open trail I can see
-            if (mode != Mode.Chase && (float)sim.Rng.NextDouble() < prof.aggression)
+            if (mode != Mode.Chase && sim.Time >= prof.calmSeconds && (float)sim.Rng.NextDouble() < prof.aggression)
             {
                 float vision = sim.Units(prof.visionRadius);
                 SimPlayer best = null; Vector2 bestCell = Vector2.zero; float bestD = vision * vision;
@@ -177,7 +185,7 @@ namespace TerritoryIO.V2
             return false;
         }
 
-        private bool Own(int x, int y) => sim.Grid.InBounds(x, y) && sim.Grid.GetOwner(x, y) == p.LandId;
+        private bool Own(int x, int y) => sim.Grid.InBounds(x, y) && sim.Grid.GetOwner(x, y) == p.LandId && sim.Rules.StaysInside(sim, x, y);
 
         private Vector2 Random2()
         {
@@ -188,6 +196,7 @@ namespace TerritoryIO.V2
         /// <summary>Looks ahead and turns away from walls, the closing frame, its own trail and obstacles.</summary>
         private Vector2 Avoid(Vector2 want)
         {
+            if (prof.careful) return AvoidCarefully(want);
             if (Safe(want)) return want;
             float[] tries = { 40f, -40f, 80f, -80f, 120f, -120f, 170f };
             foreach (float a in tries)
@@ -198,21 +207,47 @@ namespace TerritoryIO.V2
             return -want;
         }
 
-        private bool Safe(Vector2 d)
+        /// <summary>
+        /// For events without respawn, where a bot that runs into its own trail decides the game: checks every cell
+        /// on the way. When the wanted way is blocked it takes the free direction it can turn to fastest.
+        /// </summary>
+        private Vector2 AvoidCarefully(Vector2 want)
         {
-            float[] dist = { sim.Units(1f), sim.Units(2.2f) };
-            foreach (float s in dist)
+            if (FreeWay(want) >= 1f) return want;
+            float best = float.MinValue;
+            Vector2 bestDir = want;
+            for (int i = 0; i < 12; i++)
             {
-                Vector2 q = p.Pos + d * s;
-                int x = Mathf.FloorToInt(q.x), y = Mathf.FloorToInt(q.y);
-                if (!sim.Grid.IsPlayable(x, y) || !sim.Rules.Inside(sim, x, y)) return false;
-                if (sim.Rules.UsesTrails && sim.Grid.GetTrail(x, y) == p.Id)
-                {
-                    int idx = p.Trail.LastIndexOf(new Vector2Int(x, y));
-                    if (idx >= 0 && idx < p.Trail.Count - sim.NeckCells - 2) return false;
-                }
-                foreach (var h in sim.Hazards) if (h.Hits(q, 1f)) return false;
+                var d = (Vector2)(Quaternion.Euler(0, 0, i * 30f) * p.Heading);
+                float score = FreeWay(d) * 3f + Vector2.Dot(d, p.Heading) + 0.3f * Vector2.Dot(d, want);
+                if (score > best) { best = score; bestDir = d; }
             }
+            if (!hasTarget) dir = bestDir;
+            return bestDir;
+        }
+
+        /// <summary>How much of the next 3 units is free in this direction (0-1).</summary>
+        private float FreeWay(Vector2 d)
+        {
+            float need = sim.Units(3f);
+            for (float s = 1f; s <= need; s += 1f) if (!SafeAt(d, s)) return (s - 1f) / need;
+            return 1f;
+        }
+
+        private bool Safe(Vector2 d) => SafeAt(d, sim.Units(1f)) && SafeAt(d, sim.Units(2.2f));
+
+        private bool SafeAt(Vector2 d, float s)
+        {
+            Vector2 q = p.Pos + d * s;
+            int x = Mathf.FloorToInt(q.x), y = Mathf.FloorToInt(q.y);
+            if (!sim.Grid.IsPlayable(x, y) || !sim.Rules.Inside(sim, x, y)) return false;
+            if (!sim.Rules.StaysInside(sim, x, y) && sim.Rules.StaysInside(sim, p.Cell.x, p.Cell.y)) return false;
+            if (sim.Rules.UsesTrails && sim.Grid.GetTrail(x, y) == p.Id)
+            {
+                int idx = p.Trail.LastIndexOf(new Vector2Int(x, y));
+                if (idx >= 0 && idx < p.Trail.Count - sim.NeckCells - 2) return false;
+            }
+            foreach (var h in sim.Hazards) if (h.Hits(q, 1f)) return false;
             return true;
         }
     }

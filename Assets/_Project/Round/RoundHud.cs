@@ -19,6 +19,7 @@ namespace TerritoryIO.V2
         private Text share, timer, kills, eventLine, top3, debug, spectate;
         private RectTransform timerPill, producePills, levelBar, reviveCard, pauseCard, resultCard, spectateBar;
         private Image flash;
+        private Text teamA, teamB;
         private RectTransform morePill;
         private Text moreText;
         private readonly Dictionary<string, (RectTransform pill, Text text)> pills = new Dictionary<string, (RectTransform, Text)>();
@@ -37,13 +38,13 @@ namespace TerritoryIO.V2
 
             var sharePill = Ui.Box(safe, "SharePill", new Vector2(0, 1), new Vector2(30, -30), new Vector2(300, 110), Theme.Cream);
             sharePill.pivot = new Vector2(0, 1); sharePill.anchoredPosition = new Vector2(30, -30);
-            Ui.Icon(sharePill, Icons.Get("flag", (Color)(Color32)sim.Me.Color), new Vector2(0, 0.5f), new Vector2(60, 0), 76);
+            Ui.Icon(sharePill, Icons.Get("flag", (Color)(Color32)sim.Me.Color), new Vector2(0, 0.5f), new Vector2(22, 0), 76);
             share = Ui.Ink(sharePill, "0%", 56, new Vector2(0, 0.5f), new Vector2(104, 0), new Vector2(186, 100), TextAnchor.MiddleCenter, false);
 
             timerPill = Ui.Box(safe, "TimerPill", Ui.Top, new Vector2(0, -30), new Vector2(240, 110), Theme.Cream);
             timerPill.pivot = new Vector2(0.5f, 1); timerPill.anchoredPosition = new Vector2(0, -30);
-            Ui.Icon(timerPill, Icons.Get("timer", Theme.Hex("#4DA6F5")), new Vector2(0, 0.5f), new Vector2(55, 0), 70);
-            timer = Ui.Ink(timerPill, "", 52, new Vector2(0, 0.5f), new Vector2(155, 0), new Vector2(150, 100), TextAnchor.MiddleCenter, false);
+            Ui.Icon(timerPill, Icons.Get("timer", Theme.Hex("#4DA6F5")), new Vector2(0, 0.5f), new Vector2(16, 0), 70);
+            timer = Ui.Ink(timerPill, "", 52, new Vector2(0, 0.5f), new Vector2(88, 0), new Vector2(146, 100), TextAnchor.MiddleCenter, false);
             timerPill.gameObject.SetActive((sim.Setup.Profile?.roundSeconds ?? 0f) > 0f);
 
             var pause = Ui.Button(safe, "II", ButtonStyle.Wood, new Vector2(1, 1), new Vector2(-30, -30), new Vector2(110, 110), TogglePause, 50);
@@ -51,9 +52,11 @@ namespace TerritoryIO.V2
 
             kills = Ui.Label(safe, "", 40, Theme.White, new Vector2(0, 1), new Vector2(40, -165), new Vector2(400, 60), TextAnchor.MiddleLeft);
             kills.rectTransform.pivot = new Vector2(0, 1); kills.rectTransform.anchoredPosition = new Vector2(40, -160);
-            eventLine = Ui.Label(safe, "", 40, Theme.White, Ui.Top, new Vector2(0, -230), new Vector2(1000, 60));
+            eventLine = Ui.Label(safe, "", 40, Theme.White, Ui.Top, new Vector2(0, -290), new Vector2(1000, 60)); // below the top 3
             top3 = Ui.Label(safe, "", 34, Theme.White, new Vector2(1, 1), new Vector2(-40, -160), new Vector2(420, 200), TextAnchor.UpperRight, true);
             top3.rectTransform.pivot = new Vector2(1, 1); top3.rectTransform.anchoredPosition = new Vector2(-40, -160);
+
+            if (sim.Setup.Mode == RoundMode.TeamBattle) { teamA = TeamPanel(1, -230); teamB = TeamPanel(2, 230); }
 
             if (sim.Setup.Mode == RoundMode.Main)
             {
@@ -88,6 +91,14 @@ namespace TerritoryIO.V2
             Destroy(t.gameObject);
         }
 
+        /// <summary>One panel per team: icon, land share and players alive (PRD TB-6, TB-7).</summary>
+        private Text TeamPanel(int team, float x)
+        {
+            var box = Ui.Box(safe, "Team" + team, Ui.Top, new Vector2(x, -250), new Vector2(430, 84), team == 1 ? Theme.TeamBlue : Theme.TeamRed, 4f, true);
+            Ui.Icon(box, Icons.Get(TeamRules.TeamIcon(team), Theme.White), new Vector2(0, 0.5f), new Vector2(18, 0), 58);
+            return Ui.Label(box, "", 38, Theme.White, new Vector2(0, 0.5f), new Vector2(84, 0), new Vector2(335, 70));
+        }
+
         // ------------------------------------------------------------------ every frame
         public void Tick()
         {
@@ -95,9 +106,14 @@ namespace TerritoryIO.V2
             float s = me.Alive ? sim.Share(me) : 0f;
             if (sim.Setup.Mode == RoundMode.TeamBattle && sim.Rules is TeamRules tr) s = sim.Grid.AreaPercent(tr.TeamA);
             if (sim.Setup.Mode == RoundMode.Maze && sim.Rules is MazeRules mr) s = mr.ProgressPct(sim);
-            share.text = s.ToString(s < 10 ? "0.0" : "0") + "%";
+            share.text = sim.Rules is RaceRules race ? $"{race.Distance(sim):0} m" : s.ToString(s < 10 ? "0.0" : "0") + "%";
             kills.text = sim.Rules.UsesTrails ? "Kills " + me.Kills : "";
             eventLine.text = sim.Rules.HudLine(sim);
+            if (teamA != null && sim.Rules is TeamRules teams)
+            {
+                teamA.text = $"{sim.Grid.AreaPercent(teams.TeamA):0}%  ·  {teams.Alive(sim, 1)} alive";
+                teamB.text = $"{sim.Grid.AreaPercent(teams.TeamB):0}%  ·  {teams.Alive(sim, 2)} alive";
+            }
 
             float limit = sim.Setup.Profile?.roundSeconds ?? 0f;
             if (limit > 0)
@@ -251,7 +267,7 @@ namespace TerritoryIO.V2
             holder.SetParent(safe, false); Ui.Stretch(holder);
             Ui.Dim(holder, null);
             reviveCard = Ui.Panel(holder, "Revive?", new Vector2(820, 860), null, out var inside);
-            Ui.Ink(inside, "Watch a short ad to come back and keep playing this game.\nYour produce stays with you.", 40, Ui.Top, new Vector2(0, -130), new Vector2(680, 200));
+            Ui.Ink(inside, "Watch a short ad to come back and keep playing this game." + (sim.Setup.GivesProduce ? "\nYour produce stays with you." : ""), 40, Ui.Top, new Vector2(0, -130), new Vector2(680, 200));
             var bar = Ui.Bar(inside, Ui.Center, new Vector2(0, 20), new Vector2(560, 46), Theme.Hex("#B070F0"));
             Ui.Button(inside, "REVIVE", ButtonStyle.Ad, Ui.Center, new Vector2(0, -130), new Vector2(560, 150), yes, 64, "ad");
             Ui.Button(inside, "No thanks", ButtonStyle.Wood, Ui.Bottom, new Vector2(0, 48), new Vector2(420, 110), () => { HideRevive(); no(); }, 44);
@@ -404,10 +420,10 @@ namespace TerritoryIO.V2
             }
             switch (r.Mode)
             {
-                case RoundMode.Race: return $"{how}\nDistance {r.Distance:0} m";
+                case RoundMode.Race: return $"{how}\nDistance {r.Distance:0} m   Best {Svc.Save.Data.raceBest:0} m" + (r.Won ? "" : $"   Goal {sim.Setup.Event.winDistance:0} m");
                 case RoundMode.Maze: return $"{how}\nMaze {r.FinalShare:0}% done";
                 case RoundMode.Survivor: return $"{how}\nRank {r.Rank}   Kills {r.Kills}";
-                case RoundMode.Tournament: return $"{how}\nKills {r.Kills} (they count for the tournament)";
+                case RoundMode.Tournament: return $"{how}\nKills {r.Kills}, in the tournament {r.TournamentKills}   Rank {r.Rank}";
                 case RoundMode.TeamBattle: return $"{how}\nYour team owns {r.FinalShare:0}%   Kills {r.Kills}";
                 default: return $"{how}\nBest land {r.BestShare:0.0}%   Kills {r.Kills}";
             }

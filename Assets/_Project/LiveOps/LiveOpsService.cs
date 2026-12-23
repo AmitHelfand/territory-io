@@ -37,6 +37,8 @@ namespace TerritoryIO.V2
         private readonly LiveOpsConfig cfg;
         private SaveData D => save.Data;
         private string lastKeys = "";
+        /// <summary>The event of the game being played now: it is only closed after that game has counted.</summary>
+        private string playingKey = "";
 
         private static readonly string[] DayNames = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
         private static readonly string[] BotNames =
@@ -59,6 +61,18 @@ namespace TerritoryIO.V2
             return false;
         }
 
+        /// <summary>Between the event's first and last day (PRD LC-1: start and end time). Empty = no limit.</summary>
+        private static bool InDates(LiveEventDef d, DateTime day)
+        {
+            if (ReadDay(d.startDate, out var from) && day < from) return false;
+            if (ReadDay(d.endDate, out var to) && day > to) return false;
+            return true;
+        }
+
+        private static bool ReadDay(string s, out DateTime day) =>
+            DateTime.TryParseExact((s ?? "").Trim(), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal, out day);
+
         /// <summary>The window of this event that contains 'at', if any.</summary>
         private bool WindowAt(LiveEventDef d, long at, out long start, out long end)
         {
@@ -66,7 +80,7 @@ namespace TerritoryIO.V2
             for (int back = 0; back <= 8; back++)
             {
                 var day = now.Date.AddDays(-back);
-                if (!RunsOn(d, day.DayOfWeek)) continue;
+                if (!RunsOn(d, day.DayOfWeek) || !InDates(d, day)) continue;
                 start = TimeService.ToUnix(day.AddHours(d.startHourUtc));
                 end = start + (long)(d.durationHours * 3600);
                 if (at >= start && at < end) return true;
@@ -75,7 +89,17 @@ namespace TerritoryIO.V2
             return false;
         }
 
-        /// <summary>Events on now, highest priority first (PRD LC-2, LC-6).</summary>
+        // an event's key is its id and the start of its window: "race_1766448000"
+        private LiveEventDef DefOf(string key)
+        {
+            int cut = (key ?? "").LastIndexOf('_');
+            return cut < 0 ? null : cfg.events.Find(e => e.id == key.Substring(0, cut));
+        }
+
+        private static long StartOf(string key) =>
+            long.TryParse(key.Substring(key.LastIndexOf('_') + 1), out long s) ? s : 0;
+
+        /// <summary>Events on now: rewards to collect first, then by priority, then the one that ends first (PRD LC-2, LC-6).</summary>
         public List<ActiveEvent> Active()
         {
             var list = new List<ActiveEvent>();
@@ -86,11 +110,15 @@ namespace TerritoryIO.V2
             // finished tournaments with a reward to claim (grace) stay on the rail
             foreach (var p in D.events)
             {
-                if (p.type != "Tournament" || p.claimed || p.endsAt > now) continue;
-                var def = cfg.events.Find(x => p.key.StartsWith(x.id + "_"));
-                if (def != null) list.Add(new ActiveEvent { Def = def, End = p.endsAt, Key = p.key, Finished = true });
+                if (p.type != "Tournament" || p.claimed || p.games == 0 || p.endsAt > now || p.key == playingKey) continue;
+                var def = DefOf(p.key);
+                if (def != null) list.Add(new ActiveEvent { Def = def, Start = StartOf(p.key), End = p.endsAt, Key = p.key, Finished = true });
             }
-            list.Sort((a, b) => b.Def.priority.CompareTo(a.Def.priority));
+            list.Sort((a, b) =>
+                a.Finished != b.Finished ? (a.Finished ? -1 : 1)
+                : a.Def.priority != b.Def.priority ? b.Def.priority.CompareTo(a.Def.priority)
+                : a.End != b.End ? a.End.CompareTo(b.End)
+                : string.CompareOrdinal(a.Key, b.Key));
             return list;
         }
 
@@ -115,17 +143,45 @@ namespace TerritoryIO.V2
                 lastKeys = keys;
                 OnChanged?.Invoke();
             }
-            // Finished tournaments: auto-claim when config says so (PRD LC-7)
+            // Finished tournaments (PRD LC-7): given at once, or after the days of grace, so a prize is never lost
             foreach (var a in act)
             {
-                if (!a.Finished || a.Def.unclaimedAtEnd != "autoclaim") continue;
+                if (!a.Finished) continue;
+                if (a.Def.unclaimedAtEnd == "grace" && time.Now < a.End + (long)(a.Def.graceHours * 3600)) continue;
                 ClaimTournament(a);
             }
             // forget old events (more than 8 days)
-            D.events.RemoveAll(p => p.endsAt < time.Now - 8 * 86400 && (p.claimed || p.type != "Tournament"));
+            D.events.RemoveAll(p => p.endsAt < time.Now - 8 * 86400 && (p.claimed || p.games == 0 || p.type != "Tournament"));
         }
 
-        public bool NeedsOnline(LiveEventDef d) => d.type == "Tournament";
+        /// <summary>Why this event can't be played right now ("" = it can). PRD 10: offline, and the event is over.</summary>
+        public string Blocked(ActiveEvent ev)
+        {
+            if (!Svc.Online.IsOnline)
+            {
+                if (ev.Def.type == "Tournament") return "You're offline: the tournament needs the internet for its ranking.";
+                if (cfg.eventsNeedServerTime && !time.HasServerTime) return "You're offline: connect once so the game can check which events are on.";
+            }
+            if (ev.Finished || (!IsTest(ev) && time.Now >= ev.End)) return "This event has ended.";
+            return "";
+        }
+
+        /// <summary>Started from the debug panel, outside the calendar.</summary>
+        private static bool IsTest(ActiveEvent ev) => ev.Key.EndsWith("_debug");
+
+        /// <summary>The player saw the event's info screen: it is not new any more (PRD LC-4).</summary>
+        public void MarkSeen(ActiveEvent ev)
+        {
+            var p = Progress(ev);
+            if (p.seen) return;
+            p.seen = true;
+            save.MarkDirty();
+        }
+
+        public bool HasDot(ActiveEvent ev) => ev.Finished || !(Progress(ev, false)?.seen ?? false);
+
+        /// <summary>A game of this event started: its tournament is not closed before the game has counted.</summary>
+        public void GameStarted(string key) => playingKey = key ?? "";
 
         // ------------------------------------------------------------------ playing
         public RoundSetup SetupFor(ActiveEvent ev)
@@ -136,7 +192,8 @@ namespace TerritoryIO.V2
             var p = new DifficultyProfile
             {
                 id = "event_" + d.id, botCount = d.botCount, mapSize = d.mapSize, aggression = d.botAggression,
-                speedMultiplier = d.botSpeedMultiplier, reactionDelay = 0.5f, visionRadius = 11f, botGreed = 7f,
+                speedMultiplier = d.botSpeedMultiplier, reactionDelay = d.botReaction, visionRadius = d.botVision, calmSeconds = d.botCalmSeconds, botGreed = 7f,
+                careful = mode == RoundMode.Survivor || mode == RoundMode.TeamBattle,
                 minSpawnDistance = 10f, roundSeconds = d.roundSeconds, revivesPerGame = d.allowRevive ? 1 : 0,
                 mapShape = mode == RoundMode.Survivor ? "circle" : "square",
             };
@@ -152,29 +209,37 @@ namespace TerritoryIO.V2
         /// <summary>Applies a finished event game: participation and win rewards, tournament kills.</summary>
         public void Apply(GameResult r)
         {
-            var ev = Active().Find(a => a.Key == r.EventKey) ?? new ActiveEvent { Key = r.EventKey, Def = cfg.events.Find(e => r.EventKey.StartsWith(e.id + "_")) };
+            playingKey = "";
+            // the event may have ended during the game: the game still counts (PRD 10)
+            var ev = new ActiveEvent { Key = r.EventKey, Def = DefOf(r.EventKey), Start = StartOf(r.EventKey) };
             if (ev.Def == null) return;
-            var p = D.events.Find(x => x.key == r.EventKey);
-            if (p == null) { p = new EventProgress { key = r.EventKey, endsAt = ev.End, type = ev.Def.type }; D.events.Add(p); }
+            ev.End = ev.Start + (long)(ev.Def.durationHours * 3600);
+            var p = Progress(ev);
             p.games++;
             p.kills += r.Kills;
             float score = ev.Def.type == "Race" ? r.Distance : r.FinalShare;
             p.best = Mathf.Max(p.best, score);
             if (r.Won) p.won = true;
+            if (ev.Def.type == "Race") D.raceBest = Mathf.Max(D.raceBest, r.Distance);
+            if (ev.Def.type == "Tournament")
+            {
+                r.TournamentKills = p.kills;
+                r.Rank = PlayerRank(ev);
+            }
 
-            if (ev.Def.participation != null && ev.Def.participation.amount > 0)
-            {
-                Svc.Currency.Grant(ev.Def.participation, "event_" + ev.Def.id + "_play");
-                r.Rewards.Add(ev.Def.participation);
-            }
-            if (r.Won && ev.Def.win != null && ev.Def.win.amount > 0)
-            {
-                Svc.Currency.Grant(ev.Def.win, "event_" + ev.Def.id + "_win");
-                r.Rewards.Add(ev.Def.win);
-            }
+            Give(r, ev.Def, ev.Def.participation, "play");
+            if (r.Won) Give(r, ev.Def, ev.Def.win, "win");
             save.MarkDirty();
             Svc.Analytics.Log("event_game_ended", "event", ev.Def.type, "result", r.Won ? "win" : "lose", "duration", Mathf.RoundToInt(r.Duration), "kills", r.Kills, "share", Mathf.RoundToInt(r.FinalShare));
             OnChanged?.Invoke();
+        }
+
+        private static void Give(GameResult r, LiveEventDef d, Reward reward, string why)
+        {
+            if (reward == null || reward.amount <= 0) return;
+            Svc.Currency.Grant(reward, "event_" + d.id + "_" + why);
+            r.Rewards.Add(reward);
+            Svc.Analytics.Log("event_reward_claimed", "event", d.type, "reward", reward.ToString(), "reason", why);
         }
 
         // ------------------------------------------------------------------ tournament
@@ -218,7 +283,7 @@ namespace TerritoryIO.V2
                 var r = RankReward(rank);
                 if (r != null) { Svc.Currency.Grant(r, "tournament_rank"); Toast.Show($"Tournament over: rank {rank}, you got {r}"); }
                 Svc.Analytics.Log("tournament_rank_final", "rank", rank, "kills", p.kills);
-                Svc.Analytics.Log("event_reward_claimed", "event", "Tournament", "reward", r?.ToString() ?? "none");
+                Svc.Analytics.Log("event_reward_claimed", "event", "Tournament", "reward", r?.ToString() ?? "none", "reason", "rank");
             }
             save.MarkDirty();
             OnChanged?.Invoke();
@@ -233,6 +298,10 @@ namespace TerritoryIO.V2
         public Color Color;
         public DateTime? Ends;
         public bool Dot;
+        /// <summary>The event type when this widget is a live ops event (for analytics).</summary>
+        public string EventType;
+        /// <summary>A second line above the name (the tournament rank).</summary>
+        public string Note = "";
         public Action OnClick;
     }
 
