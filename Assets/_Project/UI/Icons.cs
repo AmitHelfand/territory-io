@@ -76,6 +76,12 @@ namespace TerritoryIO.V2
         public static Sprite Crop(string id)
         {
             var c = Svc.Config.crops.Get(id);
+            if (!string.IsNullOrEmpty(c.icon))
+            {
+                var art = Resources.Load<Sprite>("Icons/crop_" + c.icon); // your own picture wins
+                if (art != null) return art;
+                if (FarmArt.HasProduce(c.icon)) return FarmArt.Get("produce_" + c.icon, Theme.Hex(c.color));
+            }
             return Get("crop_" + c.silhouette, Theme.Hex(c.color));
         }
 
@@ -155,6 +161,7 @@ namespace TerritoryIO.V2
                 case "crop_stripe": return (u, v) => Poly(u, v, 4, 1f, 0, Mathf.PI / 4f) && Mathf.Abs(u) < 0.62f;
                 case "crop_cross": return (u, v) => Poly(u, v, 3, 1f, 0, -Mathf.PI / 2f);
                 case "crop_diamond": return (u, v) => Circle(u * 0.8f, v, 0.95f) && Circle(u, v * 0.75f, 0.95f);
+                case "crop_square": return (u, v) => Box(u, v, -0.82f, -0.82f, 0.82f, 0.82f);
                 case "crop_ring": return (u, v) => Circle(u, v - 0.05f, 0.88f) || Box(u, v, -0.12f, 0.75f, 0.12f, 1f);
                 default: return (u, v) => Circle(u, v);
             }

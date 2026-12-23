@@ -132,6 +132,7 @@ namespace TerritoryIO.V2
                 case "stripe": return Mathf.Abs(bu) < 0.25f;
                 case "cross": return Mathf.Abs(bu) < 0.22f && Mathf.Abs(bv) < 0.8f || Mathf.Abs(bv) < 0.22f && Mathf.Abs(bu) < 0.8f;
                 case "diamond": return Mathf.Abs(bu) + Mathf.Abs(bv) < 0.6f;
+                case "square": return Mathf.Abs(bu) < 0.55f && Mathf.Abs(bv) < 0.55f;
                 case "ring": float d = bu * bu + bv * bv; return d < 0.5f && d > 0.15f;
                 default: return bu * bu + bv * bv < 0.3f;
             }

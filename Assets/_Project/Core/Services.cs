@@ -64,6 +64,7 @@ namespace TerritoryIO.V2
             ApplyFeel();
             Ready = true;
             Svc.Analytics.Log("app_started", "install", Save.Data.installId.Substring(0, 8), "group", AbGroup);
+            if (Progress.RecoverProduce().Count > 0) Runner.After(1.5f, () => Toast.Show("The produce from your last game is in Trading"));
             Online.Begin(Config.balance.backOfficeUrl, Config.balance.onlineCheckSeconds);
         }
 

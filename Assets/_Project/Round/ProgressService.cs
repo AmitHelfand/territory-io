@@ -116,21 +116,57 @@ namespace TerritoryIO.V2
         {
             var moved = new List<CropAmount>();
             if (D.pendingTransferId == r.GameId) return moved; // already moved
-            float keep = (r.EndedBy == "death" || r.EndedBy == "revive_death" || r.Abandoned) ? cfg.produceKeptOnDeathPercent / 100f : 1f;
-            foreach (var p in r.Produce)
+            bool died = r.EndedBy == "death" || r.EndedBy == "revive_death" || r.EndedBy == "fell" || r.Abandoned;
+            r.ProduceKeptPercent = died ? Mathf.Clamp(cfg.produceKeptOnDeathPercent, 0f, 100f) : 100f;
+            Deliver(r.Produce, r.ProduceKeptPercent, "round_" + r.Mode, moved, out r.ProduceNoRoom);
+            D.pendingTransferId = r.GameId;
+            D.pendingProduce.Clear(); // the same write that adds it to the inventory
+            save.SaveNow();
+            return moved;
+        }
+
+        private void Deliver(List<CropAmount> produce, float keptPercent, string reason, List<CropAmount> moved, out int noRoom)
+        {
+            noRoom = 0;
+            foreach (var p in produce)
             {
-                int n = Mathf.FloorToInt(p.amount * keep);
+                int n = Mathf.FloorToInt(p.amount * keptPercent / 100f + 0.001f);
                 if (n <= 0) continue;
-                int got = Svc.Inventory.Add(p.crop, n, "round_" + r.Mode);
+                int got = Svc.Inventory.Add(p.crop, n, reason);
+                noRoom += n - got;
                 if (got > 0) moved.Add(new CropAmount(p.crop, got));
             }
-            D.pendingTransferId = r.GameId;
             if (moved.Count > 0)
             {
                 D.tradingNew = true;
                 D.lastDelivery = moved;
             }
             foreach (var m in moved) Svc.Analytics.Log("level_end_produce", "crop", m.crop, "amount", m.amount);
+        }
+
+        /// <summary>Remembers the balances of the game being played, in case the app is closed before it ends.</summary>
+        public void KeepRoundProduce(RoundSim sim)
+        {
+            D.pendingProduce.Clear();
+            foreach (var kv in sim.Produce)
+            {
+                int n = Mathf.FloorToInt(kv.Value);
+                if (n > 0) D.pendingProduce.Add(new CropAmount(kv.Key, n));
+            }
+            save.MarkDirty();
+        }
+
+        /// <summary>
+        /// At app start: the last game never ended because the app was closed. Its produce arrives now, by the same
+        /// rule as leaving a game (PRD 10: quitting mid-game = dying without a revive).
+        /// </summary>
+        public List<CropAmount> RecoverProduce()
+        {
+            var moved = new List<CropAmount>();
+            if (D.pendingProduce.Count == 0) return moved;
+            var waiting = new List<CropAmount>(D.pendingProduce);
+            Deliver(waiting, Mathf.Clamp(cfg.produceKeptOnDeathPercent, 0f, 100f), "round_closed", moved, out _);
+            D.pendingProduce.Clear();
             save.SaveNow();
             return moved;
         }

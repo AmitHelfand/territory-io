@@ -43,6 +43,7 @@
     "produceKeptOnDeathPercent": 100,
     "loseProduceWithLand": false,
     "hudMaxProducePills": 4,
+    "hudProduceOrder": "largest",
     "showEmptyWidgetSlots": false,
     "firstLaunchWidgetsPerRail": 1,
     "backOfficeUrl": "https://raw.githubusercontent.com/AmitHelfand/territory-io/main/BackOffice/settings_v2.json",
@@ -58,7 +59,8 @@
         "color": "#F5D547",
         "silhouette": "dot",
         "producePerCell": 0.05,
-        "sellPrice": 2
+        "sellPrice": 2,
+        "icon": "corn"
       },
       {
         "id": "wheat",
@@ -66,7 +68,8 @@
         "color": "#E3B74E",
         "silhouette": "stripe",
         "producePerCell": 0.05,
-        "sellPrice": 2
+        "sellPrice": 2,
+        "icon": "wheat"
       },
       {
         "id": "tomato",
@@ -74,7 +77,8 @@
         "color": "#E5533D",
         "silhouette": "ring",
         "producePerCell": 0.04,
-        "sellPrice": 3
+        "sellPrice": 3,
+        "icon": "tomato"
       },
       {
         "id": "potato",
@@ -82,7 +86,8 @@
         "color": "#B98A55",
         "silhouette": "diamond",
         "producePerCell": 0.04,
-        "sellPrice": 3
+        "sellPrice": 3,
+        "icon": "potato"
       },
       {
         "id": "carrot",
@@ -90,15 +95,17 @@
         "color": "#F08A24",
         "silhouette": "cross",
         "producePerCell": 0.04,
-        "sellPrice": 3
+        "sellPrice": 3,
+        "icon": "carrot"
       },
       {
         "id": "pumpkin",
         "name": "Pumpkin",
         "color": "#E07B1F",
-        "silhouette": "dot",
+        "silhouette": "square",
         "producePerCell": 0.03,
-        "sellPrice": 4
+        "sellPrice": 4,
+        "icon": "pumpkin"
       }
     ]
   },
@@ -895,6 +902,9 @@
     "orderSlots": 4,
     "orderCooldownMinutes": 20,
     "allowSkip": true,
+    "orderGrowthPer10Levels": 20,
+    "orderMaxPercent": 300,
+    "orderRewardPercent": 100,
     "ordersOnlyKnownCrops": true,
     "ordersCountAsSell": false,
     "inventoryCapPerCrop": 0,
@@ -970,6 +980,30 @@
           "crop": ""
         },
         "weight": 1
+      },
+      {
+        "id": "chicken",
+        "npc": "Henny Penny",
+        "crops": "corn",
+        "amounts": "12",
+        "reward": {
+          "type": "Coins",
+          "amount": 35,
+          "crop": ""
+        },
+        "weight": 1
+      },
+      {
+        "id": "tortilla",
+        "npc": "Miller Moe",
+        "crops": "corn",
+        "amounts": "40",
+        "reward": {
+          "type": "Gems",
+          "amount": 2,
+          "crop": ""
+        },
+        "weight": 1
       }
     ],
     "exchange": [
@@ -981,7 +1015,8 @@
           "type": "Fuel",
           "amount": 1,
           "crop": ""
-        }
+        },
+        "dailyLimit": 5
       },
       {
         "id": "wheat_gems",
@@ -991,7 +1026,8 @@
           "type": "Gems",
           "amount": 1,
           "crop": ""
-        }
+        },
+        "dailyLimit": 5
       },
       {
         "id": "corn_wheat",
@@ -1001,7 +1037,8 @@
           "type": "Produce",
           "amount": 8,
           "crop": "wheat"
-        }
+        },
+        "dailyLimit": 0
       },
       {
         "id": "wheat_corn",
@@ -1011,9 +1048,14 @@
           "type": "Produce",
           "amount": 8,
           "crop": "corn"
-        }
+        },
+        "dailyLimit": 0
       }
     ]
+  },
+  "crafting": {
+    "showTab": true,
+    "recipes": []
   },
   "liveOps": {
     "leaderboardSize": 30,

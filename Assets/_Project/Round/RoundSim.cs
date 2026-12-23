@@ -74,6 +74,9 @@ namespace TerritoryIO.V2
 
         // produce balances of the subject (PRD CB-1..6)
         public readonly Dictionary<string, float> Produce = new Dictionary<string, float>();
+        /// <summary>Round time each crop last grew (the HUD can show the most recent first, PRD HB-4).</summary>
+        public readonly Dictionary<string, float> ProduceAt = new Dictionary<string, float>();
+        private readonly HashSet<string> shownCrops = new HashSet<string>();
         public event Action<string> OnNewCrop;
         public event Action<string, int> OnProduceChanged;
 
@@ -391,7 +394,7 @@ namespace TerritoryIO.V2
             int kills = p.KillsThisLoop;
             p.KillsThisLoop = 0;
             if (gained <= 0) return;
-            GiveProduceFromCapture(p, gained);
+            GiveProduceFromCapture(p, gained, null);
             Metrics?.LoopClosed(this, p, pct, trailLen / (float)Res, near / Res, kills);
             if (p.IsSubject && Setup.MissionsCount && !Setup.Simulation) GameEventBus.LandCaptured(pct, true);
             OnCaptured?.Invoke(p, pct);
@@ -414,7 +417,7 @@ namespace TerritoryIO.V2
             solver.FillEnclosed(Grid, killer.LandId);
             Rules.AfterCapture(this, killer);
             int gained = Grid.Area(killer.LandId) - areaBefore[killer.LandId];
-            GiveProduceFromCapture(killer, gained);
+            GiveProduceFromCapture(killer, gained, victim);
             Metrics?.Kill(this, killer, victim);
             if (killer.IsSubject && Setup.MissionsCount && !Setup.Simulation)
             {
@@ -500,7 +503,11 @@ namespace TerritoryIO.V2
         }
 
         // ------------------------------------------------------------------ produce
-        private void GiveProduceFromCapture(SimPlayer p, int gained)
+        /// <summary>
+        /// Produce for new land (PRD CB-1, CB-2, CB-5): free land gives your crop, a rival's land gives the rival's crop.
+        /// killed = the rival that was just knocked out (null when a loop was closed).
+        /// </summary>
+        private void GiveProduceFromCapture(SimPlayer p, int gained, SimPlayer killed)
         {
             // who lost the cells the player just gained?
             int fromOthers = 0;
@@ -511,10 +518,11 @@ namespace TerritoryIO.V2
                 if (lost <= 0) continue;
                 fromOthers += lost;
                 var owner = OwnerOfLand(id);
-                if (p.IsSubject && owner != null) AddProduce(owner.Crop, lost);
-                if (owner != null && owner.IsSubject && Cfg.balance.loseProduceWithLand) AddProduce(owner.Crop, -lost);
+                if (p.IsSubject && owner != null) AddProduce(owner.Crop, lost, killed != null ? "kill" : "captured_territory");
+                // PRD CB-6. Being knocked out is not this rule: balances stay through a revive (HB-5), and EL-4 decides the rest
+                if (owner != null && owner.IsSubject && owner != killed && Cfg.balance.loseProduceWithLand) AddProduce(owner.Crop, -lost, "land_lost");
             }
-            if (p.IsSubject) AddProduce(p.Crop, Mathf.Max(0, gained - fromOthers));
+            if (p.IsSubject) AddProduce(p.Crop, Mathf.Max(0, gained - fromOthers), killed != null ? "kill" : "own_loop");
         }
 
         private SimPlayer OwnerOfLand(int landId)
@@ -523,7 +531,7 @@ namespace TerritoryIO.V2
             return null;
         }
 
-        private void AddProduce(string crop, int cells)
+        private void AddProduce(string crop, int cells, string source)
         {
             if (!Setup.GivesProduce || cells == 0 || string.IsNullOrEmpty(crop)) return;
             var def = Cfg.crops.Get(crop);
@@ -531,14 +539,19 @@ namespace TerritoryIO.V2
             float total = 0; foreach (var v in Produce.Values) total += v;
             int cap = Cfg.balance.produceCapPerLevel;
             if (amount > 0 && cap > 0) amount = Mathf.Min(amount, Mathf.Max(0, cap - total));
-            bool isNew = !Produce.ContainsKey(crop);
             Produce.TryGetValue(crop, out float before);
             float after = Mathf.Max(0, before + amount);
             Produce[crop] = after;
-            if (isNew && after > 0) { OnNewCrop?.Invoke(crop); Svc.Analytics?.Log("crop_unlocked_in_level", "crop", crop); }
             int delta = Mathf.FloorToInt(after) - Mathf.FloorToInt(before);
             if (delta != 0)
             {
+                if (delta > 0)
+                {
+                    ProduceAt[crop] = Time;
+                    // the first whole unit of a crop in this level: its balance appears (PRD CB-3)
+                    if (shownCrops.Add(crop)) { OnNewCrop?.Invoke(crop); Svc.Analytics?.Log("crop_unlocked_in_level", "crop", crop); }
+                    Svc.Analytics?.Log("produce_gained", "crop", crop, "amount", delta, "source", source);
+                }
                 OnProduceChanged?.Invoke(crop, Mathf.FloorToInt(after));
                 if (delta > 0 && crop == "corn" && Setup.MissionsCount && !Setup.Simulation) GameEventBus.CornHarvested(delta);
             }

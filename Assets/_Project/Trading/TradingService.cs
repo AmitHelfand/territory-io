@@ -7,7 +7,8 @@ namespace TerritoryIO.V2
     /// <summary>
     /// The Trading page's rules (PRD TR-1..11): Sell produce for coins (prices and a daily cap per crop from config),
     /// an Orders board (NPC requests in a fixed number of slots, refill after a cooldown, skip allowed), and
-    /// Exchange (produce for other items at config rates). Crafting is open in the PRD: only a placeholder.
+    /// Exchange (produce for other items at config rates, with a daily limit). Crafting is open in the PRD: only a placeholder.
+    /// Order size and pay follow one formula from config: the table's numbers, growing with the player's level.
     /// </summary>
     public class TradingService
     {
@@ -27,18 +28,18 @@ namespace TerritoryIO.V2
         public void Refresh()
         {
             int day = time.DayIndex(cfg.resetHourUtc);
-            if (D.sellDay != day) { D.sellDay = day; D.soldToday.Clear(); save.MarkDirty(); }
+            if (D.sellDay != day) { D.sellDay = day; D.soldToday.Clear(); D.exchangedToday.Clear(); save.MarkDirty(); OnChanged?.Invoke(); }
             while (D.orders.Count < cfg.orderSlots) D.orders.Add(new OrderState { empty = true, readyAt = 0 });
             if (D.orders.Count > cfg.orderSlots) D.orders.RemoveRange(cfg.orderSlots, D.orders.Count - cfg.orderSlots);
             bool changed = false;
-            for (int i = 0; i < D.orders.Count; i++)
+            foreach (var o in D.orders)
             {
-                var o = D.orders[i];
+                if (!o.empty && Template(o.template) == null) { o.empty = true; o.readyAt = 0; } // the order was taken out of the table
                 if (o.empty && time.Now >= o.readyAt)
                 {
-                    var t = PickTemplate(i);
+                    var t = PickTemplate();
                     if (t == null) continue;
-                    o.template = t.id; o.empty = false; changed = true;
+                    o.template = t.id; o.empty = false; o.scale = ScaleNow(); changed = true;
                 }
             }
             if (changed) { save.MarkDirty(); OnChanged?.Invoke(); }
@@ -47,10 +48,23 @@ namespace TerritoryIO.V2
         // ------------------------------------------------------------------ sell
         public int Price(string crop) => Svc.Config.crops.Get(crop).sellPrice;
 
+        public TimeSpan UntilDailyReset => time.UntilNextReset(cfg.resetHourUtc);
+
+        private static int Count(List<CropAmount> list, string id)
+        {
+            foreach (var c in list) if (c.crop == id) return c.amount;
+            return 0;
+        }
+
+        private static void AddCount(List<CropAmount> list, string id, int n)
+        {
+            foreach (var c in list) if (c.crop == id) { c.amount += n; return; }
+            list.Add(new CropAmount(id, n));
+        }
+
         public int SoldToday(string crop)
         {
-            foreach (var s in D.soldToday) if (s.crop == crop) return s.amount;
-            return 0;
+            return Count(D.soldToday, crop);
         }
 
         public int SellLeftToday(string crop) => cfg.dailySellCapPerCrop <= 0 ? int.MaxValue : Mathf.Max(0, cfg.dailySellCapPerCrop - SoldToday(crop));
@@ -64,9 +78,7 @@ namespace TerritoryIO.V2
             if (amount <= 0 || !Svc.Inventory.TrySpend(crop, amount, "sell")) return false;
             coins = amount * Price(crop);
             Svc.Currency.Add(Currency.Coins, coins, "sell_" + crop);
-            bool found = false;
-            foreach (var s in D.soldToday) if (s.crop == crop) { s.amount += amount; found = true; }
-            if (!found) D.soldToday.Add(new CropAmount(crop, amount));
+            AddCount(D.soldToday, crop, amount);
             save.MarkDirty();
             if (crop == "corn") GameEventBus.CornSold(amount);
             Svc.Analytics.Log("trade_completed", "mode", "sell", "crop", crop, "amount", amount, "reward", coins);
@@ -83,7 +95,32 @@ namespace TerritoryIO.V2
             return null;
         }
 
-        public static List<CropAmount> Needs(OrderTemplate t)
+        /// <summary>What an order asks for: the table's amounts times the order's size.</summary>
+        public List<CropAmount> Needs(OrderState o)
+        {
+            var list = Needs(Template(o.template));
+            foreach (var n in list) n.amount = Mathf.Max(1, Mathf.RoundToInt(n.amount * Scale(o)));
+            return list;
+        }
+
+        /// <summary>What an order pays (PRD TR-7): table reward x order size x orderRewardPercent.</summary>
+        public Reward RewardOf(OrderState o)
+        {
+            var t = Template(o.template);
+            if (t == null) return new Reward("Coins", 0);
+            return new Reward(t.reward.type, Mathf.Max(1, Mathf.RoundToInt(t.reward.amount * Scale(o) * cfg.orderRewardPercent / 100f)), t.reward.crop);
+        }
+
+        private static float Scale(OrderState o) => o.scale > 0f ? o.scale : 1f;
+
+        /// <summary>The size of a new order at the player's level.</summary>
+        public float ScaleNow()
+        {
+            float percent = 100f + cfg.orderGrowthPer10Levels * (Svc.Progress.PlayerLevel - 1) / 10f;
+            return Mathf.Clamp(percent, 1f, Mathf.Max(100f, cfg.orderMaxPercent)) / 100f;
+        }
+
+        private static List<CropAmount> Needs(OrderTemplate t)
         {
             var res = new List<CropAmount>();
             if (t == null) return res;
@@ -98,23 +135,26 @@ namespace TerritoryIO.V2
 
         public bool CanFulfill(OrderState o)
         {
-            if (o.empty) return false;
-            foreach (var n in Needs(Template(o.template))) if (Svc.Inventory.Get(n.crop) < n.amount) return false;
-            return true;
+            if (o.empty || Template(o.template) == null) return false;
+            foreach (var n in Needs(o)) if (Svc.Inventory.Get(n.crop) < n.amount) return false;
+            return HasRoomFor(RewardOf(o));
         }
 
         public bool Fulfill(OrderState o)
         {
             if (!CanFulfill(o)) return false;
             var t = Template(o.template);
-            foreach (var n in Needs(t))
+            var needs = Needs(o);
+            var pay = RewardOf(o);
+            foreach (var n in needs)
             {
                 Svc.Inventory.TrySpend(n.crop, n.amount, "order_" + t.id);
                 if (cfg.ordersCountAsSell && n.crop == "corn") GameEventBus.CornSold(n.amount);
             }
-            Svc.Currency.Grant(t.reward, "order_" + t.id);
+            Svc.Currency.Grant(pay, "order_" + t.id);
             Empty(o);
-            Svc.Analytics.Log("trade_completed", "mode", "order", "order", t.id, "reward", t.reward.ToString());
+            foreach (var n in needs)
+                Svc.Analytics.Log("trade_completed", "mode", "order", "order", t.id, "crop", n.crop, "amount", n.amount, "reward", pay.ToString());
             return true;
         }
 
@@ -136,7 +176,10 @@ namespace TerritoryIO.V2
 
         public TimeSpan UntilRefill(OrderState o) => TimeSpan.FromSeconds(Math.Max(0, o.readyAt - time.Now));
 
-        private OrderTemplate PickTemplate(int slot)
+        /// <summary>The slot's cooldown is over but no order fits yet: the player knows too few crops.</summary>
+        public bool WaitsForNewCrop(OrderState o) => o.empty && time.Now >= o.readyAt;
+
+        private OrderTemplate PickTemplate()
         {
             var pool = cfg.orderTemplates.FindAll(t =>
             {
@@ -155,11 +198,21 @@ namespace TerritoryIO.V2
         // ------------------------------------------------------------------ exchange
         public IReadOnlyList<ExchangeRate> Rates => cfg.exchange;
 
+        /// <summary>Swaps left today (PRD 9: what produce turns into is limited). No limit = int.MaxValue.</summary>
+        public int ExchangesLeft(ExchangeRate rate) => rate.dailyLimit <= 0 ? int.MaxValue : Mathf.Max(0, rate.dailyLimit - Count(D.exchangedToday, rate.id));
+
+        public bool HasRoomFor(Reward r) => r.type != "Produce" || Svc.Inventory.Room(r.crop) >= r.amount;
+
+        public bool CanExchange(ExchangeRate rate) => Svc.Inventory.Get(rate.giveCrop) >= rate.giveAmount && ExchangesLeft(rate) > 0 && HasRoomFor(rate.get);
+
         public bool Exchange(ExchangeRate rate)
         {
+            if (!CanExchange(rate)) return false;
             if (!Svc.Inventory.TrySpend(rate.giveCrop, rate.giveAmount, "exchange_" + rate.id)) return false;
             Svc.Currency.Grant(rate.get, "exchange_" + rate.id);
-            Svc.Analytics.Log("trade_completed", "mode", "exchange", "rate", rate.id);
+            AddCount(D.exchangedToday, rate.id, 1);
+            save.MarkDirty();
+            Svc.Analytics.Log("trade_completed", "mode", "exchange", "rate", rate.id, "crop", rate.giveCrop, "amount", rate.giveAmount, "reward", rate.get.ToString());
             OnChanged?.Invoke();
             return true;
         }

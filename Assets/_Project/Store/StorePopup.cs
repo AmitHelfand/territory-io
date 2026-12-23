@@ -14,7 +14,7 @@ namespace TerritoryIO.V2
     /// </summary>
     public class StorePopup : Screen2
     {
-        private const float AwningH = 150f;
+        internal const float AwningH = 150f;
 
         private RectTransform content;
         private ScrollRect scroll;
@@ -84,7 +84,7 @@ namespace TerritoryIO.V2
             W = listSize.x - 24;
             content = Ui.ScrollList(board, Ui.Bottom, new Vector2(0, 34), listSize, 24, out scroll);
 
-            Awning(size.x + 12);
+            Awning(card, size.x + 12);
             var sign = Ui.Box(card, "Sign", Ui.Top, new Vector2(0, 34), new Vector2(430, 112), Theme.Wood);
             Plank(sign, 0.5f);
             Ui.Label(sign, "Market", 64, Theme.White, Ui.Center, Vector2.zero, new Vector2(420, 100));
@@ -92,11 +92,11 @@ namespace TerritoryIO.V2
             x.Root.name = "Close";
         }
 
-        /// <summary>The striped awning with a scalloped edge.</summary>
-        private void Awning(float width)
+        /// <summary>The striped awning with a scalloped edge (also used by the Trading page, PRD TR-3).</summary>
+        internal static void Awning(RectTransform parent, float width)
         {
             var root = new GameObject("Awning", typeof(RectTransform));
-            var rt = Ui.Rect(root, card, Ui.Top, Vector2.zero, new Vector2(width, AwningH));
+            var rt = Ui.Rect(root, parent, Ui.Top, Vector2.zero, new Vector2(width, AwningH));
             const int stripes = 9;
             float s = width / stripes, straight = AwningH - s * 0.5f;
             for (int pass = 0; pass < 2; pass++) // the dark outline first, then the colours
@@ -113,7 +113,7 @@ namespace TerritoryIO.V2
             }
         }
 
-        private static void Plank(RectTransform box, float height, float line = 4f)
+        internal static void Plank(RectTransform box, float height, float line = 4f)
         {
             var p = Ui.Image(box, "Plank", Theme.WoodDark, Icons.White).rectTransform;
             p.anchorMin = new Vector2(0, height); p.anchorMax = new Vector2(1, height);

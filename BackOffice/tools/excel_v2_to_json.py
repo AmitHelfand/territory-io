@@ -27,6 +27,7 @@ TABLES = {
     "Ad gift": ("store", "adGiftTable"),
     "Orders": ("trading", "orderTemplates"),
     "Exchange": ("trading", "exchange"),
+    "Recipes": ("crafting", "recipes"),
     "Live events": ("liveOps", "events"),
     "Tournament prizes": ("liveOps", "tournamentRewards"),
     "Tiers": ("tiers", "list"),
@@ -35,7 +36,7 @@ REWARD_COLS = {"free", "gold", "reward", "get", "participation", "win"}  # one r
 REWARD_LIST_COLS = {"rewards"}                                           # several, joined with +
 YES_NO_COLS = {"allowRevive", "countsForMissions", "givesProduce", "doubleRewardAd", "outsideKills"}
 TEXT_COLS = {"id", "name", "type", "category", "text", "color", "silhouette", "group", "mapShape", "npc", "crops",
-             "amounts", "giveCrop", "days", "unclaimedAtEnd", "mazeSeeds", "title", "tag", "priceCurrency"}
+             "amounts", "giveCrop", "days", "unclaimedAtEnd", "mazeSeeds", "icon", "station", "title", "tag", "priceCurrency"}
 SKIP_COLS = {"level"}  # Season levels: row number shown only for people
 TEXT_COLS_PER_SHEET = {"Daily promos": {"price"}}  # promo price is text ("$0.99"); offer price is a number
 NUMBER_COLS_PER_SHEET = {"Missions": {"reward"}}  # mission reward = season points, a plain number

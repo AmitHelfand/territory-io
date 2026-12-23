@@ -8,8 +8,8 @@ and checks that every requirement in it works in the game (version 2, `Assets/_P
 | 1 | PRD: Lobby Screen | Done, round 2 (Hay Day look) | #24, #25 |
 | 2 | PRD: Store | Done | #28 |
 | 3 | PRD: Season Pass | Done, waiting for Amit to try it in Unity | #29 |
-| 4 | PRD: Core-Mode Produce, Crafting, and Trading | Next | |
-| 5 | PRD: Live Ops Events | | |
+| 4 | PRD: Core-Mode Produce, Crafting, and Trading | Done, waiting for Amit to try it in Unity | this version |
+| 5 | PRD: Live Ops Events | Next | |
 | 6 | PRD: Difficulty and Excitement Metrics | | |
 
 ## Chapter 1: Lobby Screen
@@ -235,3 +235,73 @@ Now 885 in all: every mission every day reaches level 30 on the last day (sheet 
 - Stars: a reward, not the unit of the bar.
 - Reroll for an ad: built, off (`missions.rerollEnabled`). Gold pass: $5.00, no level skips.
 - Endless loop: not designed, on purpose.
+
+## Chapter 4: Core-Mode Produce, Crafting, and Trading
+
+Checked section by section against the PRD text as written (PRD app, "PRD: Core-Mode Produce, Crafting, and Trading", Draft v1).
+Preview: `Docs/v2-trading-preview.png` (drawn from the real code outside Unity).
+
+### 6.1 Crops on territory
+| ID | Requirement | Status |
+|---|---|---|
+| CP-1, CP-2 | Each territory grows a crop, set in config | Done (`crops.playerCrop`, `crops.botCrops`) |
+| CP-3 | Readable pattern on the land besides the colour | Done, a pattern per crop |
+| CP-4 | Every crop has its own id, name, icon, colour, silhouette | Fixed: pumpkin shared the shape of another crop, and crops were shown as plain shapes. Now each has a drawn picture, and `icon` in sheet Crops can point to your own PNG |
+
+### 6.2 Capturing produce
+| ID | Requirement | Status |
+|---|---|---|
+| CB-1, CB-4 | A loop adds the player's crop, by area x rate | Done (sheet Crops) |
+| CB-2, CB-5 | A rival's land, or a kill, brings the rival's crop | Done |
+| CB-3 | First time in a level: a new pill with a highlight | Done |
+| CB-6 | Losing land follows a config rule | Done (`loseProduceWithLand`). Fixed: being knocked out no longer counts twice, only the EL-4 rule applies |
+
+### 6.3 Balances in the round
+| ID | Requirement | Status |
+|---|---|---|
+| HB-1, HB-2 | A pill per crop, live, with a bump | Done |
+| HB-3 | Compact | Fixed: smaller pills |
+| HB-4 | Largest or most recent first, clear overflow | Fixed: `hudProduceOrder` = `largest` or `recent`; 4 pills, then "+2" |
+| HB-5 | Balances stay after an ad revive | Done, and the pop-up says so |
+
+### 6.4 End of level
+| ID | Requirement | Status |
+|---|---|---|
+| EL-1, EL-4 | Everything moves to Trading; dying follows a config rule | Done (100% kept, `produceKeptOnDeathPercent`). Fixed: falling behind in the Race event counts as dying too |
+| EL-2 | Per crop, flying to the Trading button | Fixed: every crop is listed, and there is a real Trading button that opens the page |
+| EL-3 | Dot on the lobby button | Done |
+| EL-5 | Closing the app never loses or doubles produce | Fixed: closing the app in the middle of a game lost it. Now it is saved every 5 seconds and arrives at the next start, once |
+
+### 6.5 Trading page
+| ID | Requirement | Status |
+|---|---|---|
+| TR-1, TR-4 | Opened from the lobby; Sell, Orders, Exchange | Done |
+| TR-2 | Inventory per crop | Fixed: a market shelf shows every crop on every tab |
+| TR-3 | Roadside market look | Fixed: awning, wood posts, shelf, like the Store |
+| TR-5 | Sell at config prices, total before confirming | Fixed: choose the amount (- / + / MAX), the button says the total |
+| TR-6, TR-7 | Order board with slots, cooldown, reward formula from config | Fixed: orders had fixed amounts. Now they grow with the player's level (`orderGrowthPer10Levels`, `orderMaxPercent`, `orderRewardPercent`) |
+| TR-8 | Skip an order | Done (`allowSkip`) |
+| TR-9, TR-10 | Exchange at config rates | Done, plus a daily limit for swaps into fuel and gems (sheet Exchange, `dailyLimit`) |
+| TR-11 | Selling corn counts for the mission | Done |
+
+Also fixed: the page redrew itself every second, which could swallow a tap and jump the scroll. A new player who only had corn could see
+an almost empty board, so two corn orders were added (12 corn for 35 coins, 40 corn for 2 gems).
+
+### 6.6 Inventory, 7. Crafting
+| ID | Requirement | Status |
+|---|---|---|
+| IV-1, IV-3 | One inventory for all, an event on every change | Done |
+| IV-2 | Optional limit per crop, off by default | Done (`inventoryCapPerCrop`). Fixed: with a limit on, the store and swaps no longer take payment for goods that do not fit |
+| 7 | Placeholder that leaves room for recipes | Done: "Crafting" tab, and an empty sheet **Recipes** that shows recipes on the tab. Making items is not built, because the PRD leaves it open |
+
+### 10. States and analytics
+Offline works from the save. Quitting follows the EL-4 rule. All events are sent; `produce_gained` now says own loop, captured
+territory or kill, and `trade_completed` has the crop, amount and reward.
+Seen on the same screens and fixed: "No thanks" overlapped REVIVE, and the land % ran out of its box.
+
+### 11. Open questions (defaults, all in the Excel)
+- Amount: captured area x rate per crop, up to 400 a level (`produceCapPerLevel`).
+- The player grows corn; bots grow the other crops. A crop appears in orders only after the player has had it (`ordersOnlyKnownCrops`).
+- Sell prices are fixed per crop, 100 a day per crop (`dailySellCapPerCrop`).
+- 4 orders, a new one after 20 minutes. Orders and swaps do not count as "selling" for the mission (`ordersCountAsSell`).
+- Live events: set per event in sheet Live events. Produce goes to Trading, not to the lobby land.

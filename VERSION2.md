@@ -50,8 +50,9 @@ Then build as always (File → Build Profiles → Android → Build).
 - **Daily missions**: 3 per day from 7 types, scaled by level, reset at 00:00 UTC.
 - **Market (store)**: a market stall that pops up over the dimmed lobby (X or a tap outside closes it): daily promo, Gold Pass, gem packs, coin offers, harvest offers, free gems for ads (1, 2, 3,
   then 24 hours), daily free gift + 1 ad gift. Purchases are **mock** (no real money) until a store is connected.
-- **Trading**: sell produce (daily limit per crop), orders from farm characters, exchange produce for fuel/gems/crops.
-  Crafting is a "coming soon" tab, as in the PRD.
+- **Trading**: a roadside market stall with a shelf of all your produce. Sell (choose how many, daily limit per crop), orders
+  from farm characters that grow with your level, and exchange for fuel/gems/crops (daily limit). Crafting is a "coming soon"
+  tab, as in the PRD; rows in sheet **Recipes** appear there.
 - **Live ops events**: Survivor (closing frame), Team Battle (5 v 5), Race (scrolling, no trails), Maze, and the
   Kill Tournament with a leaderboard. A weekly calendar in the Excel decides which day each one is on.
 - **Tiers**: placeholder ladder by stars (the PRD leaves its content open).
@@ -64,7 +65,7 @@ Same idea as version 1, separate file: `BackOffice/Territory_V2_BackOffice.xlsx`
 push to main. GitHub makes `BackOffice/settings_v2.json` (tab **Actions**, 1-2 minutes) and players get it the next
 time the game opens. The sheet **Read me** explains the rules. Sheet **Main** has the single values (fuel, coins,
 bonus level, ads, speeds, season, missions, store, trading, colours); the other sheets are tables (crops,
-difficulty steps, season levels, missions, offers, gifts, orders, exchange, live events, tournament prizes, tiers).
+difficulty steps, season levels, missions, offers, gifts, orders, exchange, recipes, live events, tournament prizes, tiers).
 
 To try values in the Editor only: **Territory.io → Version 2 → Create config asset**, select
 `Assets/_Project/Resources/V2Config` and change values in the Inspector. The back office still wins when it is online.
@@ -85,6 +86,9 @@ All are values in the version 2 Excel, so you can change them without code:
 | Stars per level | 1 | `balance.starsPerLevelPassed` |
 | Bonus level | 40 s, 3 bots, coins 30 + 1 per land % | `balance.bonusSeconds`, `bonusBots`, `bonusCoinsMin`, `bonusCoinsPerPercent` |
 | Produce when you die | kept 100%, max 400 per level | `balance.produceKeptOnDeathPercent`, `produceCapPerLevel` |
+| Order size | +20% every 10 levels, up to 300%; the pay grows the same | `trading.orderGrowthPer10Levels`, `orderMaxPercent`, `orderRewardPercent` |
+| Swaps into fuel or gems | 5 a day each | sheet **Exchange**, `dailyLimit` |
+| Produce pills in a round | 4, largest first, then "+N" | `balance.hudMaxProducePills`, `hudProduceOrder` |
 | Map edge in the main game | does not kill, you slide along it | `balance.bordersKill` |
 | Season | 7 days, 30 levels, first season 2026-12-14; 885 Seeds in all, about 6.5 days of doing every mission | `season.*`, sheet **Season levels** |
 | Season currency name | Seeds | `season.currencyName` |

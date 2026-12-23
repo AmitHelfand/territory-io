@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -5,41 +6,38 @@ using UnityEngine.UI;
 namespace TerritoryIO.V2
 {
     /// <summary>
-    /// The Trading page (PRD TR-1..11), roadside market look: your produce at the top, then three tabs:
-    /// Sell (for coins, total shown before you confirm, daily cap per crop), Orders (NPC order board with slots,
-    /// deliver or skip, refill after a cooldown) and Exchange (produce for fuel, gems or other crops).
-    /// Crafting is open in the PRD: a "coming soon" note.
+    /// The Trading page (PRD TR-1..11): a roadside market stall like the Store's, but a full screen with a back
+    /// button. Your produce stands on the shelf at the top, then the tabs: Sell (for coins, the total is on the
+    /// button before you confirm, daily cap per crop), Orders (NPC order board: deliver or skip, a new order after
+    /// a cooldown) and Exchange (produce for fuel, gems or other crops, some with a daily limit).
+    /// Crafting is open in the PRD: a "coming soon" tab. UI only: every rule lives in TradingService.
     /// </summary>
     public class TradingScreen : Screen2
     {
-        private RectTransform body, inventoryRow;
+        private const float ShelfH = 210f, TabH = 96f;
+        private const int SellStep = 5;
+
+        private RectTransform shelf, content;
+        private ScrollRect scroll;
         private string tab = "sell";
         private readonly Dictionary<string, int> sellAmount = new Dictionary<string, int>();
         private readonly Dictionary<string, UButton> tabs = new Dictionary<string, UButton>();
-        private float nextTick;
+        private readonly List<(Text text, Func<string> value)> timers = new List<(Text, Func<string>)>();
+        private RectTransform ordersDot;
+        private float W, nextTick;
+        private bool dirty;
 
-        public void Init()
+        /// <summary>source: where it was opened from ("lobby_button" or "round_results"), for "open rate after levels".</summary>
+        public void Init(string source = "lobby_button")
         {
             MakeCanvas(100);
-            Ui.ScreenBackground(safe);
-            card = Ui.Panel(safe, "Trading", new Vector2(1020, 1760), null, out var inside);
-            Ui.BackButton(card, Close); // its own screen with a back button (PRD lobby BB-5)
-            inventoryRow = Ui.Box(inside, "Inventory", Ui.Top, new Vector2(0, -90), new Vector2(inside.sizeDelta.x - 40, 150), Theme.Hex("#FFFBEF"), 4f);
-            string[] names = { "sell", "orders", "exchange", "crafting" };
-            string[] labels = { "Sell", "Orders", "Exchange", "Crafting" };
-            for (int i = 0; i < names.Length; i++)
-            {
-                string n = names[i];
-                tabs[n] = Ui.Button(inside, labels[i], ButtonStyle.Wood, Ui.Top, new Vector2(-345 + i * 230, -240), new Vector2(220, 96), () => Show(n), 38);
-            }
-            body = new GameObject("Body", typeof(RectTransform)).GetComponent<RectTransform>();
-            Ui.Rect(body.gameObject, inside, Ui.Top, new Vector2(0, -300), new Vector2(inside.sizeDelta.x - 40, inside.sizeDelta.y - 330));
-            body.pivot = new Vector2(0.5f, 1); body.anchoredPosition = new Vector2(0, -300);
+            Ui.ScreenBackground(canvas.transform).transform.SetAsFirstSibling(); // the whole screen, also behind a notch
             Svc.Trading.Refresh();
-            Svc.Trading.SeenNew();
+            BuildStall();
             Svc.Trading.OnChanged += Redraw;
-            Svc.Inventory.OnInventoryChanged += OnInv;
-            Svc.Analytics.Log("trading_opened");
+            Svc.Inventory.OnInventoryChanged += OnInventory;
+            Svc.Analytics.Log("trading_opened", "source", source, "new_produce", Svc.Trading.HasNew);
+            Svc.Trading.SeenNew();
             Show("sell");
             Open();
         }
@@ -48,146 +46,281 @@ namespace TerritoryIO.V2
         {
             if (!Svc.Ready) return;
             Svc.Trading.OnChanged -= Redraw;
-            Svc.Inventory.OnInventoryChanged -= OnInv;
+            Svc.Inventory.OnInventoryChanged -= OnInventory;
         }
 
-        private void OnInv(string c, int d, string r) => Redraw();
-        private void Redraw() { if (this != null) Show(tab); }
+        private void OnInventory(string crop, int delta, string reason) => dirty = true;
+
+        /// <summary>Redraws on the next frame, once, however many things changed in this one.</summary>
+        private void Redraw() => dirty = true;
 
         private void Update()
         {
+            if (dirty) Draw(true);
             if (Time.unscaledTime < nextTick) return;
             nextTick = Time.unscaledTime + 1f;
-            if (tab == "orders") Redraw(); // refill timers
+            foreach (var t in timers) if (t.text != null) t.text.text = t.value(); // only the texts: a redraw would eat a tap
         }
 
-        private void Inventory()
+        // ------------------------------------------------------------------ the stall
+        private void BuildStall()
         {
-            Ui.Clear(inventoryRow);
-            var all = Svc.Inventory.All;
-            if (all.Count == 0)
+            Vector2 room = Ui.SafeSize();
+            var size = new Vector2(Mathf.Min(1040, room.x - 24), Mathf.Min(1960, room.y - 110));
+            card = Ui.Rect(new GameObject("Stall", typeof(RectTransform)), safe, Ui.Center, new Vector2(0, -30), size);
+
+            float postH = size.y - 40;
+            Ui.Box(card, "PostLeft", new Vector2(0, 0), new Vector2(14, 0), new Vector2(46, postH), Theme.WoodDark, 5f, true);
+            Ui.Box(card, "PostRight", new Vector2(1, 0), new Vector2(-14, 0), new Vector2(46, postH), Theme.WoodDark, 5f, true);
+            var board = Ui.Box(card, "Board", Ui.Bottom, new Vector2(0, 34), new Vector2(size.x - 70, size.y - 90), Theme.Cream);
+            var counter = Ui.Box(card, "Counter", Ui.Bottom, Vector2.zero, new Vector2(size.x, 60), Theme.Wood, 5f, true);
+            StorePopup.Plank(counter, 0.5f);
+
+            W = size.x - 110;
+            float top = StorePopup.AwningH - 30; // the board starts under the awning's edge
+            shelf = Ui.Box(board, "Shelf", Ui.Top, new Vector2(0, -top), new Vector2(W, ShelfH), Theme.Wood, 5f, true);
+            StorePopup.Plank(shelf, 0.24f);
+
+            var names = new List<string> { "sell", "orders", "exchange" };
+            var labels = new List<string> { "Sell", "Orders", "Exchange" };
+            if (Svc.Config.crafting.showTab) { names.Add("crafting"); labels.Add("Crafting"); }
+            float tw = W / names.Count, ty = -top - ShelfH - 14;
+            for (int i = 0; i < names.Count; i++)
             {
-                Ui.Ink(inventoryRow, "No produce yet. Capture land in a round, or harvest your fields in the lobby.", 32, Ui.Center, Vector2.zero, new Vector2(880, 140));
-                return;
+                string n = names[i];
+                tabs[n] = Ui.Button(board, labels[i], ButtonStyle.Wood, Ui.Top, new Vector2((i + 0.5f) * tw - W * 0.5f, ty), new Vector2(tw - 10, TabH), () => Show(n), 38);
+                tabs[n].Root.name = "Tab_" + n;
             }
-            float x = 30;
-            foreach (var c in all)
-            {
-                if (c.amount <= 0) continue;
-                var chip = Ui.RewardChip(inventoryRow, new Reward("Produce", c.amount, c.crop), new Vector2(0, 0.5f), new Vector2(x + 110, 0), 80);
-                x += 220;
-                if (x > 900) break;
-            }
+            ordersDot = Ui.Dot(tabs["orders"].Root);
+
+            float listH = size.y - 90 - 34 + ty - TabH - 6;
+            content = Ui.ScrollList(board, Ui.Bottom, new Vector2(0, 34), new Vector2(W + 16, listH), 16, out scroll);
+
+            StorePopup.Awning(card, size.x + 12);
+            var sign = Ui.Box(card, "Sign", Ui.Top, new Vector2(0, 34), new Vector2(430, 112), Theme.Wood);
+            StorePopup.Plank(sign, 0.5f);
+            Ui.Label(sign, "Trading", 64, Theme.White, Ui.Center, Vector2.zero, new Vector2(420, 100));
+            Ui.BackButton(card, Close); // its own screen with a back button (PRD lobby BB-5)
         }
 
         private void Show(string t)
         {
+            bool same = t == tab && content.childCount > 0;
             tab = t;
             foreach (var kv in tabs) kv.Value.SetStyle(kv.Key == t ? ButtonStyle.Primary : ButtonStyle.Wood);
-            Inventory();
-            Ui.Clear(body);
-            if (t == "sell") Sell();
-            else if (t == "orders") Orders();
-            else if (t == "exchange") Exchange();
-            else Ui.Ink(body, "Crafting is coming soon.\nYou'll turn produce into new goods here.", 42, Ui.Top, new Vector2(0, -200), new Vector2(800, 200), TextAnchor.MiddleCenter, false);
+            Draw(same);
         }
 
-        // ------------------------------------------------------------------ sell
+        private void Draw(bool keepScroll)
+        {
+            dirty = false;
+            timers.Clear();
+            Shelf();
+            Vector2 pos = content.anchoredPosition;
+            foreach (Transform old in content) old.gameObject.SetActive(false); // out of the layout now, destroyed at the end of the frame
+            Ui.Clear(content);
+            if (tab == "sell") Sell();
+            else if (tab == "orders") Orders();
+            else if (tab == "exchange") Exchange();
+            else Crafting();
+            Canvas.ForceUpdateCanvases();
+            content.anchoredPosition = keepScroll ? pos : new Vector2(pos.x, 0);
+            bool ready = false;
+            foreach (var o in Svc.Trading.Orders) ready |= Svc.Trading.CanFulfill(o);
+            ordersDot.gameObject.SetActive(ready && tab != "orders");
+        }
+
+        private Text Timer(Text t, Func<string> value)
+        {
+            t.text = value();
+            timers.Add((t, value));
+            return t;
+        }
+
+        private RectTransform Card(string name, float height)
+        {
+            var row = Ui.Row(content, W, height, name);
+            return Ui.Box(row, "Box", Ui.Center, Vector2.zero, new Vector2(W, height), Theme.Hex("#FFFBEF"), 4f);
+        }
+
+        private void Note(string text, float height = 200)
+        {
+            var row = Ui.Row(content, W, height, "Note");
+            Ui.Ink(row, text, 38, Ui.Center, Vector2.zero, new Vector2(W - 80, height), TextAnchor.MiddleCenter, false);
+        }
+
+        // ------------------------------------------------------------------ your produce (PRD TR-2)
+        private List<CropAmount> Held()
+        {
+            var list = new List<CropAmount>();
+            foreach (var c in Svc.Inventory.All) if (c.amount > 0) list.Add(c);
+            list.Sort((a, b) => a.amount != b.amount ? b.amount.CompareTo(a.amount) : string.CompareOrdinal(a.crop, b.crop));
+            return list;
+        }
+
+        private void Shelf()
+        {
+            for (int i = shelf.childCount - 1; i >= 0; i--)
+                if (shelf.GetChild(i).name == "Goods") { shelf.GetChild(i).gameObject.SetActive(false); Destroy(shelf.GetChild(i).gameObject); }
+            var goods = Ui.Rect(new GameObject("Goods", typeof(RectTransform)), shelf, Ui.Center, Vector2.zero, new Vector2(W - 20, ShelfH - 16));
+            var held = Held();
+            if (held.Count == 0)
+            {
+                Ui.Label(goods, "No produce yet. Capture land in a round, or harvest your fields on the farm.", 32, Theme.White, Ui.Center, new Vector2(0, 20), new Vector2(W - 100, 140));
+                return;
+            }
+            // every crop is always visible: the baskets get narrower when there are many
+            float step = Mathf.Min(170f, (W - 30) / held.Count), icon = Mathf.Min(112f, step - 8);
+            float x = -(held.Count - 1) * step * 0.5f;
+            int cap = Svc.Inventory.Capacity;
+            foreach (var c in held)
+            {
+                Ui.Icon(goods, Icons.Crop(c.crop), Ui.Bottom, new Vector2(x, 54), icon).name = "Good_" + c.crop;
+                var tag = Ui.Box(goods, "Tag", Ui.Bottom, new Vector2(x, 0), new Vector2(Mathf.Min(140, step - 8), 54), Theme.Cream, 4f, true);
+                var t = Ui.Ink(tag, cap > 0 ? $"{Fmt.Num(c.amount)}/{Fmt.Num(cap)}" : Fmt.Num(c.amount), 34, Ui.Center, Vector2.zero, new Vector2(tag.sizeDelta.x - 12, 50), TextAnchor.MiddleCenter, false);
+                t.resizeTextForBestFit = true; t.resizeTextMinSize = 16; t.resizeTextMaxSize = 34;
+                x += step;
+            }
+        }
+
+        // ------------------------------------------------------------------ sell (PRD TR-5)
         private void Sell()
         {
             var T = Svc.Trading;
-            float y = -20;
-            foreach (var c in Svc.Inventory.All)
+            var held = Held();
+            if (held.Count == 0) { Note("Nothing to sell yet."); return; }
+            foreach (var c in held)
             {
-                if (c.amount <= 0) continue;
                 string crop = c.crop;
                 int max = T.MaxSell(crop);
-                if (!sellAmount.ContainsKey(crop)) sellAmount[crop] = max;
-                int n = Mathf.Clamp(sellAmount[crop], 0, max);
-                sellAmount[crop] = n;
-                var row = Ui.Box(body, "Sell_" + crop, Ui.Top, new Vector2(0, y - 95), new Vector2(920, 190), Theme.Hex("#FFFBEF"), 4f);
-                Ui.Icon(row, Icons.Crop(crop), new Vector2(0, 0.5f), new Vector2(75, 0), 100);
+                int n = Mathf.Clamp(sellAmount.TryGetValue(crop, out int chosen) ? chosen : max, 0, max);
+                var box = Card("Sell_" + crop, 200);
+                Ui.Icon(box, Icons.Crop(crop), new Vector2(0, 0.5f), new Vector2(18, 0), 116);
                 var def = Svc.Config.crops.Get(crop);
-                int cap = T.Config.dailySellCapPerCrop;
-                Ui.Ink(row, $"{def.name}  ·  {T.Price(crop)} coins each", 34, new Vector2(0, 1), new Vector2(330, -45), new Vector2(380, 50), TextAnchor.MiddleLeft, false);
-                Ui.Ink(row, cap > 0 ? $"You can sell {T.SellLeftToday(crop)} more today" : "", 26, new Vector2(0, 1), new Vector2(330, -95), new Vector2(380, 40), TextAnchor.MiddleLeft);
-                Ui.Button(row, "-", ButtonStyle.Wood, new Vector2(0, 0), new Vector2(200, 50), new Vector2(80, 70), () => { sellAmount[crop] = Mathf.Max(0, sellAmount[crop] - 5); Redraw(); }, 50);
-                Ui.Ink(row, n.ToString(), 40, new Vector2(0, 0), new Vector2(300, 50), new Vector2(110, 60), TextAnchor.MiddleCenter, false);
-                Ui.Button(row, "+", ButtonStyle.Wood, new Vector2(0, 0), new Vector2(400, 50), new Vector2(80, 70), () => { sellAmount[crop] = Mathf.Min(T.MaxSell(crop), sellAmount[crop] + 5); Redraw(); }, 50);
-                var b = Ui.Button(row, $"Sell for {n * T.Price(crop)}", ButtonStyle.Primary, new Vector2(1, 0.5f), new Vector2(-150, 0), new Vector2(260, 110), () =>
+                Ui.Ink(box, $"{def.name}  ·  {T.Price(crop)} coins each", 36, new Vector2(0, 1), new Vector2(150, -16), new Vector2(W - 450, 50), TextAnchor.MiddleLeft, false);
+                bool capped = T.Config.dailySellCapPerCrop > 0;
+                var info = Ui.Ink(box, "", 28, new Vector2(0, 1), new Vector2(150, -64), new Vector2(W - 450, 36), TextAnchor.MiddleLeft);
+                if (capped && max <= 0) Timer(info, () => "Sold out. Again in " + TimeService.Format(T.UntilDailyReset));
+                else if (capped) info.text = $"{T.SellLeftToday(crop)} more today";
+
+                void Pick(int v) { sellAmount[crop] = Mathf.Clamp(v, 0, T.MaxSell(crop)); Redraw(); }
+                Stepper(box, "Less", "-", 150, n > 0, () => Pick((n - 1) / SellStep * SellStep));
+                Ui.Ink(box, n.ToString(), 44, new Vector2(0, 0), new Vector2(236, 16), new Vector2(100, 76), TextAnchor.MiddleCenter, false).name = "Amount";
+                Stepper(box, "More", "+", 340, n < max, () => Pick((n / SellStep + 1) * SellStep));
+                Stepper(box, "Max", "MAX", 430, n < max, () => Pick(max), 110, 32);
+
+                var b = Ui.Button(box, $"Sell for {Fmt.Num(n * T.Price(crop))}", ButtonStyle.Primary, new Vector2(1, 0.5f), new Vector2(-18, 0), new Vector2(264, 120), () =>
                 {
-                    if (T.Sell(crop, sellAmount[crop], out int coins)) { Sfx.Play(Sfx.Kind.Coin); Toast.Show($"Sold for {coins} coins"); sellAmount.Remove(crop); }
-                }, 36, "coin");
-                if (b.IconImage != null) b.IconImage.sprite = Icons.Get("coin", Theme.CurrencyColor(Currency.Coins));
+                    if (!T.Sell(crop, n, out int coins)) return;
+                    Sfx.Play(Sfx.Kind.Coin);
+                    Toast.Show($"Sold {n} {def.name.ToLowerInvariant()} for {coins} coins");
+                    sellAmount.Remove(crop);
+                }, 38, "coin");
+                b.Root.name = "Confirm";
+                b.IconImage.sprite = Icons.Get("coin", Theme.CurrencyColor(Currency.Coins));
                 b.SetEnabled(n > 0, ButtonStyle.Primary);
-                y -= 210;
-                if (y < -1100) break;
             }
-            if (y == -20) Ui.Ink(body, "Nothing to sell yet.", 40, Ui.Top, new Vector2(0, -150), new Vector2(800, 100), TextAnchor.MiddleCenter, false);
         }
 
-        // ------------------------------------------------------------------ orders
+        private static void Stepper(RectTransform box, string name, string label, float x, bool on, Action act, float width = 80, int font = 50)
+        {
+            var b = Ui.Button(box, label, ButtonStyle.Wood, new Vector2(0, 0), new Vector2(x, 16), new Vector2(width, 78), act, font);
+            b.Root.name = name;
+            b.SetEnabled(on, ButtonStyle.Wood);
+        }
+
+        // ------------------------------------------------------------------ orders (PRD TR-6..8)
         private void Orders()
         {
             var T = Svc.Trading;
-            T.Refresh();
-            int i = 0;
-            foreach (var o in T.Orders)
+            const float h = 500f;
+            float w = (W - 16) * 0.5f;
+            RectTransform row = null;
+            for (int i = 0; i < T.Orders.Count; i++)
             {
-                float x = (i % 2 == 0) ? -230 : 230, y = -20 - (i / 2) * 560;
-                var slot = Ui.Box(body, "Order", Ui.Top, new Vector2(x, y - 270), new Vector2(440, 540), o.empty ? Theme.Disabled : Theme.Hex("#FFFBEF"), 4f);
-                if (o.empty)
+                var order = T.Orders[i];
+                if (i % 2 == 0) row = Ui.Row(content, W, h, "OrderRow");
+                var slot = Ui.Box(row, "Order" + (i + 1), new Vector2(i % 2, 0.5f), Vector2.zero, new Vector2(w, h), order.empty ? Theme.Hex("#EADFC4") : Theme.Hex("#FFFBEF"), 4f);
+                var t = T.Template(order.template);
+                if (order.empty || t == null) { EmptyOrder(slot, order, w); continue; }
+
+                var sign = Ui.Box(slot, "Npc", Ui.Top, new Vector2(0, -16), new Vector2(w - 50, 76), Theme.Wood, 4f, true);
+                Ui.Label(sign, t.npc, 38, Theme.White, Ui.Center, Vector2.zero, new Vector2(w - 60, 70));
+                var needs = T.Needs(order);
+                float step = Mathf.Min(100f, 200f / needs.Count), icon = Mathf.Min(88f, step - 4);
+                float y = -112 - (200f - step * needs.Count) * 0.5f;
+                foreach (var need in needs)
                 {
-                    Ui.Ink(slot, "New order in\n" + TimeService.Format(T.UntilRefill(o)), 38, Ui.Center, Vector2.zero, new Vector2(400, 200), TextAnchor.MiddleCenter, false);
+                    int have = Svc.Inventory.Get(need.crop);
+                    Ui.Icon(slot, Icons.Crop(need.crop), Ui.Top, new Vector2(-90, y - (step - icon) * 0.5f), icon);
+                    Ui.Ink(slot, $"{Mathf.Min(have, need.amount)}/{need.amount}", 42, Ui.Top, new Vector2(60, y), new Vector2(180, step), TextAnchor.MiddleCenter, false)
+                        .color = have >= need.amount ? Theme.GrassDark : Theme.Outline;
+                    y -= step;
                 }
-                else
+                Ui.Ink(slot, "Pays", 34, Ui.Bottom, new Vector2(-w * 0.25f, 132), new Vector2(140, 60), TextAnchor.MiddleCenter);
+                Ui.RewardChip(slot, T.RewardOf(order), Ui.Bottom, new Vector2(60, 130), 64);
+                bool skip = T.Config.allowSkip;
+                var deliver = Ui.Button(slot, "Deliver", ButtonStyle.Primary, new Vector2(0, 0), new Vector2(18, 16), new Vector2(skip ? w - 172 : w - 36, 104), () =>
                 {
-                    var t = T.Template(o.template);
-                    if (t == null) { i++; continue; }
-                    var sign = Ui.Box(slot, "Npc", Ui.Top, new Vector2(0, -50), new Vector2(380, 76), Theme.Wood, 4f, true);
-                    Ui.Label(sign, t.npc, 36, Theme.White, Ui.Center, Vector2.zero, new Vector2(370, 70));
-                    float ny = -150;
-                    foreach (var need in TradingService.Needs(t))
-                    {
-                        int have = Svc.Inventory.Get(need.crop);
-                        Ui.Icon(slot, Icons.Crop(need.crop), Ui.Top, new Vector2(-120, ny), 80);
-                        Ui.Ink(slot, $"{Mathf.Min(have, need.amount)}/{need.amount}", 38, Ui.Top, new Vector2(60, ny), new Vector2(220, 60), TextAnchor.MiddleCenter, false)
-                            .color = have >= need.amount ? Theme.GrassDark : Theme.Outline;
-                        ny -= 95;
-                    }
-                    Ui.Ink(slot, "Pays", 30, Ui.Bottom, new Vector2(-110, 190), new Vector2(120, 50));
-                    Ui.RewardChip(slot, t.reward, Ui.Bottom, new Vector2(60, 190), 64);
-                    var order = o;
-                    var deliver = Ui.Button(slot, "Deliver", ButtonStyle.Primary, Ui.Bottom, new Vector2(-70, 75), new Vector2(250, 100), () =>
-                    {
-                        if (T.Fulfill(order)) { Sfx.Play(Sfx.Kind.Claim); Toast.Show("Order delivered!"); }
-                    }, 40);
-                    deliver.SetEnabled(T.CanFulfill(o), ButtonStyle.Primary);
-                    if (T.Config.allowSkip)
-                        Ui.Button(slot, "Skip", ButtonStyle.Wood, Ui.Bottom, new Vector2(140, 75), new Vector2(130, 100), () => T.Skip(order), 34);
-                }
-                i++;
+                    var pay = T.RewardOf(order);
+                    if (T.Fulfill(order)) { Sfx.Play(Sfx.Kind.Claim); Toast.Show("Order delivered! You got " + pay); }
+                }, 42);
+                deliver.Root.name = "Deliver";
+                deliver.SetEnabled(T.CanFulfill(order), ButtonStyle.Primary);
+                if (skip) Ui.Button(slot, "Skip", ButtonStyle.Wood, new Vector2(1, 0), new Vector2(-18, 16), new Vector2(126, 104), () => T.Skip(order), 34).Root.name = "Skip";
             }
+            if (T.Orders.Count == 0) Note("No orders today.");
         }
 
-        // ------------------------------------------------------------------ exchange
+        private void EmptyOrder(RectTransform slot, OrderState order, float w)
+        {
+            var T = Svc.Trading;
+            Ui.Icon(slot, Icons.Get("timer", Theme.Hex("#4DA6F5")), Ui.Center, new Vector2(0, 90), 110);
+            var text = Ui.Ink(slot, "", 36, Ui.Center, new Vector2(0, -50), new Vector2(w - 50, 200), TextAnchor.MiddleCenter, false);
+            Timer(text, () => T.WaitsForNewCrop(order)
+                ? "More orders come when you find new crops: take a rival's land in a round"
+                : "New order in\n" + TimeService.Format(T.UntilRefill(order)));
+        }
+
+        // ------------------------------------------------------------------ exchange (PRD TR-9)
         private void Exchange()
         {
             var T = Svc.Trading;
-            float y = -20;
-            foreach (var r in T.Rates)
+            foreach (var rate in T.Rates)
             {
-                var row = Ui.Box(body, "Rate", Ui.Top, new Vector2(0, y - 85), new Vector2(920, 170), Theme.Hex("#FFFBEF"), 4f);
-                Ui.RewardChip(row, new Reward("Produce", r.giveAmount, r.giveCrop), new Vector2(0, 0.5f), new Vector2(150, 0), 80);
-                Ui.Ink(row, "for", 40, new Vector2(0, 0.5f), new Vector2(340, 0), new Vector2(80, 80), TextAnchor.MiddleCenter, false);
-                Ui.RewardChip(row, r.get, new Vector2(0, 0.5f), new Vector2(510, 0), 80);
-                var rate = r;
-                var b = Ui.Button(row, "Swap", ButtonStyle.Secondary, new Vector2(1, 0.5f), new Vector2(-120, 0), new Vector2(200, 100), () =>
+                var r = rate;
+                int left = T.ExchangesLeft(r);
+                bool enough = Svc.Inventory.Get(r.giveCrop) >= r.giveAmount;
+                var box = Card("Rate_" + r.id, 180);
+                Ui.RewardChip(box, new Reward("Produce", r.giveAmount, r.giveCrop), new Vector2(0, 1), new Vector2(24, -20), 86);
+                var arrow = Ui.Icon(box, Icons.Get("back", Theme.Wheat), new Vector2(0, 1), new Vector2(264, -30), 66);
+                arrow.rectTransform.localScale = new Vector3(-1, 1, 1);
+                arrow.rectTransform.pivot = Ui.Center;
+                arrow.rectTransform.anchoredPosition = new Vector2(292, -63);
+                Ui.RewardChip(box, r.get, new Vector2(0, 1), new Vector2(352, -20), 86);
+                var info = Ui.Ink(box, "", 28, new Vector2(0, 0), new Vector2(28, 16), new Vector2(W - 270, 44), TextAnchor.MiddleLeft);
+                if (left <= 0) Timer(info, () => "Done for today. Again in " + TimeService.Format(T.UntilDailyReset));
+                else if (!enough) info.text = $"You have {Svc.Inventory.Get(r.giveCrop)}";
+                else if (!T.HasRoomFor(r.get)) info.text = "No room in your storage";
+                else if (left < int.MaxValue) info.text = $"{left} more today";
+                var b = Ui.Button(box, "Swap", ButtonStyle.Secondary, new Vector2(1, 0.5f), new Vector2(-18, 0), new Vector2(200, 110), () =>
                 {
-                    if (T.Exchange(rate)) { Sfx.Play(Sfx.Kind.Claim); Toast.Show("You got " + rate.get); }
-                }, 40);
-                b.SetEnabled(Svc.Inventory.Get(r.giveCrop) >= r.giveAmount, ButtonStyle.Secondary);
-                y -= 190;
+                    if (T.Exchange(r)) { Sfx.Play(Sfx.Kind.Claim); Toast.Show("You got " + r.get); }
+                }, 44);
+                b.Root.name = "Swap";
+                b.SetEnabled(T.CanExchange(r), ButtonStyle.Secondary);
+            }
+        }
+
+        // ------------------------------------------------------------------ crafting (PRD 7: open)
+        private void Crafting()
+        {
+            Note("Crafting is coming soon.\nYou'll turn produce into new goods here.", 260);
+            foreach (var r in Svc.Config.crafting.recipes)
+            {
+                var box = Card("Recipe_" + r.id, 150);
+                Ui.Ink(box, r.name, 38, new Vector2(0, 0.5f), new Vector2(30, 0), new Vector2(W - 330, 100), TextAnchor.MiddleLeft, false);
+                Ui.RewardChip(box, r.get, new Vector2(1, 0.5f), new Vector2(-40, 0), 80);
             }
         }
     }
