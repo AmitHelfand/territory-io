@@ -359,8 +359,8 @@ namespace TerritoryIO.V2
     public class SeasonConfig
     {
         public string seasonName = "Harvest Season";
-        [Tooltip("Display name of the season currency (PRD: name open).")]
-        public string currencyName = "Season Points";
+        [Tooltip("Display name of the season currency (PRD 7: a farming name; the final name is open).")]
+        public string currencyName = "Seeds";
         public float seasonDays = 7f;
         [Tooltip("First season start, UTC (yyyy-MM-dd). Seasons follow each other.")]
         public string firstSeasonStart = "2026-12-14";
@@ -370,9 +370,10 @@ namespace TerritoryIO.V2
         public string goldBenefits = "Gold reward on every level|Claim all levels you already reached|More gems and fuel";
         [Tooltip("Hours before the end to warn the player.")]
         public float endWarningHours = 24f;
-        [Tooltip("Season end: 'lost' = unclaimed rewards are lost, 'grace' = claim for graceDays more.")]
+        [Tooltip("Reaching a level gives its free reward at once (PRD PB-6). Off = the player taps to claim it.")]
+        public bool autoClaimFree = true;
+        [Tooltip("Season end: 'lost' = unclaimed rewards are lost, 'give' = rewards of reached levels are given automatically.")]
         public string unclaimedAtEnd = "lost";
-        public float graceDays = 1f;
         public List<SeasonLevel> levels = new List<SeasonLevel>();
 
         public static List<SeasonLevel> Defaults()
@@ -385,7 +386,7 @@ namespace TerritoryIO.V2
                 string f = free[i % free.Length], g = gold[i % gold.Length];
                 list.Add(new SeasonLevel
                 {
-                    points = 60 + 10 * i,
+                    points = 15 + i, // 885 in all: about 6.5 days of doing every daily mission
                     free = new Reward(f, Amount(f, i, false)),
                     gold = new Reward(g, Amount(g, i, true)),
                 });

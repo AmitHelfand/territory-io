@@ -82,7 +82,6 @@ namespace TerritoryIO.V2
                 D.missions.Add(Make(pick, day, i));
             }
             save.MarkDirty();
-            foreach (var m in D.missions) Svc.Analytics.Log("mission_shown", "type", m.type, "target", m.target);
             OnMissionsRefreshed?.Invoke();
         }
 
@@ -128,6 +127,15 @@ namespace TerritoryIO.V2
                     OnMissionCompleted?.Invoke(m);
                 }
             }
+        }
+
+        /// <summary>The player saw this mission on the Season Pass screen (logged once per mission).</summary>
+        public void MarkShown(MissionState m)
+        {
+            if (m.shown) return;
+            m.shown = true;
+            save.MarkDirty();
+            Svc.Analytics.Log("mission_shown", "type", m.type, "target", m.target);
         }
 
         public bool Claim(MissionState m, bool auto = false)

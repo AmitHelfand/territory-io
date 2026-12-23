@@ -108,7 +108,7 @@ namespace TerritoryIO.V2
             {
                 nextSlowTick = UnityEngine.Time.unscaledTime + 1f;
                 Svc.Currency.TickFuel();
-                Svc.Missions.Refresh();
+                Svc.Missions.Refresh(); // before the season: missions auto-claimed at midnight still count for the season they were done in
                 Svc.Season.Refresh();
                 Svc.Store.Refresh();
                 Svc.Trading.Refresh();

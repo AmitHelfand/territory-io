@@ -30,6 +30,7 @@ namespace TerritoryIO.V2
     {
         public event Action<int> OnSeasonCurrencyChanged;
         public event Action<int> OnLevelReached;
+        public event Action OnGoldPassUnlocked;
         public event Action<int, bool> OnRewardClaimed; // level, gold
         public event Action<int> OnSeasonEnded;
 
@@ -64,8 +65,12 @@ namespace TerritoryIO.V2
         public string Name => cfg.seasonName;
         public string CurrencyName => cfg.currencyName;
         public int Points => D.seasonPoints;
-        public bool GoldOwned => D.goldPassUntil > time.Now;
-        public TimeSpan GoldLeft => TimeSpan.FromSeconds(Math.Max(0, D.goldPassUntil - time.Now));
+        public bool GoldOwned => D.goldPassUntil > time.Now || (D.goldSeason >= 0 && D.goldSeason == CurrentId);
+        public TimeSpan GoldLeft => TimeSpan.FromSeconds(Math.Max(0,
+            Math.Max(D.goldPassUntil, D.goldSeason >= 0 && D.goldSeason == CurrentId ? TimeService.ToUnix(EndsAt) : 0) - time.Now));
+        /// <summary>True when rewards that were not claimed are lost at the season end.</summary>
+        public bool LosesUnclaimed => cfg.unclaimedAtEnd != "give";
+        public bool AutoFree => cfg.autoClaimFree;
         public int LevelCount => cfg.levels.Count;
 
         /// <summary>Starts a new season when the old one is over (PRD: progress resets cleanly by season id).</summary>
@@ -73,17 +78,26 @@ namespace TerritoryIO.V2
         {
             int id = CurrentId;
             if (D.seasonId == id) return;
-            if (D.seasonId >= 0)
+            int ended = D.seasonId;
+            if (ended >= 0)
             {
-                Svc.Analytics.Log("season_ended", "level_reached", Level, "gold", GoldOwned);
-                if (cfg.unclaimedAtEnd == "grace") ClaimAll(); // simple grace: give what was reached
-                OnSeasonEnded?.Invoke(D.seasonId);
+                // was the pass owned in the season that ended? (the app may have been closed for days since)
+                bool gold = D.goldSeason == ended || D.goldPassUntil >= FirstStart + (ended + 1L) * Length;
+                int level = Level, open = 0;
+                for (int l = 1; l <= level; l++)
+                {
+                    if (!Claimed(l, false)) { if (LosesUnclaimed) open++; else Give(l, false); }
+                    if (gold && !Claimed(l, true)) { if (LosesUnclaimed) open++; else Give(l, true); }
+                }
+                Svc.Analytics.Log("season_ended", "level_reached", level, "gold", gold);
+                if (D.seasonPoints > 0) { D.endedLevel = level; D.endedLost = open; }
             }
             D.seasonId = id;
             D.seasonPoints = 0;
             D.claimedFree.Clear();
             D.claimedGold.Clear();
             save.MarkDirty();
+            if (ended >= 0) OnSeasonEnded?.Invoke(ended);
         }
 
         /// <summary>Levels reached (0 = none yet).</summary>
@@ -124,11 +138,14 @@ namespace TerritoryIO.V2
             Svc.Analytics.Log("season_currency_earned", "amount", amount, "source", source);
             OnSeasonCurrencyChanged?.Invoke(D.seasonPoints);
             int after = Level;
+            var got = new List<string>();
             for (int l = before + 1; l <= after; l++)
             {
                 Svc.Analytics.Log("level_reached", "level", l);
+                if (cfg.autoClaimFree && Claim(l, false)) got.Add(LevelDef(l).free.ToString()); // PRD PB-6
                 OnLevelReached?.Invoke(l);
             }
+            if (after > before) Toast.Show($"Season level {after}!" + (got.Count > 0 ? " You got " + string.Join(" + ", got) : ""));
             if (after >= LevelCount && before < LevelCount) Endless.OnLastLevelReached();
         }
 
@@ -140,6 +157,12 @@ namespace TerritoryIO.V2
         public bool Claim(int level, bool gold)
         {
             if (!CanClaim(level, gold)) return false;
+            Give(level, gold);
+            return true;
+        }
+
+        private void Give(int level, bool gold)
+        {
             var def = LevelDef(level);
             var r = gold ? def.gold : def.free;
             (gold ? D.claimedGold : D.claimedFree).Add(level);
@@ -147,7 +170,6 @@ namespace TerritoryIO.V2
             save.MarkDirty();
             Svc.Analytics.Log("reward_claimed", "track", gold ? "gold" : "free", "type", r.type, "amount", r.amount);
             OnRewardClaimed?.Invoke(level, gold);
-            return true;
         }
 
         public int ClaimAll()
@@ -159,6 +181,17 @@ namespace TerritoryIO.V2
                 if (Claim(l, true)) n++;
             }
             return n;
+        }
+
+        /// <summary>Gold rewards on levels already reached that are not claimed yet: what buying the pass opens at once (PRD PB-4).</summary>
+        public int GoldWaiting
+        {
+            get
+            {
+                int n = 0;
+                for (int l = 1; l <= Level; l++) if (!Claimed(l, true)) n++;
+                return n;
+            }
         }
 
         public bool AnyClaimable
@@ -175,15 +208,25 @@ namespace TerritoryIO.V2
         {
             long until = Math.Max(time.Now, D.goldPassUntil) + (long)(cfg.goldPassDays * 86400);
             D.goldPassUntil = until;
+            D.goldSeason = CurrentId;
             save.MarkDirty();
             Svc.Analytics.Log("gold_pass_purchased", "days", cfg.goldPassDays);
-            OnRewardClaimed?.Invoke(0, true);
+            OnGoldPassUnlocked?.Invoke();
         }
 
         public void DebugToggleGold()
         {
-            D.goldPassUntil = GoldOwned ? 0 : time.Now + (long)(cfg.goldPassDays * 86400);
+            bool own = !GoldOwned;
+            D.goldPassUntil = own ? time.Now + (long)(cfg.goldPassDays * 86400) : 0;
+            D.goldSeason = own ? CurrentId : -1;
             save.MarkDirty();
+            OnGoldPassUnlocked?.Invoke();
+        }
+
+        public void DebugNextLevel()
+        {
+            ProgressToNext(out int have, out int need);
+            AddPoints(need - have, "debug");
         }
 
         public void DebugEndSeason()

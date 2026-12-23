@@ -14,6 +14,10 @@ namespace TerritoryIO.V2
         private readonly Queue<string> queue = new Queue<string>();
         private bool showing;
 
+        public const float NormalDrop = 170f;
+        /// <summary>How far from the top messages stop. A screen can lower it so they don't cover something important there.</summary>
+        public static float Drop = NormalDrop;
+
         public static void Show(string message)
         {
             if (instance == null)
@@ -39,7 +43,7 @@ namespace TerritoryIO.V2
                 text.text = queue.Dequeue();
                 plaque.gameObject.SetActive(true);
                 plaque.anchoredPosition = new Vector2(0, 200);
-                yield return Tween.Move(plaque, new Vector2(0, -170), 0.2f);
+                yield return Tween.Move(plaque, new Vector2(0, -Drop), 0.2f);
                 yield return new WaitForSecondsRealtime(2f);
                 yield return Tween.Move(plaque, new Vector2(0, 200), 0.15f);
                 plaque.gameObject.SetActive(false);

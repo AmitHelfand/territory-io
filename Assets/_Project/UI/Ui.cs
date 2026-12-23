@@ -66,6 +66,13 @@ namespace TerritoryIO.V2
             return rt;
         }
 
+        /// <summary>The safe area in canvas units, worked out here because the canvas gets its scale one frame later.</summary>
+        public static Vector2 SafeSize()
+        {
+            float byWidth = Mathf.Log(Mathf.Max(1, Screen.width) / 1080f, 2f), byHeight = Mathf.Log(Mathf.Max(1, Screen.height) / 1920f, 2f);
+            return Screen.safeArea.size / Mathf.Pow(2f, (byWidth + byHeight) * 0.5f);
+        }
+
         public static RectTransform Rect(GameObject go, Transform parent, Vector2 anchor, Vector2 pos, Vector2 size)
         {
             go.transform.SetParent(parent, false);
