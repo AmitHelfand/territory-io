@@ -263,9 +263,9 @@ namespace TerritoryIO.V2
         public static List<DifficultyProfile> Defaults() => new List<DifficultyProfile>
         {
             new DifficultyProfile { id = "step1", fromLevel = 1, toLevel = 3, botCount = 4, mapSize = 50, aggression = 0.15f, speedMultiplier = 0.8f, reactionDelay = 0.9f, visionRadius = 7f, botGreed = 5f, minSpawnDistance = 14f, protectedSeconds = 3f },
-            new DifficultyProfile { id = "step2", fromLevel = 4, toLevel = 10, botCount = 5, mapSize = 60, mapShape = "circle", aggression = 0.3f, speedMultiplier = 0.85f, reactionDelay = 0.6f, visionRadius = 10f, botGreed = 6f },
-            new DifficultyProfile { id = "step3", fromLevel = 11, toLevel = 25, botCount = 6, mapSize = 70, mapShape = "cross", aggression = 0.45f, speedMultiplier = 0.92f, reactionDelay = 0.45f, visionRadius = 12f, botGreed = 8f },
-            new DifficultyProfile { id = "step4", fromLevel = 26, toLevel = 9999, botCount = 7, mapSize = 80, mapShape = "wide", aggression = 0.6f, speedMultiplier = 1f, reactionDelay = 0.3f, visionRadius = 14f, botGreed = 10f },
+            new DifficultyProfile { id = "step2", fromLevel = 4, toLevel = 10, botCount = 5, mapSize = 60, mapShape = "circle", aggression = 0.3f, speedMultiplier = 0.85f, reactionDelay = 0.6f, visionRadius = 10f, botGreed = 6f, calmSeconds = 8f },
+            new DifficultyProfile { id = "step3", fromLevel = 11, toLevel = 25, botCount = 6, mapSize = 70, mapShape = "cross", aggression = 0.45f, speedMultiplier = 0.92f, reactionDelay = 0.45f, visionRadius = 12f, botGreed = 8f, calmSeconds = 8f },
+            new DifficultyProfile { id = "step4", fromLevel = 26, toLevel = 9999, botCount = 7, mapSize = 80, mapShape = "wide", aggression = 0.6f, speedMultiplier = 1f, reactionDelay = 0.3f, visionRadius = 14f, botGreed = 10f, calmSeconds = 8f },
         };
 
         public DifficultyProfile For(int level, string group)

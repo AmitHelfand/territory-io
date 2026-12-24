@@ -378,7 +378,7 @@ Preview: `Docs/v2-metrics-preview.png` (drawn from the real code outside Unity, 
 | DF-6 | Every chase is logged | Done |
 | DF-7 | Chases, per minute while exposed, share that ended in a kill | Fixed: it was per minute of the whole game; the share of kills was not saved, and a kill by a bot that had stopped chasing counted |
 | DF-9, DF-10 | Spawn distance; early death and its cause | Done. Fixed: a second death overwrote the cause |
-| DF-11 | Minimum spawn distance, protected period | Fixed: when no spot was found the distance dropped straight to 40%; now step by step. New column `calmSeconds` (0 = off). Protection is off, except 3 seconds in levels 1-3 |
+| DF-11 | Minimum spawn distance, protected period | Fixed: when no spot was found the distance dropped straight to 40%; now step by step. New column `calmSeconds`: bots do not hunt in the first seconds (8 from level 4, 0 = off). Protection is off, except 3 seconds in levels 1-3 |
 | DF-12, DF-13 | Timer per step or none; how the game ended | Done. Fixed: declining a second revive was saved as a plain death |
 | DF-14 | Time left on the HUD, clear last seconds | Done: red, jumps and beeps (`timerWarnSeconds`) |
 | DF-15 | Land lost, time and cause of death | Fixed: the time was not in the record |
@@ -419,14 +419,15 @@ Preview: `Docs/v2-metrics-preview.png` (drawn from the real code outside Unity, 
 Also fixed on the same screens: the "Level" text in the round was hidden under its bar, and the Debug panel's buttons covered its messages.
 
 ### What the bot simulation shows (100 games per step; a simple bot plays instead of the player)
-| Step | Levels | Out in the first 10 seconds | Same, with `calmSeconds` = 8 |
+| Step | Levels | Out in the first 10 seconds, no calm seconds | With `calmSeconds` = 8 |
 |---|---|---|---|
 | step1 | 1-3 | 21% | not tested |
 | step2 | 4-10 | 59% | 29% |
 | step3 | 11-25 | 60% | 22% |
 | step4 | 26+ | 90% | 40% |
 
-The bot is weaker than a person, so compare the steps, not the exact numbers. The difficulty itself was **not** changed.
+The bot is weaker than a person, so compare the steps, not the exact numbers. Because of this, `calmSeconds` is now 8 from level 4.
+This was our choice, not a PRD requirement: to turn it off, write 0 in column `calmSeconds` of sheet Difficulty. No other difficulty value was changed.
 
 ### 12. Open questions (defaults, all in the Excel)
 - Target ranges: not set, on purpose; the PRD sets them after playtests.

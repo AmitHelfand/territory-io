@@ -1457,7 +1457,7 @@
         "protectedSeconds": 0,
         "roundSeconds": 0,
         "revivesPerGame": 1,
-        "calmSeconds": 0
+        "calmSeconds": 8
       },
       {
         "id": "step3",
@@ -1476,7 +1476,7 @@
         "protectedSeconds": 0,
         "roundSeconds": 0,
         "revivesPerGame": 1,
-        "calmSeconds": 0
+        "calmSeconds": 8
       },
       {
         "id": "step4",
@@ -1495,7 +1495,7 @@
         "protectedSeconds": 0,
         "roundSeconds": 0,
         "revivesPerGame": 1,
-        "calmSeconds": 0
+        "calmSeconds": 8
       }
     ]
   },
