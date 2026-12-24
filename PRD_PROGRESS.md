@@ -10,7 +10,7 @@ and checks that every requirement in it works in the game (version 2, `Assets/_P
 | 3 | PRD: Season Pass | Done, waiting for Amit to try it in Unity | #29 |
 | 4 | PRD: Core-Mode Produce, Crafting, and Trading | Done, waiting for Amit to try it in Unity | #30 |
 | 5 | PRD: Live Ops Events | Done, waiting for Amit to try it in Unity | #31 |
-| 6 | PRD: Difficulty and Excitement Metrics | Done, waiting for Amit to try it in Unity | #PRNUM |
+| 6 | PRD: Difficulty and Excitement Metrics | Done, waiting for Amit to try it in Unity | #32 |
 
 ## Chapter 1: Lobby Screen
 
