@@ -247,6 +247,10 @@ namespace TerritoryIO.V2
         [Tooltip("Round time limit in seconds (0 = no timer).")]
         public float roundSeconds = 0f;
         public int revivesPerGame = 1;
+        [Tooltip("Seconds at the start when bots do not hunt open trails.")]
+        public float calmSeconds = 0f;
+        /// <summary>Bots check every cell ahead (events without respawn). Set by the live events, not in the Excel.</summary>
+        [NonSerialized] public bool careful;
     }
 
     [Serializable]
@@ -670,6 +674,9 @@ namespace TerritoryIO.V2
         public string name = "Survivor";
         [Tooltip("Days it runs: Mon,Tue,Wed,Thu,Fri,Sat,Sun (comma separated) or 'all'.")]
         public string days = "Mon,Wed,Fri";
+        [Tooltip("First and last day it can start, 2026-12-25 (empty = no limit). For a one-time event.")]
+        public string startDate = "";
+        public string endDate = "";
         public float startHourUtc = 0f;
         public float durationHours = 24f;
         [Tooltip("Higher = gets a lobby slot first when more than 3 events are on.")]
@@ -682,20 +689,31 @@ namespace TerritoryIO.V2
         public Reward win = new Reward("Coins", 60);
         [Tooltip("Rewarded ad to double the result reward (PRD: off by default).")]
         public bool doubleRewardAd = false;
-        [Tooltip("Unclaimed rewards when the event ends: 'autoclaim' or 'grace'.")]
+        [Tooltip("Unclaimed rewards when the event ends: 'autoclaim' (given at once) or 'grace' (the player claims within graceHours, then given automatically).")]
         public string unclaimedAtEnd = "autoclaim";
+        public float graceHours = 24f;
 
         [Header("Map and rules")]
         public int mapSize = 60;
         public int botCount = 7;
         public float botSpeedMultiplier = 0.9f;
         public float botAggression = 0.4f;
+        [Tooltip("How far bots see (units), seconds between their decisions, and seconds at the start when they don't hunt.")]
+        public float botVision = 11f;
+        public float botReaction = 0.5f;
+        public float botCalmSeconds = 0f;
+        [Tooltip("The player's speed in this event (1 = as in the main game).")]
+        public float playerSpeedMultiplier = 1f;
+        [Tooltip("Seconds nothing can hurt the player after a revive.")]
+        public float reviveProtectSeconds = 3f;
         [Tooltip("Game time limit (0 = none).")]
         public float roundSeconds = 0f;
         [Tooltip("Survivor: seconds before the frame starts closing, seconds between steps, units per step.")]
         public float startDelay = 8f;
         public float stepSeconds = 6f;
         public float stepUnits = 3f;
+        [Tooltip("Survivor: the frame stops closing at this radius.")]
+        public float frameMinRadius = 4f;
         [Tooltip("Survivor: true = outside the frame you die; false = you only lose that land.")]
         public bool outsideKills = true;
         [Tooltip("Team battle: players per team.")]
@@ -708,6 +726,8 @@ namespace TerritoryIO.V2
         public int raceWidth = 26;
         [Tooltip("Race and maze: moving obstacles per 100 units / moving bars per maze.")]
         public int obstacles = 6;
+        [Tooltip("Obstacle types in the order they come, repeating: slide (moving bar), spin (turning bar), gate (moving gap).")]
+        public string obstacleTypes = "slide,spin,gate";
         public float obstacleSpeed = 6f;
         [Tooltip("Maze: corridors across, seeds of the layouts that rotate (comma separated).")]
         public int mazeCells = 7;
@@ -728,6 +748,8 @@ namespace TerritoryIO.V2
     public class LiveOpsConfig
     {
         public List<LiveEventDef> events = new List<LiveEventDef>();
+        [Tooltip("Events are off while offline if the server's time is not known yet (so changing the phone's clock does not open events).")]
+        public bool eventsNeedServerTime = true;
         [Tooltip("Tournament leaderboard size (bots fill it; PRD: population open).")]
         public int leaderboardSize = 30;
         [Tooltip("Kills the best bot reaches by the end of a tournament window.")]
@@ -736,11 +758,11 @@ namespace TerritoryIO.V2
 
         public static List<LiveEventDef> Defaults() => new List<LiveEventDef>
         {
-            new LiveEventDef { id = "survivor", type = "Survivor", name = "Survivor", days = "Mon,Wed,Fri,Sun", priority = 3, entryFuel = 1, mapSize = 56, botCount = 9, win = new Reward("Coins", 80) },
+            new LiveEventDef { id = "survivor", type = "Survivor", name = "Survivor", days = "Mon,Wed,Fri,Sun", priority = 3, entryFuel = 1, mapSize = 56, botCount = 9, botAggression = 0.2f, botCalmSeconds = 8, win = new Reward("Coins", 80) },
             new LiveEventDef { id = "team", type = "TeamBattle", name = "Team Battle", days = "Tue,Thu,Sat", priority = 3, entryFuel = 1, mapSize = 70, teamSize = 5, roundSeconds = 150, win = new Reward("Coins", 80) },
-            new LiveEventDef { id = "race", type = "Race", name = "Race", days = "Sat,Sun", priority = 2, entryFuel = 1, botCount = 0, win = new Reward("Gems", 3), obstacles = 6 },
-            new LiveEventDef { id = "maze", type = "Maze", name = "Maze", days = "Wed,Sun", priority = 2, entryFuel = 1, botCount = 0, roundSeconds = 120, obstacles = 5, win = new Reward("Coins", 70) },
-            new LiveEventDef { id = "tournament", type = "Tournament", name = "Kill Tournament", days = "all", priority = 4, entryFuel = 1, durationHours = 24f, mapSize = 64, botCount = 7, botAggression = 0.5f, roundSeconds = 120, participation = new Reward("Coins", 5), win = new Reward("Coins", 0) },
+            new LiveEventDef { id = "race", type = "Race", name = "Race", days = "Sat,Sun", priority = 2, entryFuel = 1, allowRevive = true, botCount = 0, win = new Reward("Gems", 3), obstacles = 6 },
+            new LiveEventDef { id = "maze", type = "Maze", name = "Maze", days = "Wed,Sun", priority = 2, entryFuel = 1, allowRevive = true, playerSpeedMultiplier = 0.8f, obstacleTypes = "spin,slide", botCount = 0, roundSeconds = 120, obstacles = 5, win = new Reward("Coins", 70) },
+            new LiveEventDef { id = "tournament", type = "Tournament", name = "Tournament", days = "all", priority = 4, entryFuel = 1, allowRevive = true, unclaimedAtEnd = "grace", durationHours = 24f, mapSize = 64, botCount = 7, botAggression = 0.5f, roundSeconds = 120, participation = new Reward("Coins", 5), win = new Reward("Coins", 0) },
         };
 
         public static List<TournamentReward> DefaultTournamentRewards() => new List<TournamentReward>

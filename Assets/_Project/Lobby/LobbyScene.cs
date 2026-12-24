@@ -103,7 +103,7 @@ namespace TerritoryIO.V2
             gear.Root.pivot = Ui.Center;
 
             offlineBar = Ui.Box(safe, "Offline", Ui.Top, new Vector2(0, -200), new Vector2(980, 80), Theme.BarnRed, 4f, true);
-            Ui.Label(offlineBar, "Offline: purchases, ads and the tournament are off", 32, Theme.White, Ui.Center, Vector2.zero, new Vector2(960, 70));
+            Ui.Label(offlineBar, "Offline: purchases, ads and " + (Svc.Config.liveOps.eventsNeedServerTime && !Svc.Time.HasServerTime ? "events are off" : "the tournament are off"), 32, Theme.White, Ui.Center, Vector2.zero, new Vector2(960, 70));
             offlineBar.gameObject.SetActive(false);
         }
 
@@ -162,7 +162,7 @@ namespace TerritoryIO.V2
 
         private void FillRail(RectTransform rail, List<WidgetItem> items, string side, ref string keys)
         {
-            string k = string.Join("|", items.ConvertAll(i => i.Id + i.Dot + i.Label));
+            string k = string.Join("|", items.ConvertAll(i => i.Id + i.Dot + i.Label + i.Note));
             if (k == keys) { UpdateTimers(rail, items); return; }
             keys = k;
             Ui.Clear(rail);
@@ -179,7 +179,9 @@ namespace TerritoryIO.V2
                 var it = items[i];
                 var w = WidgetView(rail, it, pos);
                 Svc.Analytics.Log("widget_shown", "widget", it.Id, "rail", side, "slot", i + 1);
+                if (it.EventType != null) Svc.Analytics.Log("event_widget_shown", "event", it.EventType, "slot", i + 1);
                 int slot = i + 1;
+                if (it.EventType != null) w.Button.onClick.AddListener(() => Svc.Analytics.Log("event_widget_clicked", "event", it.EventType, "slot", slot));
                 w.Button.onClick.AddListener(() => Svc.Analytics.Log("widget_clicked", "widget", it.Id, "rail", side, "slot", slot));
             }
         }
@@ -192,6 +194,12 @@ namespace TerritoryIO.V2
             b.Face.color = it.Color;
             Ui.Icon(b.Face.rectTransform, Icons.Get(it.Icon, Theme.White), Ui.Center, new Vector2(0, 18), 96);
             var lbl = Ui.Label(b.Root, it.Label, 28, Theme.White, Ui.Bottom, new Vector2(0, 36), new Vector2(190, 40));
+            lbl.resizeTextForBestFit = true; lbl.resizeTextMinSize = 18; lbl.resizeTextMaxSize = 28;
+            if (!string.IsNullOrEmpty(it.Note))
+            {
+                var note = Ui.Box(b.Root, "Note", Ui.Top, new Vector2(-22, 10), new Vector2(120, 46), Theme.Cream, 3f, true);
+                Ui.Ink(note, it.Note, 28, Ui.Center, Vector2.zero, new Vector2(116, 42), TextAnchor.MiddleCenter, false);
+            }
             if (it.Ends.HasValue)
             {
                 var pill = Ui.Box(b.Root, "Timer", Ui.Bottom, new Vector2(0, -14), new Vector2(150, 46), Theme.Outline, 0f, true);
@@ -280,7 +288,8 @@ namespace TerritoryIO.V2
 
         public void PlayEvent(ActiveEvent ev)
         {
-            if (Svc.LiveOps.NeedsOnline(ev.Def) && !Svc.Online.IsOnline) { Toast.Show("The tournament needs the internet"); return; }
+            string why = Svc.LiveOps.Blocked(ev);
+            if (why != "") { Toast.Show(why); return; }
             if (!Svc.Currency.TrySpend(Currency.Fuel, ev.Def.entryFuel, "event_" + ev.Def.id)) { OpenFuel(); return; }
             RoundSetup.Next = Svc.LiveOps.SetupFor(ev);
             Scenes.Load(Scenes.Round);
@@ -362,16 +371,14 @@ namespace TerritoryIO.V2
             foreach (var ev in Svc.LiveOps.Active())
             {
                 if (list.Count >= 3) break;
-                var p = Svc.LiveOps.Progress(ev, false);
-                bool isNew = p == null || p.games == 0;
                 var e = ev;
                 string label = ev.Def.name;
-                if (ev.Def.type == "Tournament" && !ev.Finished && p != null && p.games > 0) label = "Rank " + Svc.LiveOps.PlayerRank(ev);
                 if (ev.Finished) label = "Results!";
                 list.Add(new WidgetItem
                 {
                     Id = ev.Key, Icon = Icons.ForEvent(ev.Def.type), Label = label, Color = Theme.EventAccent(ev.Def.type),
-                    Ends = ev.Finished ? (DateTime?)null : TimeService.FromUnix(ev.End), Dot = isNew || ev.Finished,
+                    Ends = ev.Finished ? (DateTime?)null : TimeService.FromUnix(ev.End), Dot = Svc.LiveOps.HasDot(ev),
+                    EventType = ev.Def.type, Note = ev.Def.type == "Tournament" ? "#" + Svc.LiveOps.PlayerRank(ev) : "", // TN-6: the rank now
                     OnClick = () => lobby.OpenEvent(e),
                 });
             }

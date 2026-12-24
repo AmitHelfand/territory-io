@@ -41,6 +41,8 @@ namespace TerritoryIO.V2
         public float Duration;
         public int Kills;
         public int Rank;
+        /// <summary>All the player's kills in this tournament, with this game.</summary>
+        public int TournamentKills;
         public float Distance;
         public bool Revived;
         public bool Abandoned;

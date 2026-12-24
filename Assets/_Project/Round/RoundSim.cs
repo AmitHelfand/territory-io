@@ -120,7 +120,7 @@ namespace TerritoryIO.V2
                 TurnRate = Cfg.balance.turnRate,
             };
             p.LandId = p.Id;
-            p.Speed = Cfg.balance.humanSpeed * Res * (human ? 1f : (Setup.Profile?.speedMultiplier ?? 0.9f));
+            p.Speed = Cfg.balance.humanSpeed * Res * (human ? (Setup.Event?.playerSpeedMultiplier ?? 1f) : (Setup.Profile?.speedMultiplier ?? 0.9f));
             if (!p.IsHuman) p.Bot = new BotAI(this, p, Setup.Profile ?? new DifficultyProfile());
             if (human) { p.IsSubject = true; Me = p; }
             Players.Add(p);
@@ -462,7 +462,9 @@ namespace TerritoryIO.V2
             Revived = true;
             State = Phase.Playing;
             Metrics?.ReviveTaken(true);
-            if (!Rules.Respawn(this, Me)) Spawn(Me, null, true, Units(4f));
+            // a small or crowded map may have no free spot: then the middle
+            if (!Rules.Respawn(this, Me) && !Spawn(Me, null, true, Units(4f))) Spawn(Me, new Vector2(Grid.Width * 0.5f, Grid.Height * 0.5f));
+            if (Setup.Event != null) Me.ProtectedUntil = Time + Setup.Event.reviveProtectSeconds;
         }
 
         public void DeclineRevive()

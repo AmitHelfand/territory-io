@@ -20,6 +20,10 @@ namespace TerritoryIO.V2
         bool OutsideKills(RoundSim sim);
         /// <summary>Inside the play area right now (survivor: inside the closing frame).</summary>
         bool Inside(RoundSim sim, int x, int y);
+        /// <summary>Inside now, and still inside after the next step when that is close (bots plan with it).</summary>
+        bool StaysInside(RoundSim sim, int x, int y);
+        /// <summary>This bot has to move in now, to 'to' (survivor).</summary>
+        bool MustMoveIn(RoundSim sim, SimPlayer p, out Vector2 to);
         int InsideCount(RoundSim sim);
         void AfterCapture(RoundSim sim, SimPlayer p);
         bool CanSpectate(RoundSim sim);
@@ -97,6 +101,8 @@ namespace TerritoryIO.V2
         public virtual bool BordersKill(RoundSim sim) => sim.Cfg.balance.bordersKill;
         public virtual bool OutsideKills(RoundSim sim) => false;
         public virtual bool Inside(RoundSim sim, int x, int y) => true;
+        public virtual bool StaysInside(RoundSim sim, int x, int y) => true;
+        public virtual bool MustMoveIn(RoundSim sim, SimPlayer p, out Vector2 to) { to = Vector2.zero; return false; }
         public virtual int InsideCount(RoundSim sim) => sim.Grid.PlayableCount;
         public virtual void AfterCapture(RoundSim sim, SimPlayer p) { }
         public virtual bool CanSpectate(RoundSim sim) => false;
@@ -155,6 +161,9 @@ namespace TerritoryIO.V2
     {
         public float Radius, MinRadius;
         public float NextStepAt;
+        /// <summary>Where the frame will be after the next step (shown on the map).</summary>
+        public float NextRadius { get; private set; }
+        private const float BotWarning = 3f; // seconds before a step in which bots move in
         private Vector2 center;
         private int insideCount;
 
@@ -162,6 +171,13 @@ namespace TerritoryIO.V2
         public override bool OutsideKills(RoundSim sim) => (sim.Setup.Event ?? new LiveEventDef()).outsideKills;
 
         public override bool Inside(RoundSim sim, int x, int y) => (new Vector2(x + 0.5f, y + 0.5f) - center).sqrMagnitude <= Radius * Radius;
+        public bool InNext(int x, int y) => (new Vector2(x + 0.5f, y + 0.5f) - center).sqrMagnitude <= NextRadius * NextRadius;
+        public override bool StaysInside(RoundSim sim, int x, int y) => NextStepAt - sim.Time > BotWarning ? Inside(sim, x, y) : InNext(x, y);
+        public override bool MustMoveIn(RoundSim sim, SimPlayer p, out Vector2 to)
+        {
+            to = center + (p.Pos - center) * 0.5f;
+            return !StaysInside(sim, p.Cell.x, p.Cell.y);
+        }
         public override int InsideCount(RoundSim sim) => Mathf.Max(1, insideCount);
 
         public override void Setup(RoundSim sim)
@@ -171,7 +187,8 @@ namespace TerritoryIO.V2
             sim.MakeGrid(size, size, ev.botCount + 1, RoundRules.Mask("circle", size, size));
             center = new Vector2(size * 0.5f, size * 0.5f);
             Radius = size * 0.5f;
-            MinRadius = sim.Units(6f);
+            MinRadius = sim.Units(Mathf.Max(1f, ev.frameMinRadius));
+            NextRadius = Mathf.Max(MinRadius, Radius - sim.Units(ev.stepUnits));
             CountInside(sim);
             NextStepAt = ev.startDelay;
             var me = sim.AddPlayer("You", RoundRules.Colors[0], sim.Cfg.crops.playerCrop, true);
@@ -182,7 +199,7 @@ namespace TerritoryIO.V2
             for (int i = 0; i < n; i++)
             {
                 float a = Mathf.PI * 2f * i / n;
-                var pos = center + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (Radius * 0.55f);
+                var pos = center + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (Radius * 0.7f);
                 sim.Spawn(sim.Players[i], pos);
             }
         }
@@ -200,7 +217,8 @@ namespace TerritoryIO.V2
             var ev = sim.Setup.Event ?? new LiveEventDef();
             if (sim.Time < NextStepAt || Radius <= MinRadius) return;
             NextStepAt = sim.Time + Mathf.Max(1f, ev.stepSeconds);
-            Radius = Mathf.Max(MinRadius, Radius - sim.Units(ev.stepUnits));
+            Radius = NextRadius;
+            NextRadius = Mathf.Max(MinRadius, Radius - sim.Units(ev.stepUnits));
             // everything outside the frame is gone
             var g = sim.Grid;
             for (int y = 0; y < g.Height; y++)
@@ -303,9 +321,17 @@ namespace TerritoryIO.V2
 
         public override string HudLine(RoundSim sim)
         {
-            int aAlive = 0, bAlive = 0;
-            foreach (var p in sim.Players) if (p.Alive) { if (p.Team == 1) aAlive++; else bAlive++; }
-            return $"<color=#3C8DEF>BLUE {sim.Grid.AreaPercent(TeamA):0}%  ({aAlive} alive)</color>    <color=#E5483B>RED {sim.Grid.AreaPercent(TeamB):0}%  ({bAlive} alive)</color>";
+            return ""; // the HUD draws a panel per team
+        }
+
+        /// <summary>Icon of each team, for players who can't tell the colours apart (PRD TB-7).</summary>
+        public static string TeamIcon(int team) => team == 1 ? "star" : "gem";
+
+        public int Alive(RoundSim sim, int team)
+        {
+            int n = 0;
+            foreach (var p in sim.Players) if (p.Alive && p.Team == team) n++;
+            return n;
         }
     }
 
@@ -314,6 +340,7 @@ namespace TerritoryIO.V2
     public class RaceRules : MainRules
     {
         public float StartY, MaxY, Best;
+        private readonly List<Mover> movers = new List<Mover>();
         private float speedNow;
 
         public override bool BordersKill(RoundSim sim) => true;
@@ -331,12 +358,14 @@ namespace TerritoryIO.V2
             me.Heading = Vector2.up;
             MaxY = StartY;
             sim.ScrollY = 0f;
-            var p = Svc.Save?.Data.events.Find(e => e.key == sim.Setup.EventKey);
-            Best = p != null ? p.best : 0f;
-            // obstacles: bars that slide from side to side
-            float every = 100f / Mathf.Max(1, ev.obstacles);
-            for (float u = 40f; u < ev.raceLength - 10; u += every)
-                sim.Hazards.Add(new Hazard { A = new Vector2(0, sim.Units(u)), B = new Vector2(0, sim.Units(u)), Radius = sim.Units(0.9f) });
+            Best = Svc.Save?.Data.raceBest ?? 0f;
+            // moving obstacles, in the order of obstacleTypes
+            if (ev.obstacles <= 0) return;
+            float every = Mathf.Max(8f, 100f / ev.obstacles);
+            int i = 0;
+            float offset = (float)sim.Rng.NextDouble() * 6f; // every game a little different
+            for (float u = 40f; u < ev.raceLength - 10; u += every, i++)
+                movers.Add(new Mover(sim, Mover.TypeAt(ev.obstacleTypes, i), new Vector2(w * 0.5f, sim.Units(u)), Vector2.right, w * 0.5f - 1f, sim.Units(0.9f), sim.Units(ev.obstacleSpeed), offset + i * 1.7f));
         }
 
         public override void Tick(RoundSim sim, float dt)
@@ -351,16 +380,16 @@ namespace TerritoryIO.V2
                 MaxY = Mathf.Max(MaxY, me.Pos.y);
                 if (me.Pos.y < sim.ScrollY) sim.Die(me, "fell", null);
             }
-            float w = sim.Grid.Width;
-            for (int i = 0; i < sim.Hazards.Count; i++)
-            {
-                var hz = sim.Hazards[i];
-                float len = w * 0.32f;
-                float phase = i * 1.7f;
-                float cx = w * 0.5f + Mathf.Sin(sim.Time * ev.obstacleSpeed / Mathf.Max(4f, w * 0.25f / sim.Res) + phase) * (w * 0.5f - len * 0.5f - 2f);
-                hz.A = new Vector2(cx - len * 0.5f, hz.A.y);
-                hz.B = new Vector2(cx + len * 0.5f, hz.B.y);
-            }
+            foreach (var m in movers) m.Step(sim.Time);
+        }
+
+        /// <summary>After a revive: the middle of the strip, a little above the bottom of the screen, the same distance kept.</summary>
+        public override bool Respawn(RoundSim sim, SimPlayer p)
+        {
+            float y = Mathf.Max(p.Pos.y, sim.ScrollY + sim.ViewHalfHeight * 0.7f);
+            sim.Spawn(p, new Vector2(sim.Grid.Width * 0.5f, Mathf.Min(y, sim.Grid.Height - sim.Units(4f))), false);
+            p.Heading = Vector2.up;
+            return true;
         }
 
         public float Distance(RoundSim sim) => (MaxY - StartY) / sim.Res;
@@ -386,7 +415,15 @@ namespace TerritoryIO.V2
             if (ev.finishDistance <= 0) r.Won = r.Won || r.Distance >= ev.winDistance;
         }
 
-        public override string HudLine(RoundSim sim) => $"Distance {Distance(sim):0} m    Best {Mathf.Max(Best, Distance(sim)):0} m";
+        public override string HudLine(RoundSim sim) => Goal(sim) > 0
+            ? $"Distance {Distance(sim):0} / {Goal(sim):0} m    Best {Mathf.Max(Best, Distance(sim)):0} m"
+            : $"Distance {Distance(sim):0} m    Best {Mathf.Max(Best, Distance(sim)):0} m";
+
+        private static float Goal(RoundSim sim)
+        {
+            var ev = sim.Setup.Event ?? new LiveEventDef();
+            return ev.finishDistance > 0 ? ev.finishDistance : ev.winDistance;
+        }
     }
 
     // ============================================================================================ maze
@@ -396,7 +433,10 @@ namespace TerritoryIO.V2
         public RectInt Exit;
         private int[] distField;
         private int startDist = 1;
-        private readonly List<(Vector2 c, float len, float speed, float phase)> bars = new List<(Vector2, float, float, float)>();
+        private readonly List<Mover> movers = new List<Mover>();
+        private readonly HashSet<Vector2Int> moverCells = new HashSet<Vector2Int>();
+        private Vector2 safeSpot;
+        private int cells, wallSize, corridor;
 
         public override bool BordersKill(RoundSim sim) => true;
         public override bool UsesTrails => false;
@@ -443,20 +483,27 @@ namespace TerritoryIO.V2
             Exit = new RectInt(wall + (n - 1) * pitch, wall + (n - 1) * pitch, corr, corr);
             var me = sim.AddPlayer("You", RoundRules.Colors[0], sim.Cfg.crops.playerCrop, true);
             sim.Spawn(me, new Vector2(wall + corr * 0.5f, wall + corr * 0.5f), false);
-            me.Heading = Vector2.right;
-            me.Speed *= 0.8f;
 
-            // moving parts: rotating bars in random corridor cells (not the start or the exit)
-            for (int i = 0; i < ev.obstacles; i++)
+            cells = n; wallSize = wall; corridor = corr;
+            safeSpot = me.Pos;
+
+            // moving parts in random corridor cells, one per cell (not the start or the exit), in the order of obstacleTypes
+            for (int i = 0, tries = 0; i < ev.obstacles && tries < 200; tries++)
             {
-                int cx = rng.Next(n), cy = rng.Next(n);
-                if ((cx == 0 && cy == 0) || (cx == n - 1 && cy == n - 1)) continue;
-                var center = new Vector2(wall + cx * pitch + corr * 0.5f, wall + cy * pitch + corr * 0.5f);
-                bars.Add((center, corr * 0.42f, (rng.Next(2) == 0 ? 1 : -1) * ev.obstacleSpeed * 0.25f, (float)rng.NextDouble() * 6f));
-                sim.Hazards.Add(new Hazard { A = center, B = center, Radius = sim.Units(0.6f), Color = new Color32(47, 181, 168, 255) });
+                var c = new Vector2Int(rng.Next(n), rng.Next(n));
+                if (c == Vector2Int.zero || c == new Vector2Int(n - 1, n - 1) || !moverCells.Add(c)) continue;
+                var center = CellCenter(c);
+                // a sliding wall moves across the corridor, not along it
+                int side = corr / 2 + 1;
+                bool alongX = sim.Grid.IsPlayable((int)center.x + side, (int)center.y) || sim.Grid.IsPlayable((int)center.x - side, (int)center.y);
+                float turn = rng.Next(2) == 0 ? 1f : -1f;
+                movers.Add(new Mover(sim, Mover.TypeAt(ev.obstacleTypes, i), center, alongX ? Vector2.up : Vector2.right, corr * 0.5f, sim.Units(0.6f), sim.Units(ev.obstacleSpeed) * turn, (float)rng.NextDouble() * 6f)
+                    { Tint = new Color32(47, 181, 168, 255) });
+                i++;
             }
             BuildDistances(sim);
             startDist = Mathf.Max(1, DistAt(sim, me.Cell));
+            me.Heading = OpenWay(sim, safeSpot);
         }
 
         private static void Carve(bool[] open, int size, int x0, int y0, int x1, int y1)
@@ -493,14 +540,37 @@ namespace TerritoryIO.V2
 
         public override void Tick(RoundSim sim, float dt)
         {
-            for (int i = 0; i < bars.Count; i++)
+            foreach (var m in movers) m.Step(sim.Time);
+            var cell = new Vector2Int(Mathf.Clamp((sim.Me.Cell.x - wallSize) / (corridor + wallSize), 0, cells - 1), Mathf.Clamp((sim.Me.Cell.y - wallSize) / (corridor + wallSize), 0, cells - 1));
+            if (sim.Me.Alive && !moverCells.Contains(cell)) safeSpot = CellCenter(cell);
+        }
+
+        private Vector2 CellCenter(Vector2Int c)
+        {
+            int pitch = corridor + wallSize;
+            return new Vector2(wallSize + c.x * pitch + corridor * 0.5f, wallSize + c.y * pitch + corridor * 0.5f);
+        }
+
+        /// <summary>After a revive: the middle of the last corridor without a moving part, so the way is not lost.</summary>
+        public override bool Respawn(RoundSim sim, SimPlayer p)
+        {
+            sim.Spawn(p, safeSpot, false);
+            p.Heading = OpenWay(sim, safeSpot);
+            return true;
+        }
+
+        /// <summary>From the middle of a corridor: the open direction that leads to the exit (never into a wall).</summary>
+        private Vector2 OpenWay(RoundSim sim, Vector2 from)
+        {
+            var best = Vector2.up; int bestDist = int.MaxValue;
+            foreach (var d in new[] { Vector2.up, Vector2.down, Vector2.left, Vector2.right })
             {
-                var b = bars[i];
-                float a = b.phase + sim.Time * b.speed;
-                var d = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * b.len;
-                sim.Hazards[i].A = b.c - d;
-                sim.Hazards[i].B = b.c + d;
+                var q = from + d * (corridor * 0.5f + 1f);
+                var at = new Vector2Int((int)q.x, (int)q.y);
+                if (!sim.Grid.IsPlayable(at.x, at.y) || DistAt(sim, at) >= bestDist) continue;
+                bestDist = DistAt(sim, at); best = d;
             }
+            return best;
         }
 
         public override bool CheckEnd(RoundSim sim, out bool won, out string endedBy)
@@ -523,6 +593,60 @@ namespace TerritoryIO.V2
             float limit = sim.Setup.Profile?.roundSeconds ?? 0f;
             string t = limit > 0 ? $"{Mathf.Max(0, limit - sim.Time):0}s left" : $"{sim.Time:0}s";
             return $"Maze {ProgressPct(sim):0}%    {t}";
+        }
+    }
+
+    // ============================================================================================ moving parts
+    /// <summary>
+    /// A moving obstacle of the race and the maze (PRD RC-5, MZ-3), on a lane of the given half width:
+    /// slide = a bar going from side to side, spin = a turning bar, gate = two bars with a moving gap between them.
+    /// </summary>
+    public class Mover
+    {
+        private readonly string type;
+        private readonly Vector2 center, axis;
+        private readonly float half, speed, phase;
+        private readonly Hazard a, b;
+
+        public Color32 Tint { set { a.Color = value; if (b != null) b.Color = value; } }
+
+        /// <summary>The type of obstacle number i: the list repeats, so its order is the pattern.</summary>
+        public static string TypeAt(string list, int i)
+        {
+            var parts = (list ?? "").Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            return parts.Length == 0 ? "slide" : parts[i % parts.Length].ToLowerInvariant();
+        }
+
+        public Mover(RoundSim sim, string type, Vector2 center, Vector2 axis, float half, float radius, float speed, float phase)
+        {
+            this.type = type; this.center = center; this.axis = axis; this.half = half; this.speed = speed; this.phase = phase;
+            a = new Hazard { Radius = radius };
+            sim.Hazards.Add(a);
+            if (type == "gate") { b = new Hazard { Radius = radius }; sim.Hazards.Add(b); }
+            Step(0f);
+        }
+
+        /// <summary>'speed' is the speed of the bar (cells a second) in the middle of its way, or of the tip of a turning bar.</summary>
+        public void Step(float time)
+        {
+            if (type == "spin")
+            {
+                float len = Mathf.Min(half * 0.6f, half - a.Radius);
+                float ang = phase + time * speed * 0.5f / Mathf.Max(1f, len);
+                var d = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * len;
+                a.A = center - d; a.B = center + d;
+                return;
+            }
+            float hole = half * 0.34f; // half of the gap (gate) or of the bar (slide)
+            float range = half - hole;
+            float at = Mathf.Sin(phase + time * speed / Mathf.Max(1f, range)) * range;
+            if (type == "gate")
+            {
+                a.A = center - axis * half; a.B = center + axis * Mathf.Max(-half, at - hole - a.Radius);
+                b.A = center + axis * Mathf.Min(half, at + hole + b.Radius); b.B = center + axis * half;
+                return;
+            }
+            a.A = center + axis * (at - hole); a.B = center + axis * (at + hole);
         }
     }
 }

@@ -10,13 +10,15 @@ namespace TerritoryIO.V2
     [Serializable] public class FieldState { public int tile; public long plantedAt; }
     [Serializable] public class MissionState { public string id; public string type; public string category; public string text; public int target; public int progress; public int reward; public int state; public float exact; public bool shown; }
     [Serializable] public class OrderState { public string template; public long readyAt; public bool empty; public float scale; }
-    [Serializable] public class EventProgress { public string key; public float best; public int kills; public int games; public bool claimed; public bool won; public long endsAt; public string type; }
+    [Serializable] public class EventProgress { public string key; public float best; public int kills; public int games; public bool claimed; public bool won; public bool seen; public long endsAt; public string type; }
 
     /// <summary>Everything version 2 remembers. Saved as JSON in persistentDataPath (PRD: versioned, auto-save on change).</summary>
     [Serializable]
     public class SaveData
     {
         public int version = SaveService.CurrentVersion;
+        /// <summary>Longest distance ever in the Race event (PRD RC-6).</summary>
+        public float raceBest;
         public string installId = "";
         public string playerName = "Farmer";
         public bool started;

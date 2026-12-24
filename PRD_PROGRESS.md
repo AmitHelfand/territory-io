@@ -8,9 +8,9 @@ and checks that every requirement in it works in the game (version 2, `Assets/_P
 | 1 | PRD: Lobby Screen | Done, round 2 (Hay Day look) | #24, #25 |
 | 2 | PRD: Store | Done | #28 |
 | 3 | PRD: Season Pass | Done, waiting for Amit to try it in Unity | #29 |
-| 4 | PRD: Core-Mode Produce, Crafting, and Trading | Done, waiting for Amit to try it in Unity | this version |
-| 5 | PRD: Live Ops Events | Next | |
-| 6 | PRD: Difficulty and Excitement Metrics | | |
+| 4 | PRD: Core-Mode Produce, Crafting, and Trading | Done, waiting for Amit to try it in Unity | #30 |
+| 5 | PRD: Live Ops Events | Done, waiting for Amit to try it in Unity | #31 |
+| 6 | PRD: Difficulty and Excitement Metrics | Next | |
 
 ## Chapter 1: Lobby Screen
 
@@ -305,3 +305,61 @@ Seen on the same screens and fixed: "No thanks" overlapped REVIVE, and the land 
 - Sell prices are fixed per crop, 100 a day per crop (`dailySellCapPerCrop`).
 - 4 orders, a new one after 20 minutes. Orders and swaps do not count as "selling" for the mission (`ordersCountAsSell`).
 - Live events: set per event in sheet Live events. Produce goes to Trading, not to the lobby land.
+
+## Chapter 5: Live Ops Events
+
+Checked section by section against the PRD text as written (PRD app, "PRD: Live Ops Events", Draft v1).
+Preview: `Docs/v2-events-preview.png` (drawn from the real code outside Unity).
+
+### 5. Calendar and lobby widgets
+| ID | Requirement | Status |
+|---|---|---|
+| LC-1 | Type, start, end, repeat rule, rewards in a schedule | Fixed: `startDate` and `endDate` added, for one-time events; days, hour and length were there |
+| LC-2, LC-3 | Several events at once, left rail from the top | Done |
+| LC-4 | Icon, name, countdown, dot when new or claimable | Fixed: the dot stayed until a game was played; now it goes when the event is opened |
+| LC-5 | Info screen: rules, rewards, entry cost, Play | Fixed: texts covered each other, and the leaderboard was under the button. Entry cost and revive are now written |
+| LC-6 | Priority decides who gets a slot | Fixed: events with the same priority could swap places. Results to collect come first |
+| LC-7 | Unclaimed rewards: auto-claim or grace period | Fixed: "grace" had no end. The tournament now waits 24 hours for the player (`graceHours`), then the prize is given automatically |
+| LC-8 | Server time, mockable clock | Done |
+
+### 6. Common framework
+| ID | Requirement | Status |
+|---|---|---|
+| CF-1, CF-3 | One interface, one kill logic | Done |
+| CF-2 | All parameters in config | Fixed: some were in the code. New: player speed, how bots see, react and hunt, the smallest frame, obstacle types |
+| CF-4 | Event element in the HUD | Done, and moved so it no longer covers the top 3 |
+| CF-5 | Revive per event by a flag | Fixed: a revive in the Race and the Maze landed in a random place. Now it goes back to the same place, with 3 safe seconds (`reviveProtectSeconds`) |
+| CF-6 | Entry and rewards per event | Done |
+| CF-7 | Same analytics for all | Fixed: widget shown / clicked and rewards were not sent |
+
+### 7. The five events
+| ID | Requirement | Status |
+|---|---|---|
+| SV-1..7 | Survivor | Done. New: the zone that closes next is marked on the ground. Fixed: most bots died in the first 5 seconds; they now wait 8 seconds before hunting, move in before the frame and avoid their own trail. In simulations the last one is found in 45 seconds or less |
+| TB-1..6 | Team Battle | Done. The HUD has a panel per team: land and players alive |
+| TB-7 | Icon or pattern per team | Fixed: a star or a gem on every player and on the team panel, besides the stripes on the land |
+| RC-1..4, 7 | Race | Done: win at 300 m, then it goes on for distance |
+| RC-5 | Obstacle types, speeds and patterns in config | Fixed: there was one type. Now `slide`, `spin` and `gate`, in the order written in `obstacleTypes` |
+| RC-6 | Distance and best | Fixed: the best was forgotten when the event ended. The goal is shown too |
+| MZ-1, 2, 4..6 | Maze | Done, 4 layouts in turn. All four were checked by a path search: the exit can be reached in 15 to 35 seconds. Fixed: the player could start facing a wall |
+| MZ-3 | Moving parts with patterns in config | Fixed: only turning bars; now sliding walls too, never two in the same place |
+| TN-1..5, 7 | Tournament | Done: kills of the whole day. Prizes by rank are shown. Fixed: the ranking changed the moment the tournament ended, and a game that ended after midnight was not counted |
+| TN-6 | Rank and time left on the widget | Fixed: the rank was shown only after a game and replaced the name |
+
+### 10. States
+| Item | Status |
+|---|---|
+| Event ends during a game | Done: the game finishes and counts |
+| No fuel | Done: the fuel pop-up |
+| No events | Done: empty rail |
+| Offline | Fixed: Play is off with the reason. The other events work offline once the server time is known (`eventsNeedServerTime`) |
+| Phone clock changed | Done: server time |
+
+### 11. Open questions (defaults, all in the Excel)
+- Teammates and opponents are bots, also on the leaderboard. No real-time multiplayer.
+- Survivor: outside the frame means death (`outsideKills`).
+- Revive for a short ad: **yes** in Race, Maze and Tournament, **no** in Survivor and Team Battle, where being out is the point (`allowRevive`).
+- Entry: 1 fuel. Rewards: 10 coins for playing (Tournament 5); win: Survivor and Team Battle 80 coins, Maze 70 coins, Race 3 gems.
+- Events count for missions, and give no produce (`countsForMissions`, `givesProduce`).
+- Calendar: Tournament every day, Survivor Mon Wed Fri Sun, Team Battle Tue Thu Sat, Race Sat Sun, Maze Wed Sun.
+- On Sunday four events are on and there are three slots, so the last one by priority is not shown.

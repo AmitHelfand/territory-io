@@ -35,7 +35,7 @@ TABLES = {
 REWARD_COLS = {"free", "gold", "reward", "get", "participation", "win"}  # one reward: "50 Coins", "30 corn"
 REWARD_LIST_COLS = {"rewards"}                                           # several, joined with +
 YES_NO_COLS = {"allowRevive", "countsForMissions", "givesProduce", "doubleRewardAd", "outsideKills"}
-TEXT_COLS = {"id", "name", "type", "category", "text", "color", "silhouette", "group", "mapShape", "npc", "crops",
+TEXT_COLS = {"id", "obstacleTypes", "startDate", "endDate", "name", "type", "category", "text", "color", "silhouette", "group", "mapShape", "npc", "crops",
              "amounts", "giveCrop", "days", "unclaimedAtEnd", "mazeSeeds", "icon", "station", "title", "tag", "priceCurrency"}
 SKIP_COLS = {"level"}  # Season levels: row number shown only for people
 TEXT_COLS_PER_SHEET = {"Daily promos": {"price"}}  # promo price is text ("$0.99"); offer price is a number
@@ -66,6 +66,7 @@ def to_number(v, where, whole=False):
 
 def to_text(v):
     if v is None: return ""
+    if hasattr(v, "strftime"): return v.strftime("%Y-%m-%d")  # a date typed in Excel
     if isinstance(v, float) and v.is_integer(): v = int(v)
     return str(v).strip()
 
