@@ -82,7 +82,7 @@ namespace TerritoryIO.V2
 
         // feedback hooks for the scene
         public event Action<SimPlayer, float> OnCaptured;            // player, gain in percentage points
-        public event Action<SimPlayer, SimPlayer> OnKill;            // killer, victim
+        public event Action<SimPlayer, SimPlayer, float> OnKill;     // killer, victim, gain in percentage points
         public event Action<SimPlayer, string> OnDeath;              // player, cause
         public event Action<SimPlayer> OnLeadChanged;
         public event Action<SimPlayer> OnSpawned;
@@ -106,7 +106,7 @@ namespace TerritoryIO.V2
             Rules = RoundRules.For(setup.Mode);
             Rules.Setup(this);
             areaBefore = new int[Grid.MaxPlayers + 1];
-            Leader = TopPlayer();
+            UpdateLeader(); // everyone starts with the same land: nobody wears the crown until someone is ahead
         }
 
         // ------------------------------------------------------------------ building (used by the rules)
@@ -121,7 +121,7 @@ namespace TerritoryIO.V2
             };
             p.LandId = p.Id;
             p.Speed = Cfg.balance.humanSpeed * Res * (human ? (Setup.Event?.playerSpeedMultiplier ?? 1f) : (Setup.Profile?.speedMultiplier ?? 0.9f));
-            if (!p.IsHuman) p.Bot = new BotAI(this, p, Setup.Profile ?? new DifficultyProfile());
+            if (!p.IsHuman) p.Bot = new BotAI(this, p, human ? BotSimulation.Player : Setup.Profile ?? new DifficultyProfile());
             if (human) { p.IsSubject = true; Me = p; }
             Players.Add(p);
             return p;
@@ -136,7 +136,13 @@ namespace TerritoryIO.V2
             if (minDist < 0) minDist = Units(Setup.Profile?.minSpawnDistance ?? 10f);
             Vector2 pos;
             if (at.HasValue) pos = at.Value;
-            else if (!FindSpot(landR + 2f, minDist, out pos) && !FindSpot(landR + 1f, minDist * 0.4f, out pos)) return false;
+            else
+            {
+                // the minimum distance from the config (PRD DF-11); only a crowded map makes it shorter, step by step
+                bool found = FindSpot(landR + 2f, minDist, out pos);
+                for (float k = 0.8f; !found && k > 0.3f; k -= 0.2f) found = FindSpot(landR + 1f, minDist * k, out pos);
+                if (!found) return false;
+            }
 
             p.Alive = true;
             p.Pos = pos;
@@ -203,16 +209,38 @@ namespace TerritoryIO.V2
             }
         }
 
-        public SimPlayer TopPlayer()
+        private int crownLand;    // the land (player or team) that held the crown last
+        private bool tieLogged;
+
+        /// <summary>
+        /// Who has the most land (PRD EX-7, checked every second). In a tie the one who was ahead first keeps the
+        /// crown (PRD 11); when nobody was, there is no leader. In team battle the crown belongs to the team.
+        /// </summary>
+        private void UpdateLeader()
         {
-            SimPlayer best = null; float bestA = -1;
+            SimPlayer best = null; int bestA = 0; bool tie = false;
             foreach (var p in Players)
             {
                 if (!p.Alive) continue;
-                float a = Grid.Area(p.LandId);
-                if (a > bestA) { bestA = a; best = p; }
+                int a = Grid.Area(p.LandId);
+                if (a > bestA) { bestA = a; best = p; tie = false; }
+                else if (best != null && a == bestA && p.LandId != best.LandId)
+                {
+                    tie = true;
+                    if (p.LandId == crownLand) best = p;
+                }
             }
-            return best;
+            if (tie && !tieLogged && Time > 0f) Metrics?.LeadTie(this);
+            tieLogged = tie;
+            if (tie && best.LandId != crownLand) best = null;
+            if (best == Leader) return;
+            bool sameLand = best != null && best.LandId == crownLand;
+            Leader = best;
+            if (best == null || sameLand) { Metrics?.LeaderNow(this); return; }
+            bool first = crownLand == 0;
+            crownLand = best.LandId;
+            Metrics?.LeadChanged(this, best, first);
+            OnLeadChanged?.Invoke(best);
         }
 
         /// <summary>Distance (cells) from any rival head to the player's open trail (or head when no trail).</summary>
@@ -271,13 +299,7 @@ namespace TerritoryIO.V2
             if (Time >= nextLeaderCheck)
             {
                 nextLeaderCheck = Time + 1f;
-                var top = TopPlayer();
-                if (top != null && top != Leader)
-                {
-                    Leader = top;
-                    Metrics?.LeadChanged(this, top);
-                    OnLeadChanged?.Invoke(top);
-                }
+                UpdateLeader();
             }
             if (Me != null && Me.Alive) Me.BestShare = Mathf.Max(Me.BestShare, Share(Me));
             Metrics?.Tick(this, dt);
@@ -355,7 +377,7 @@ namespace TerritoryIO.V2
                 bool pHome = Grid.GetOwner(c.x, c.y) == p.LandId, oHome = Grid.GetOwner(c.x, c.y) == o.LandId;
                 if (pHome && !oHome) Kill(o, p);
                 else if (oHome && !pHome) { Kill(p, o); return; }
-                else if (Grid.Area(p.LandId) >= Grid.Area(o.LandId)) Kill(o, p);
+                else if (Grid.Area(p.LandId) >= Grid.Area(o.LandId)) Kill(o, p, Grid.Area(p.LandId) == Grid.Area(o.LandId));
                 else { Kill(p, o); return; }
             }
             if (!p.Alive || !Rules.UsesTrails) return;
@@ -401,9 +423,10 @@ namespace TerritoryIO.V2
         }
 
         /// <summary>Kill logic (PRD): the victim dies; the killer takes the victim's land and trail.</summary>
-        public void Kill(SimPlayer victim, SimPlayer killer)
+        public void Kill(SimPlayer victim, SimPlayer killer, bool tie = false)
         {
             if (!victim.Alive) return;
+            float victimTrail = victim.Trail.Count / (float)Res;
             killer.Kills++;
             killer.KillsThisLoop++;
             SnapshotAreas();
@@ -418,13 +441,14 @@ namespace TerritoryIO.V2
             Rules.AfterCapture(this, killer);
             int gained = Grid.Area(killer.LandId) - areaBefore[killer.LandId];
             GiveProduceFromCapture(killer, gained, victim);
-            Metrics?.Kill(this, killer, victim);
+            float pct = 100f * Mathf.Max(0, gained) / Mathf.Max(1, Rules.InsideCount(this));
+            Metrics?.Kill(this, killer, victim, pct, victimTrail, tie);
             if (killer.IsSubject && Setup.MissionsCount && !Setup.Simulation)
             {
                 GameEventBus.OpponentKilled(killer.KillsThisLoop);
                 if (gained > 0) GameEventBus.LandCaptured(100f * gained / Mathf.Max(1, Rules.InsideCount(this)), false);
             }
-            OnKill?.Invoke(killer, victim);
+            OnKill?.Invoke(killer, victim, pct);
             Die(victim, "rival_cut", killer);
         }
 
@@ -446,7 +470,7 @@ namespace TerritoryIO.V2
                 if (RevivesLeft > 0 && !Setup.Simulation)
                 {
                     State = Phase.WaitingRevive;
-                    Metrics?.ReviveOffered();
+                    Metrics?.ReviveOffered(this);
                     OnReviveOffered?.Invoke();
                 }
                 else if (Rules.CanSpectate(this)) State = Phase.Spectating;
@@ -461,7 +485,7 @@ namespace TerritoryIO.V2
             RevivesLeft--;
             Revived = true;
             State = Phase.Playing;
-            Metrics?.ReviveTaken(true);
+            Metrics?.ReviveTaken(this, true);
             // a small or crowded map may have no free spot: then the middle
             if (!Rules.Respawn(this, Me) && !Spawn(Me, null, true, Units(4f))) Spawn(Me, new Vector2(Grid.Width * 0.5f, Grid.Height * 0.5f));
             if (Setup.Event != null) Me.ProtectedUntil = Time + Setup.Event.reviveProtectSeconds;
@@ -470,9 +494,9 @@ namespace TerritoryIO.V2
         public void DeclineRevive()
         {
             if (State != Phase.WaitingRevive) return;
-            Metrics?.ReviveTaken(false);
+            Metrics?.ReviveTaken(this, false);
             if (Rules.CanSpectate(this)) { State = Phase.Spectating; return; }
-            End(false, "death");
+            End(false, Revived ? "revive_death" : "death");
         }
 
         public void Quit()
@@ -484,6 +508,7 @@ namespace TerritoryIO.V2
         private void End(bool won, string by, bool abandoned = false)
         {
             if (State == Phase.Ended) return;
+            if (Me != null && Me.Alive) UpdateLeader(); // the last loop may have taken the lead since the last check
             State = Phase.Ended;
             var r = new GameResult
             {

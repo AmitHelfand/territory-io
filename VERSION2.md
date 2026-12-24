@@ -43,9 +43,11 @@ Then build as always (File → Build Profiles → Android → Build).
 - **Round**: capture land with your crop (corn). Kills, loops, trails, revive with a rewarded ad, results with
   produce flying into your crate. A level is passed when your best % adds up to 100% over tries; 100% in a single
   game also opens the **bonus level** (timed round, coins by land %).
-- **Feedback tiers** (small / medium / large capture): screen pulse, particles, sound, vibration; A/B strength.
-- **Difficulty steps** by level range with A/B groups; **metrics** (close calls, big captures, early deaths, event
-  density) saved to CSV, and a **bot simulation** to tune difficulty (Debug panel).
+- **Feedback tiers** (small / medium / large capture): new land lights up, screen pulse, particles, sound, vibration; A/B strength.
+- **Difficulty steps** by level range with A/B groups, and **metrics** of every game (close calls, largest gain, lead
+  changes, early deaths, quiet gaps...). Settings → Debug panel → **Metrics** shows them: a dashboard per step, the event
+  log of each game, an A/B comparison, and a **bot simulation** that plays many games on a chosen step. The files are in
+  the app's `metrics` folder (`games.csv` opens in Excel).
 - **Season Pass**: 30 levels, free and Gold track, filled by Seeds (the season currency) that come only from daily missions. Free rewards arrive at once, gold rewards are tapped. Gold Pass (mock purchase) can be bought right on the screen.
 - **Daily missions**: 3 per day from 7 types, scaled by level, reset at 00:00 UTC.
 - **Market (store)**: a market stall that pops up over the dimmed lobby (X or a tap outside closes it): daily promo, Gold Pass, gem packs, coin offers, harvest offers, free gems for ads (1, 2, 3,

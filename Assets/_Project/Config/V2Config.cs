@@ -162,6 +162,8 @@ namespace TerritoryIO.V2
         public bool loseProduceWithLand = false;
         [Tooltip("How many produce pills the round HUD shows.")]
         public int hudMaxProducePills = 4;
+        [Tooltip("The round timer turns red, jumps and beeps in the last this many seconds.")]
+        public float timerWarnSeconds = 10f;
         [Tooltip("Which pills come first when there are more crops than pills: 'largest' or 'recent'. The rest are counted in a +N pill.")]
         public string hudProduceOrder = "largest";
 
@@ -285,10 +287,12 @@ namespace TerritoryIO.V2
     public class FeedbackTier
     {
         public string name = "small";
-        [Tooltip("A capture of at least this many percentage points uses this tier.")]
+        [Tooltip("A capture of at least this many percentage points uses this tier. The large tier starts at metrics.bigCaptureThreshold instead.")]
         public float minGain = 0f;
         [Tooltip("Animation: screen pulse strength 0-1 and particle count.")]
         public float pulse = 0.1f;
+        [Tooltip("Fill effect 0-1: how bright the new land lights up before it takes your colour.")]
+        public float fill = 0.4f;
         public int particles = 6;
         [Tooltip("Sound volume 0-1.")]
         public float sound = 0.4f;
@@ -315,9 +319,9 @@ namespace TerritoryIO.V2
 
         public static List<FeedbackTier> DefaultTiers() => new List<FeedbackTier>
         {
-            new FeedbackTier { name = "small", minGain = 0f, pulse = 0.08f, particles = 6, sound = 0.35f, hapticMs = 0, hapticStrength = 0.2f },
-            new FeedbackTier { name = "medium", minGain = 3f, pulse = 0.2f, particles = 16, sound = 0.6f, hapticMs = 25, hapticStrength = 0.5f },
-            new FeedbackTier { name = "large", minGain = 8f, pulse = 0.4f, particles = 36, sound = 0.9f, hapticMs = 60, hapticStrength = 0.9f },
+            new FeedbackTier { name = "small", minGain = 0f, pulse = 0.08f, fill = 0.35f, particles = 6, sound = 0.35f, hapticMs = 0, hapticStrength = 0.2f },
+            new FeedbackTier { name = "medium", minGain = 3f, pulse = 0.2f, fill = 0.6f, particles = 16, sound = 0.6f, hapticMs = 25, hapticStrength = 0.5f },
+            new FeedbackTier { name = "large", minGain = 8f, pulse = 0.4f, fill = 0.9f, particles = 36, sound = 0.9f, hapticMs = 60, hapticStrength = 0.9f },
         };
 
         public static List<FeedbackVariant> DefaultVariants() => new List<FeedbackVariant>
@@ -341,8 +345,12 @@ namespace TerritoryIO.V2
     {
         [Tooltip("Close call radius R in units: a loop closed with a rival this close to your open trail.")]
         public float closeCallRadius = 4f;
-        [Tooltip("Percentage points from one loop that count as a big capture.")]
+        [Tooltip("Percentage points from one loop that count as a big capture: it gets the large feedback tier (PRD EX-6).")]
         public float bigCaptureThreshold = 8f;
+        [Tooltip("Points of land the player must have been behind the leader for a win to count as a comeback.")]
+        public float comebackGap = 2f;
+        [Tooltip("A game with this many seconds without an event is marked as a pacing problem.")]
+        public float quietGapSeconds = 30f;
         [Tooltip("Seconds after the start that count as an early death.")]
         public float earlyWindowSeconds = 10f;
         [Tooltip("Smallest capture (percentage points) that counts as an event for event density.")]
@@ -352,6 +360,12 @@ namespace TerritoryIO.V2
         [Tooltip("Show the debug overlay in development builds.")]
         public bool debugOverlay = true;
         public int simulationGames = 20;
+        [Tooltip("A simulated game with no timer is stopped after this many game seconds.")]
+        public float simulationMaxSeconds = 180f;
+        [Tooltip("How many games keep their full event log on the phone.")]
+        public int keepGameLogs = 50;
+        [Tooltip("Where game summaries are sent when there is internet (a web address that accepts POST). Empty = they stay on the phone.")]
+        public string uploadUrl = "";
     }
 
     // ------------------------------------------------------------------------------------------ season pass

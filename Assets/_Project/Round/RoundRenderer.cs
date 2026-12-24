@@ -16,6 +16,9 @@ namespace TerritoryIO.V2
         private Color32[] px;
         private readonly HashSet<int> dirty = new HashSet<int>();
         private bool full = true;
+        private readonly List<int> lit = new List<int>();
+        private float litLeft, litStrength;
+        private const float FillSeconds = 0.45f;
         private readonly Dictionary<SimPlayer, (SpriteRenderer head, TextMesh name)> heads = new Dictionary<SimPlayer, (SpriteRenderer, TextMesh)>();
         private readonly List<SpriteRenderer> hazardViews = new List<SpriteRenderer>();
         private SpriteRenderer crown, bottomEdge;
@@ -143,6 +146,29 @@ namespace TerritoryIO.V2
             }
         }
 
+        /// <summary>PRD FB-2, fill effect: the land just captured lights up and fades to the player's colour.</summary>
+        public void FillEffect(float strength)
+        {
+            if (strength <= 0f) return;
+            lit.Clear();
+            var g = sim.Grid;
+            foreach (int i in dirty)
+                if (g.GetOwner(i % g.Width, i / g.Width) == sim.Me.LandId) lit.Add(i);
+            litStrength = strength;
+            litLeft = FillSeconds;
+        }
+
+        private void DrawFill()
+        {
+            litLeft = Mathf.Max(0f, litLeft - Time.deltaTime);
+            float k = litStrength * litLeft / FillSeconds;
+            var g = sim.Grid;
+            foreach (int i in lit) px[i] = Color32.Lerp(CellColor(i % g.Width, i / g.Width), new Color32(255, 255, 255, 255), k);
+            if (litLeft <= 0f) lit.Clear();
+            tex.SetPixels32(px);
+            tex.Apply();
+        }
+
         private void LateUpdate()
         {
             if (sim == null) return;
@@ -172,6 +198,8 @@ namespace TerritoryIO.V2
                 tex.SetPixels32(px);
                 tex.Apply();
             }
+
+            if (lit.Count > 0) DrawFill();
 
             foreach (var kv in heads)
             {

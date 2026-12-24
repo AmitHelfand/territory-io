@@ -52,8 +52,8 @@ namespace TerritoryIO.V2
             hud = new GameObject("RoundHud").AddComponent<RoundHud>();
             hud.Init(this);
 
-            Sim.OnCaptured += (p, gain) => { if (p.IsSubject) feedback.Capture(gain, p.Pos); };
-            Sim.OnKill += (k, v) => { if (k.IsSubject) feedback.Kill(v.Pos); };
+            Sim.OnCaptured += (p, gain) => { if (p.IsSubject) { feedback.Capture(gain, p.Pos); view.FillEffect(feedback.LastFill); } };
+            Sim.OnKill += (k, v, gain) => { if (k.IsSubject) { feedback.Kill(gain, v.Pos); view.FillEffect(feedback.LastFill); } };
             Sim.OnDeath += (p, cause) => { if (p.IsSubject) feedback.Death(p.Pos); };
             Sim.OnLeadChanged += p => { if (p.IsSubject) feedback.Lead(p.Pos); };
             Sim.OnReviveOffered += () => hud.ShowRevive(DoRevive, () => Sim.DeclineRevive());
@@ -186,6 +186,7 @@ namespace TerritoryIO.V2
                 Scenes.Load(Scenes.Lobby);
                 return;
             }
+            next.Replay = true;
             Svc.Analytics.Log("play_pressed", "fuel", Svc.Currency.Get(Currency.Fuel), "source", "results");
             RoundSetup.Next = next;
             Scenes.Load(Scenes.Round);
@@ -200,6 +201,7 @@ namespace TerritoryIO.V2
         {
             if (!paused || Sim == null) return;
             KeepProduce();
+            Sim.Metrics?.KeepDraft(Sim);
             Svc.Save.SaveNow();
             if (Sim.State == RoundSim.Phase.Playing) hud.Pause(true);
         }
@@ -207,6 +209,7 @@ namespace TerritoryIO.V2
         private void OnApplicationQuit()
         {
             KeepProduce();
+            Sim?.Metrics?.KeepDraft(Sim);
             if (Svc.Ready) Svc.Save.SaveNow();
         }
     }
@@ -221,6 +224,8 @@ namespace TerritoryIO.V2
         private readonly FeedbackConfig cfg;
         private readonly RoundScene scene;
         private readonly float strength;
+        /// <summary>Fill effect strength of the last feedback, for the map.</summary>
+        public float LastFill { get; private set; }
 
         public FeedbackPlayer(FeedbackConfig cfg, RoundScene scene)
         {
@@ -230,13 +235,13 @@ namespace TerritoryIO.V2
 
         private FeedbackTier TierFor(float gain)
         {
-            FeedbackTier t = cfg.tiers[0];
-            foreach (var x in cfg.tiers) if (gain >= x.minGain) t = x;
-            return t;
+            if (gain >= Svc.Config.metrics.bigCaptureThreshold) return cfg.tiers[2]; // PRD EX-6
+            return gain >= cfg.tiers[1].minGain ? cfg.tiers[1] : cfg.tiers[0];
         }
 
         private void Play(FeedbackTier t, Vector2 at, Sfx.Kind sound, Color color)
         {
+            LastFill = Mathf.Clamp01(t.fill * strength);
             scene.Pulse(t.pulse * strength);
             Sfx.Play(sound, t.sound * Mathf.Min(1.5f, strength));
             if (t.hapticMs > 0) TerritoryIO.Gameplay.Haptics.Vibrate(Mathf.RoundToInt(t.hapticMs * strength), Mathf.Clamp01(t.hapticStrength * strength), t.hapticMs >= 50);
@@ -244,11 +249,10 @@ namespace TerritoryIO.V2
         }
 
         public void Capture(float gain, Vector2 at) => Play(TierFor(gain), at, Sfx.Kind.Capture, Theme.Wheat);
-        public void Kill(Vector2 at) => Play(Max(cfg.tiers[1], TierFor(0)), at, Sfx.Kind.Kill, Theme.BarnRed);
+        /// <summary>At least the medium tier (PRD FB-3); a kill that brings a lot of land gets the large one.</summary>
+        public void Kill(float gain, Vector2 at) => Play(TierFor(Mathf.Max(gain, cfg.tiers[1].minGain)), at, Sfx.Kind.Kill, Theme.BarnRed);
         public void Lead(Vector2 at) => Play(cfg.tiers[1], at, Sfx.Kind.Claim, Theme.Wheat);
         public void Death(Vector2 at) { Sfx.Play(Sfx.Kind.Death, 0.7f); TerritoryIO.Gameplay.Haptics.Vibrate(120, 1f, true); Particles.Burst(at, 20, Theme.Outline, scene.Sim.Res); }
-
-        private static FeedbackTier Max(FeedbackTier a, FeedbackTier b) => a.minGain >= b.minGain ? a : b;
     }
 
     /// <summary>Small sprites flying out of a point (capture, kill), no particle system needed.</summary>

@@ -62,8 +62,8 @@ namespace TerritoryIO.V2
             {
                 var row = Ui.Box(safe, "LevelBar", Ui.Bottom, new Vector2(0, 40), new Vector2(620, 70), Theme.Cream, 4f, true);
                 row.pivot = new Vector2(0.5f, 0); row.anchoredPosition = new Vector2(0, 40);
-                Ui.Ink(row, "Level " + sim.Setup.Level, 34, new Vector2(0, 0.5f), new Vector2(90, 0), new Vector2(170, 60), TextAnchor.MiddleCenter, false);
-                levelBar = Ui.Bar(row, new Vector2(1, 0.5f), new Vector2(-215, 0), new Vector2(410, 44), Theme.Grass);
+                Ui.Ink(row, "Level " + sim.Setup.Level, 34, new Vector2(0, 0.5f), new Vector2(14, 0), new Vector2(176, 60), TextAnchor.MiddleCenter, false);
+                levelBar = Ui.Bar(row, new Vector2(1, 0.5f), new Vector2(-14, 0), new Vector2(410, 44), Theme.Grass);
             }
 
             producePills = new GameObject("Produce", typeof(RectTransform), typeof(HorizontalLayoutGroup)).GetComponent<RectTransform>();
@@ -120,7 +120,7 @@ namespace TerritoryIO.V2
             {
                 float left = Mathf.Max(0, limit - sim.Time);
                 timer.text = left >= 60 ? $"{(int)left / 60}:{(int)left % 60:00}" : $"{left:0}";
-                bool warn = left <= 10f && left > 0f;
+                bool warn = left <= Svc.Config.balance.timerWarnSeconds && left > 0f;
                 timer.color = warn ? Theme.BarnRed : Theme.Outline;
                 if (warn && Mathf.Ceil(left) != lastWarnSecond && sim.State == RoundSim.Phase.Playing)
                 {

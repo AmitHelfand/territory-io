@@ -42,8 +42,8 @@ namespace TerritoryIO.V2
             MakeCanvas(500);
             Ui.Dim(safe, Close);
             card = Ui.Panel(safe, "Debug", new Vector2(1020, 1800), Close, out var inside);
-            output = Ui.Ink(inside, "", 26, Ui.Bottom, new Vector2(0, 200), new Vector2(900, 360), TextAnchor.UpperLeft);
-            content = Ui.ScrollList(inside, Ui.Top, new Vector2(0, -560), new Vector2(920, 1080), 10, out _);
+            output = Ui.Ink(inside, "", 26, Ui.Bottom, new Vector2(0, 30), new Vector2(900, 380), TextAnchor.UpperLeft);
+            content = Ui.ScrollList(inside, Ui.Top, new Vector2(0, -70), new Vector2(920, 1200), 10, out _);
 
             Section("Currency and land");
             Add("+500 coins", () => Svc.Currency.Add(Currency.Coins, 500, "debug"));
@@ -92,15 +92,8 @@ namespace TerritoryIO.V2
             Add("Next ad FAILS", () => { if (Svc.Ads is SharedAdService a) a.FailNext = true; });
 
             Section("Metrics and tuning");
-            Add("Show dashboard (your games)", () => Say(MetricsStore.Dashboard(false)));
-            Add("Show dashboard (simulation)", () => Say(MetricsStore.Dashboard(true)));
-            Add("Last game's event log", () => Say(MetricsStore.LastLog.Count == 0 ? "No game yet" : string.Join("\n", MetricsStore.LastLog.GetRange(Mathf.Max(0, MetricsStore.LastLog.Count - 40), Mathf.Min(40, MetricsStore.LastLog.Count)))));
-            Add("Run bot simulation (this level's profile)", () =>
-            {
-                if (BotSimulation.Running) return;
-                var prof = Svc.Config.difficulty.For(Svc.Progress.Level, Svc.AbGroup);
-                Svc.Runner.StartCoroutine(BotSimulation.Run(prof, Svc.Config.metrics.simulationGames, s => { if (this != null) Say(s); }, () => { if (this != null) Say(MetricsStore.Dashboard(true)); }));
-            });
+            Add("Metrics: dashboard, games and logs, A/B", () => { Close(); Create<MetricsScreen>().Init(); });
+            Add("Metrics: bot simulation", () => { Close(); Create<MetricsScreen>().Init(3); });
             Add("Toggle round debug overlay", () => { Svc.Config.metrics.debugOverlay = !Svc.Config.metrics.debugOverlay; Say("Overlay: " + Svc.Config.metrics.debugOverlay); });
             Add("Analytics: last 25 events", () => { if (Svc.Analytics is LogAnalytics l) Say(string.Join("\n", l.Recent.GetRange(Mathf.Max(0, l.Recent.Count - 25), Mathf.Min(25, l.Recent.Count)))); });
 

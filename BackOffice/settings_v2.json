@@ -43,6 +43,7 @@
     "produceKeptOnDeathPercent": 100,
     "loseProduceWithLand": false,
     "hudMaxProducePills": 4,
+    "timerWarnSeconds": 10,
     "hudProduceOrder": "largest",
     "showEmptyWidgetSlots": false,
     "firstLaunchWidgetsPerRail": 1,
@@ -114,9 +115,14 @@
     "bigCaptureThreshold": 8,
     "earlyWindowSeconds": 10,
     "minEventGain": 1,
+    "comebackGap": 2,
+    "quietGapSeconds": 30,
     "sampleSeconds": 5,
     "debugOverlay": true,
-    "simulationGames": 20
+    "simulationGames": 20,
+    "simulationMaxSeconds": 180,
+    "keepGameLogs": 50,
+    "uploadUrl": ""
   },
   "season": {
     "seasonName": "Harvest Season",
@@ -1431,7 +1437,8 @@
         "minSpawnDistance": 14,
         "protectedSeconds": 3,
         "roundSeconds": 0,
-        "revivesPerGame": 1
+        "revivesPerGame": 1,
+        "calmSeconds": 0
       },
       {
         "id": "step2",
@@ -1449,7 +1456,8 @@
         "minSpawnDistance": 12,
         "protectedSeconds": 0,
         "roundSeconds": 0,
-        "revivesPerGame": 1
+        "revivesPerGame": 1,
+        "calmSeconds": 0
       },
       {
         "id": "step3",
@@ -1467,7 +1475,8 @@
         "minSpawnDistance": 12,
         "protectedSeconds": 0,
         "roundSeconds": 0,
-        "revivesPerGame": 1
+        "revivesPerGame": 1,
+        "calmSeconds": 0
       },
       {
         "id": "step4",
@@ -1485,7 +1494,8 @@
         "minSpawnDistance": 12,
         "protectedSeconds": 0,
         "roundSeconds": 0,
-        "revivesPerGame": 1
+        "revivesPerGame": 1,
+        "calmSeconds": 0
       }
     ]
   },
@@ -1498,7 +1508,8 @@
         "particles": 6,
         "sound": 0.35,
         "hapticMs": 0,
-        "hapticStrength": 0.2
+        "hapticStrength": 0.2,
+        "fill": 0.35
       },
       {
         "name": "medium",
@@ -1507,7 +1518,8 @@
         "particles": 16,
         "sound": 0.6,
         "hapticMs": 25,
-        "hapticStrength": 0.5
+        "hapticStrength": 0.5,
+        "fill": 0.6
       },
       {
         "name": "large",
@@ -1516,7 +1528,8 @@
         "particles": 36,
         "sound": 0.9,
         "hapticMs": 60,
-        "hapticStrength": 0.9
+        "hapticStrength": 0.9,
+        "fill": 0.9
       }
     ],
     "variants": [
