@@ -21,7 +21,7 @@
     "landMinZoom": 0.5,
     "landMaxZoom": 1.8,
     "landStartZoom": 0.85,
-    "winSharePercent": 100,
+    "winSharePercent": 97,
     "coinsBasic": 20,
     "coinsOnLoss": 0,
     "starsPerLevelPassed": 1,
@@ -30,7 +30,7 @@
     "bonusSeconds": 40,
     "bonusBots": 3,
     "bonusOnlyOnFirstTry": false,
-    "revivesPerGame": 1,
+    "revivesPerGame": 999,
     "reviveOfferSeconds": 8,
     "adSeconds": 15,
     "interstitialAfterGameOver": false,
@@ -1442,7 +1442,7 @@
         "minSpawnDistance": 14,
         "protectedSeconds": 3,
         "roundSeconds": 0,
-        "revivesPerGame": 1,
+        "revivesPerGame": 999,
         "calmSeconds": 0
       },
       {
@@ -1461,7 +1461,7 @@
         "minSpawnDistance": 12,
         "protectedSeconds": 0,
         "roundSeconds": 0,
-        "revivesPerGame": 1,
+        "revivesPerGame": 999,
         "calmSeconds": 8
       },
       {
@@ -1480,7 +1480,7 @@
         "minSpawnDistance": 12,
         "protectedSeconds": 0,
         "roundSeconds": 0,
-        "revivesPerGame": 1,
+        "revivesPerGame": 999,
         "calmSeconds": 8
       },
       {
@@ -1499,7 +1499,7 @@
         "minSpawnDistance": 12,
         "protectedSeconds": 0,
         "roundSeconds": 0,
-        "revivesPerGame": 1,
+        "revivesPerGame": 999,
         "calmSeconds": 8
       }
     ]

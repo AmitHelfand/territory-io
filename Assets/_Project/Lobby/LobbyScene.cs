@@ -209,7 +209,7 @@ namespace TerritoryIO.V2
             trading.Dot = Svc.Trading.HasNew;
             tiers.Dot = Svc.Progress.HasNewTier;
             season.Note = Svc.Season.EndingSoon ? "ends " + TimeService.Format(Svc.Season.TimeLeft) : "";
-            playLevel.text = $"Level {Svc.Progress.Level}  ·  {Svc.Config.balance.fuelPerRound} fuel";
+            playLevel.text = Svc.Progress.BonusWaiting ? "Bonus level  ·  free" : $"Level {Svc.Progress.Level}  ·  {Svc.Config.balance.fuelPerRound} fuel";
             counters[Currency.Fuel].Refresh();
             offlineBar.gameObject.SetActive(!Svc.Online.IsOnline);
             land.Refresh();

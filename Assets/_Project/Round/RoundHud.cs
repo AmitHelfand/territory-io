@@ -407,7 +407,7 @@ namespace TerritoryIO.V2
             string how;
             switch (r.EndedBy)
             {
-                case "100": how = "You took the whole map!"; break;
+                case "100": how = "The map is yours!"; break;
                 case "timer": how = "Time's up."; break;
                 case "quit": how = "You left the game."; break;
                 case "fell": how = "You fell behind the screen."; break;

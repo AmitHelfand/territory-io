@@ -41,8 +41,9 @@ Then build as always (File → Build Profiles → Android → Build).
   levels (scroll, pinch or mouse wheel to zoom, tap a ripe field to harvest), left and right rails with live events and
   offers, bottom bar Market / Season / **PLAY** / Trading / Tiers with red dots when something is waiting.
 - **Round**: capture land with your crop (corn). Kills, loops, trails, revive with a rewarded ad, results with
-  produce flying into your crate. A level is passed when your best % adds up to 100% over tries; 100% in a single
-  game also opens the **bonus level** (timed round, coins by land %).
+  produce flying into your crate. A level is passed when your best % adds up to 100% over tries; 97% of the map in a
+  single game (any try, revives included) ends the round as a full win and opens the **bonus level** (timed round,
+  coins by land %). A bonus level that was not finished waits in the lobby: PLAY opens it, with no fuel.
 - **Feedback tiers** (small / medium / large capture): new land lights up, screen pulse, particles, sound, vibration; A/B strength.
 - **Difficulty steps** by level range with A/B groups, and **metrics** of every game (close calls, largest gain, lead
   changes, early deaths, quiet gaps...). Settings → Debug panel → **Metrics** shows them: a dashboard per step, the event
@@ -90,6 +91,8 @@ All are values in the version 2 Excel, so you can change them without code:
 | Fuel | 5 max, 1 back every 20 minutes, 1 per round, refill 10 gems, ad = 1 fuel | `balance.fuelMax`, `fuelRegenMinutes`, `fuelPerRound`, `fuelRefillGems`, `fuelAdAmount` |
 | How the farm grows | 1 tile per level passed, 4 open at start | `balance.landUnlockRule`, `tilesPerLevelPassed`, `landStartUnlocked` |
 | Stars per level | 1 | `balance.starsPerLevelPassed` |
+| Land in one game that ends the round as a full win | 97% | `balance.winSharePercent` |
+| Revives in one game (main levels) | no limit, one ad each (`999`) | sheet **Difficulty** `revivesPerGame` |
 | Bonus level | 40 s, 3 bots, coins 30 + 1 per land % | `balance.bonusSeconds`, `bonusBots`, `bonusCoinsMin`, `bonusCoinsPerPercent` |
 | Produce when you die | kept 100%, max 400 per level | `balance.produceKeptOnDeathPercent`, `produceCapPerLevel` |
 | Order size | +20% every 10 levels, up to 300%; the pay grows the same | `trading.orderGrowthPer10Levels`, `orderMaxPercent`, `orderRewardPercent` |

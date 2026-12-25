@@ -385,7 +385,7 @@ Preview: `Docs/v2-metrics-preview.png` (drawn from the real code outside Unity, 
 | DF-14 | Time left on the HUD, clear last seconds | Done: red, jumps and beeps (`timerWarnSeconds`) |
 | DF-15 | Land lost, time and cause of death | Fixed: the time was not in the record |
 | DF-16, DF-18 | Revive offered, taken, declined, outcome, rates | Fixed: the log wrote 0:00 as the time; the rates are now in the dashboard |
-| DF-17 | Revive rules from config | Done (`revivesPerGame`) |
+| DF-17 | Revive rules from config | Done (`revivesPerGame`; no limit in main levels since 2026-12-25) |
 
 ### 7. Excitement metrics
 | ID | Requirement | Status |
@@ -433,7 +433,7 @@ This was our choice, not a PRD requirement: to turn it off, write 0 in column `c
 
 ### 12. Open questions (defaults, all in the Excel)
 - Target ranges: not set, on purpose; the PRD sets them after playtests.
-- Close call radius: 4 units. Timer: none in the main levels. Revives: 1 per game, with an ad.
+- Close call radius: 4 units. Timer: none in the main levels. Revives: as many as the player wants, one ad each (Amit, 2026-12-25).
 - First-try 100% target: open.
 - Live events are recorded too, each on its own card.
 - Leader: by land only. Aggression: one value.
@@ -497,3 +497,16 @@ Screen sizes, events and analytics names: [Docs/V2_UNITY_SCREENS.md](Docs/V2_UNI
 ### How it was checked
 Every screen and rule ran outside Unity with a small stand-in for the engine, on 1080x1920 and 1080x2400: all checks pass.
 **Not run in the real Unity editor yet.**
+
+---
+
+## Round rules from the game schema (Amit, 2026-12-25)
+
+| Rule | In the game |
+|---|---|
+| The whole map in one game opens the bonus level, whichever try it is; a revive continues the same game | Already so (`bonusOnlyOnFirstTry` = No) |
+| Land adds up over tries (10 + 10 + 10 = 30), also when the map starts again | Already so (the best % of each game is added) |
+| From 97% in one game (not added up) the round ends as a full win | `balance.winSharePercent` 100 -> 97; also ends the bonus level and a tournament game |
+| As many revives as the player wants, one ad each | `revivesPerGame` 1 -> 999 in sheets Main and Difficulty. Events: unchanged (1 in Race, Maze, Tournament; none in Survivor, Team Battle) |
+| Touching the map edge does not kill | Already so in main levels (`balance.bordersKill` = No). Race and Maze edges still kill (RC-4, MZ-2) |
+| Bug: Trading on the results screen, or closing the app, lost the bonus level and its coins | Fixed: the bonus level waits in the save; PLAY opens it, with no fuel |
