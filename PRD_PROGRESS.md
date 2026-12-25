@@ -12,6 +12,8 @@ and checks that every requirement in it works in the game (version 2, `Assets/_P
 | 5 | PRD: Live Ops Events | Done, waiting for Amit to try it in Unity | #31 |
 | 6 | PRD: Difficulty and Excitement Metrics | Done, waiting for Amit to try it in Unity | #32 |
 
+**Part 2 (Unity prompts)**: Architecture, Lobby, Season Pass, Store, and the Store update. Checked together, see [Part 2](#part-2-unity-prompts). Waiting for Amit to try it in Unity.
+
 ## Chapter 1: Lobby Screen
 
 Checked section by section against the PRD text as written (PRD app, "PRD: Lobby Screen", Draft v1).
@@ -436,3 +438,62 @@ This was our choice, not a PRD requirement: to turn it off, write 0 in column `c
 - Live events are recorded too, each on its own card.
 - Leader: by land only. Aggression: one value.
 - Data goes to a spreadsheet first (CSV on the phone).
+
+## Part 2: Unity prompts
+
+Asked for on 2026-12-25. Most of what the prompts ask for already existed from Part 1, so only the gaps were closed.
+Screen sizes, events and analytics names: [Docs/V2_UNITY_SCREENS.md](Docs/V2_UNITY_SCREENS.md). Preview: `Docs/v2-part2-preview.png`.
+
+### Architecture Overview
+| Item | Status |
+|---|---|
+| 1 Scenes, 2 Services | Done in Part 1. Added `NavigationService` (`Svc.Nav`): one place opens and closes every screen, never the same one twice |
+| 2 "Nothing is hardcoded" | Fixed: four numbers were still in the code. Now in the Excel: `landStartZoom`, `reviveOfferSeconds`, `interstitialSeconds`, `bootMaxWaitSeconds`, with the same values as before |
+| 3 Main flow, economy | Done in Part 1 |
+| 4 Ads through one service | Done in Part 1 |
+| 5 No game logic in UI | Fixed: refilling fuel, starting a round and "new tier" were decided in the screens. Moved to the services |
+| 5 Debug panel per feature | Added what was missing: jump to a season level, next purchase succeeds, new orders. "Reset save" works at once, without a restart |
+| 7 Open points stay configurable | Done, all in the Excel |
+
+### Lobby
+| Item | Status |
+|---|---|
+| Layout, land, rails, bottom bar | Done in Part 1 |
+| Reference 1080x1920, safe area | Fixed: on tall phones the coins icon was cut off at the left. The bars now shrink to fit |
+| `OnPlayPressed`, `OnWidgetClicked` | Added |
+| `CurrencyView`, `WidgetSlotView`, `NavButtonView`, `ToastView` | Added as reusable views (`ToastView` is our `Toast`) |
+| `MockWidgetFeed`: random 0-3 items | Fixed: the number changed on every refresh |
+| Placeholder screens for the other buttons | Real screens from Part 1 were kept |
+
+### Season Pass
+| Item | Status |
+|---|---|
+| Missions, bar, gold track, countdown, intro, dot | Done in Part 1 |
+| Season end: Lost or GracePeriodDays | Added the grace option: `season.unclaimedAtEnd` = `grace`, for `season.gracePeriodDays` (2) days. A green strip collects the rewards of last season. Default is still `lost`, as the prompt asks |
+| Debug: force daily reset | Fixed: it skipped the automatic claim and gave the same missions again |
+| Claim by hand | Built, and off: see "Differences" |
+| `MissionView`, `RewardView`, `LevelNodeView`, `CountdownView` | Added |
+| Endless loop | Left open, as the prompt asks |
+
+### Store, with the update (free gems and daily gift)
+| Item | Status |
+|---|---|
+| Pop-up, order of the rows, crates, skeleton prices, offline | Done in Part 1 |
+| `OnPurchaseStarted / Succeeded / Failed` | Fixed: only real-money purchases raised them. Now gem and coin prices do too |
+| Free gems 1, 2, 3, then 24 hours | Done in Part 1 |
+| Gift: 1 free, then 1 for an ad, own tables, no "double" ad | Done in Part 1 |
+| `StoreContainerView`, `BannerView`, `GiftView`, `PriceView` | Added |
+
+### Differences between the prompts and the game (kept on purpose)
+| The prompt says | The game | Why |
+|---|---|---|
+| Season: claim free rewards by hand | Given at once | Part 1 (PB-6) says so. `season.autoClaimFree` = No switches to claiming by hand |
+| Lobby: Store is a full screen with a back button | Pop-up with X | The Store prompt, the architecture and Part 1 say pop-up |
+| Currency name "Season Points" | Seeds | The prompt calls it a placeholder. `season.currencyName` |
+| TextMeshPro | Unity's built-in Text | TMP needs an import step in the editor |
+| UI prefabs, separate config assets | UI built by code, one config with sections | Same result, nothing to connect by hand |
+| Store rows | One more row, Fuel | The lobby chapter (TB-4) sends the fuel "+" there |
+
+### How it was checked
+Every screen and rule ran outside Unity with a small stand-in for the engine, on 1080x1920 and 1080x2400: all checks pass.
+**Not run in the real Unity editor yet.**

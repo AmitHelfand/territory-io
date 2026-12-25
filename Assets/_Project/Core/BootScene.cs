@@ -31,11 +31,11 @@ namespace TerritoryIO.V2
             Svc.Init();
             yield return null;
             SetBar(0.5f);
-            float wait = 0f;
-            while (!Svc.Online.ConfigLoaded && wait < 3f) // give the back office up to 3 s, then go on with what we have
+            float wait = 0f, most = Mathf.Max(0.1f, Svc.Config.balance.bootMaxWaitSeconds);
+            while (!Svc.Online.ConfigLoaded && wait < most) // give the back office a moment, then go on with what we have
             {
                 wait += UnityEngine.Time.unscaledDeltaTime;
-                SetBar(0.5f + 0.45f * wait / 3f);
+                SetBar(0.5f + 0.45f * wait / most);
                 yield return null;
             }
             SetBar(1f);

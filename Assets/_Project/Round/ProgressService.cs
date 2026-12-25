@@ -37,6 +37,34 @@ namespace TerritoryIO.V2
             };
         }
 
+        /// <summary>
+        /// Pays the fuel and prepares the next game: a live event, or the main level when ev is null.
+        /// False = not enough fuel, nothing changed.
+        /// </summary>
+        public bool TryStartRound(ActiveEvent ev, string reason)
+        {
+            if (!Svc.Currency.TrySpend(Currency.Fuel, ev != null ? ev.Def.entryFuel : cfg.fuelPerRound, reason)) return false;
+            RoundSetup.Next = ev != null ? Svc.LiveOps.SetupFor(ev) : MainSetup();
+            return true;
+        }
+
+        // ------------------------------------------------------------------ tiers (a ladder by stars, content open in the PRD)
+        /// <summary>The tier the player's stars reach now (0 = the first).</summary>
+        public int CurrentTier
+        {
+            get
+            {
+                int stars = Svc.Currency.Get(Currency.Stars), current = 0;
+                var list = Svc.Config.tiers.list;
+                for (int i = 0; i < list.Count; i++) if (stars >= list[i].stars) current = i;
+                return current;
+            }
+        }
+
+        /// <summary>A new tier was reached since the Tiers screen was last opened (the dot on the Tiers button, PRD BB-3).</summary>
+        public bool HasNewTier => CurrentTier > D.tierSeen;
+        public void SeenTier() { if (D.tierSeen != CurrentTier) { D.tierSeen = CurrentTier; save.MarkDirty(); } }
+
         public RoundSetup BonusSetup()
         {
             var p = Svc.Config.difficulty.For(Mathf.Max(1, Level - 1), Svc.AbGroup);

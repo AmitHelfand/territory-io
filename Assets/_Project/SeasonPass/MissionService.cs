@@ -44,18 +44,20 @@ namespace TerritoryIO.V2
         {
             int day = time.DayIndex(cfg.resetHourUtc);
             if (D.missionDay == day && D.missions.Count > 0) return;
-            if (D.missionDay >= 0)
-                foreach (var m in D.missions)
-                    if (m.state == (int)MissionStatus.Completed && cfg.unclaimedAtReset == "autoclaim") Claim(m, true);
-            D.missionDay = day;
-            Generate(day);
+            Reset(day);
         }
 
-        public void ForceReset()
+        private void Reset(int day, int salt = 0)
         {
-            D.missionDay = -999;
-            Refresh();
+            foreach (var m in D.missions)
+                if (m.state == (int)MissionStatus.Completed && cfg.unclaimedAtReset == "autoclaim") Claim(m, true);
+            D.missionDay = day;
+            Generate(day, salt);
         }
+
+        /// <summary>Debug: the daily reset now, by the same rules as at midnight, with other missions.</summary>
+        public void ForceReset() => Reset(time.DayIndex(cfg.resetHourUtc), ++forced);
+        private int forced;
 
         private int Target(MissionDef d)
         {
@@ -64,10 +66,10 @@ namespace TerritoryIO.V2
             return Mathf.Clamp(t, 1, Mathf.Max(1, d.maxTarget));
         }
 
-        private void Generate(int day)
+        private void Generate(int day, int salt)
         {
             D.missions.Clear();
-            var rng = new System.Random(day * 977 + D.installId.GetHashCode());
+            var rng = new System.Random(day * 977 + salt * 131 + D.installId.GetHashCode());
             var pool = new List<MissionDef>(cfg.list);
             var usedCats = new HashSet<string>();
             int n = Mathf.Min(cfg.missionsPerDay, pool.Count);

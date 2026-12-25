@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace TerritoryIO.V2
 {
-    /// <summary>A small cream plaque sliding in from the top, gone after 2 seconds (style guide).</summary>
+    /// <summary>ToastView of the PRD's Unity prompts: a small cream plaque sliding in from the top, gone after 2 seconds (style guide).</summary>
     public class Toast : MonoBehaviour
     {
         private static Toast instance;
@@ -131,8 +131,13 @@ namespace TerritoryIO.V2
             if (card != null) StartCoroutine(Tween.PopIn(card, 0.25f));
         }
 
+        /// <summary>On its way out (the closing animation is running).</summary>
+        public bool Closing { get; private set; }
+
         public virtual void Close()
         {
+            if (Closing) return;
+            Closing = true;
             if (card == null) { Finish(); return; }
             StartCoroutine(CloseRoutine());
         }
@@ -146,10 +151,16 @@ namespace TerritoryIO.V2
         private void Finish()
         {
             Closed?.Invoke();
+            Svc.Nav?.Closed(this);
             Destroy(gameObject);
         }
 
-        public static T Create<T>() where T : Screen2 => new GameObject(typeof(T).Name).AddComponent<T>();
+        public static T Create<T>() where T : Screen2
+        {
+            var s = new GameObject(typeof(T).Name).AddComponent<T>();
+            Svc.Nav?.Opened(s);
+            return s;
+        }
     }
 
     /// <summary>The phone's back key (Escape on PC) closes the top screen or pop-up, like its back button.</summary>

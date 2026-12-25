@@ -17,6 +17,11 @@ namespace TerritoryIO.V2
     /// </summary>
     public class LobbyScene : MonoBehaviour
     {
+        /// <summary>The player pressed Play (raised before fuel is checked).</summary>
+        public event Action OnPlayPressed;
+        /// <summary>A widget on a side rail was tapped: its id.</summary>
+        public event Action<string> OnWidgetClicked;
+
         /// <summary>A pop-up to open when the lobby loads ("fuel", "store", "trading").</summary>
         public static string PendingPopup = "";
 
@@ -25,12 +30,13 @@ namespace TerritoryIO.V2
         public MockWidgetFeed MockLeft, MockRight;
 
         private RectTransform safe, root, leftRail, rightRail;
-        private readonly Dictionary<Currency, (RectTransform pill, CountUpText count, Text extra)> counters = new Dictionary<Currency, (RectTransform, CountUpText, Text)>();
-        private RectTransform storeDot, seasonDot, tradingDot, tiersDot, tradingButton, offlineBar;
-        private Text playLevel, seasonTimer;
+        private readonly Dictionary<Currency, CurrencyView> counters = new Dictionary<Currency, CurrencyView>();
+        private NavButtonView store, season, trading, tiers;
+        private RectTransform offlineBar;
+        private Text playLevel;
         private LandView land;
         private string leftKeys = "", rightKeys = "";
-        private float nextRefresh, openedAt;
+        private float nextRefresh, openedAt, fit = 1f;
 
         /// <summary>PRD lobby 7: on first launch (no game played yet) the widget slots are mostly empty.</summary>
         private static List<WidgetItem> FirstLaunchCap(List<WidgetItem> items)
@@ -60,7 +66,9 @@ namespace TerritoryIO.V2
             safe = Ui.SafeArea(canvas.transform);
             root = safe;
 
-            land = LandView.Build(safe, this);
+            // the bars are drawn 1060 wide; on tall, narrow phones they shrink a little so nothing is cut off
+            fit = Mathf.Min(1f, Ui.SafeSize().x / 1060f);
+            land = LandView.Build(safe, this, 300f * fit);
             BuildTopBar();
             BuildRails();
             BuildBottomBar();
@@ -81,13 +89,12 @@ namespace TerritoryIO.V2
         {
             yield return null;
             land.PlayReveals(Svc.Land.TakeNewReveals());
-            if (Svc.Trading.HasNew && tradingButton != null) StartCoroutine(Tween.Punch(tradingButton, 1f, 0.4f));
+            if (Svc.Trading.HasNew) StartCoroutine(Tween.Punch(trading.Root, 1f, 0.4f));
             string p = PendingPopup;
             PendingPopup = "";
             if (p == "fuel") OpenFuel();
             else if (p == "store") OpenStore("");
             else if (p == "trading") OpenTrading("round_results");
-            if (!Svc.Save.Data.seasonIntroSeen && Svc.Save.Data.gamesPlayed >= 1) { }
         }
 
         // ------------------------------------------------------------------ top bar
@@ -96,44 +103,22 @@ namespace TerritoryIO.V2
             var bar = Ui.Image(safe, "TopBar", new Color(Theme.Outline.r, Theme.Outline.g, Theme.Outline.b, 0.25f), Icons.White).rectTransform;
             bar.anchorMin = new Vector2(0, 1); bar.anchorMax = new Vector2(1, 1); bar.pivot = new Vector2(0.5f, 1);
             bar.sizeDelta = new Vector2(0, 170); bar.anchoredPosition = Vector2.zero;
-            Counter(bar, Currency.Coins, new Vector2(-390, -85));
-            Counter(bar, Currency.Gems, new Vector2(-80, -85));
-            Counter(bar, Currency.Fuel, new Vector2(230, -85));
-            var gear = Ui.IconButton(bar, "gear", ButtonStyle.Wood, new Vector2(1, 1), new Vector2(-75, -85), 120, OpenSettings); // PRD TB-5
+            var row = Ui.Rect(new GameObject("Row", typeof(RectTransform)), bar, Ui.Center, Vector2.zero, new Vector2(Ui.SafeSize().x / fit, 170));
+            row.localScale = Vector3.one * fit;
+            counters[Currency.Coins] = CurrencyView.Create(row, Currency.Coins, new Vector2(-390, -37), CurrencyTapped);
+            counters[Currency.Gems] = CurrencyView.Create(row, Currency.Gems, new Vector2(-80, -37), CurrencyTapped);
+            counters[Currency.Fuel] = CurrencyView.Create(row, Currency.Fuel, new Vector2(230, -37), CurrencyTapped);
+            var gear = Ui.IconButton(row, "gear", ButtonStyle.Wood, new Vector2(1, 1), new Vector2(-75, -85), 120, OpenSettings); // PRD TB-5
             gear.Root.pivot = Ui.Center;
 
-            offlineBar = Ui.Box(safe, "Offline", Ui.Top, new Vector2(0, -200), new Vector2(980, 80), Theme.BarnRed, 4f, true);
-            Ui.Label(offlineBar, "Offline: purchases, ads and " + (Svc.Config.liveOps.eventsNeedServerTime && !Svc.Time.HasServerTime ? "events are off" : "the tournament are off"), 32, Theme.White, Ui.Center, Vector2.zero, new Vector2(960, 70));
+            offlineBar = Ui.Box(safe, "Offline", Ui.Top, new Vector2(0, -200), new Vector2(980 * fit, 80), Theme.BarnRed, 4f, true);
+            Ui.Label(offlineBar, "Offline: purchases, ads and " + (Svc.Config.liveOps.eventsNeedServerTime && !Svc.Time.HasServerTime ? "events are off" : "the tournament are off"), 32, Theme.White, Ui.Center, Vector2.zero, new Vector2(960 * fit, 70));
             offlineBar.gameObject.SetActive(false);
-        }
-
-        private void Counter(RectTransform bar, Currency c, Vector2 pos)
-        {
-            var pill = Ui.Box(bar, "Pill_" + c, Ui.Top, pos, new Vector2(270, 96), Theme.Cream, 5f);
-            var icon = Ui.Icon(pill, Icons.Get(Icons.ForCurrency(c), Theme.CurrencyColor(c)), new Vector2(0, 0.5f), new Vector2(0, 0), 110);
-            var t = Ui.Ink(pill, "0", 48, Ui.Center, new Vector2(10, 0), new Vector2(160, 90), TextAnchor.MiddleCenter, false);
-            var cu = t.gameObject.AddComponent<CountUpText>();
-            cu.Target = t;
-            Text extra = null;
-            if (c == Currency.Fuel)
-            {
-                cu.Suffix = "/" + Svc.Currency.FuelMax;
-                extra = Ui.Label(pill, "", 26, Theme.White, Ui.Bottom, new Vector2(0, -22), new Vector2(240, 40));
-            }
-            cu.Set(Svc.Currency.Get(c), true);
-            var plus = Ui.Button(pill, "+", ButtonStyle.Primary, new Vector2(1, 0.5f), new Vector2(-6, 0), new Vector2(76, 76), () => CurrencyTapped(c), 50);
-            plus.Root.pivot = new Vector2(0.5f, 0.5f);
-            // the whole pill is tappable (PRD TB-4)
-            var b = pill.gameObject.AddComponent<Button>();
-            b.targetGraphic = pill.GetComponent<Image>();
-            pill.GetComponent<Image>().raycastTarget = true;
-            b.onClick.AddListener(() => CurrencyTapped(c));
-            counters[c] = (pill, cu, extra);
         }
 
         private void OnCurrency(Currency c, int old, int now)
         {
-            if (counters.TryGetValue(c, out var v)) v.count.Set(now);
+            if (counters.TryGetValue(c, out var v)) v.Set(now);
             if (now > old && (c == Currency.Coins || c == Currency.Gems)) Sfx.Play(c == Currency.Coins ? Sfx.Kind.Coin : Sfx.Kind.Gem, 0.5f);
         }
 
@@ -163,7 +148,7 @@ namespace TerritoryIO.V2
         private void FillRail(RectTransform rail, List<WidgetItem> items, string side, ref string keys)
         {
             string k = string.Join("|", items.ConvertAll(i => i.Id + i.Dot + i.Label + i.Note));
-            if (k == keys) { UpdateTimers(rail, items); return; }
+            if (k == keys) return; // the widgets run their own countdowns
             keys = k;
             Ui.Clear(rail);
             int slots = 3;
@@ -172,53 +157,20 @@ namespace TerritoryIO.V2
                 Vector2 pos = new Vector2(0, -100 - i * 210);
                 if (i >= items.Count)
                 {
-                    if (Svc.Config.balance.showEmptyWidgetSlots)
-                        Ui.Box(rail, "Empty", Ui.Top, pos, new Vector2(170, 170), new Color(1, 1, 1, 0.25f), 4f);
+                    if (Svc.Config.balance.showEmptyWidgetSlots) WidgetSlotView.Empty(rail, pos);
                     continue;
                 }
                 var it = items[i];
-                var w = WidgetView(rail, it, pos);
+                int slot = i + 1;
+                WidgetSlotView.Create(rail, it, pos, () =>
+                {
+                    if (it.EventType != null) Svc.Analytics.Log("event_widget_clicked", "event", it.EventType, "slot", slot);
+                    Svc.Analytics.Log("widget_clicked", "widget", it.Id, "rail", side, "slot", slot);
+                    OnWidgetClicked?.Invoke(it.Id);
+                    it.OnClick?.Invoke();
+                });
                 Svc.Analytics.Log("widget_shown", "widget", it.Id, "rail", side, "slot", i + 1);
                 if (it.EventType != null) Svc.Analytics.Log("event_widget_shown", "event", it.EventType, "slot", i + 1);
-                int slot = i + 1;
-                if (it.EventType != null) w.Button.onClick.AddListener(() => Svc.Analytics.Log("event_widget_clicked", "event", it.EventType, "slot", slot));
-                w.Button.onClick.AddListener(() => Svc.Analytics.Log("widget_clicked", "widget", it.Id, "rail", side, "slot", slot));
-            }
-        }
-
-        /// <summary>A small wooden sign: icon, short label, optional timer pill, optional dot (style guide).</summary>
-        private UButton WidgetView(RectTransform rail, WidgetItem it, Vector2 pos)
-        {
-            var b = Ui.Button(rail, "", ButtonStyle.Wood, Ui.Top, pos, new Vector2(170, 170), it.OnClick, 30);
-            Ui.SetFace(b.Root, it.Color);
-            b.Face.color = it.Color;
-            Ui.Icon(b.Face.rectTransform, Icons.Get(it.Icon, Theme.White), Ui.Center, new Vector2(0, 18), 96);
-            var lbl = Ui.Label(b.Root, it.Label, 28, Theme.White, Ui.Bottom, new Vector2(0, 36), new Vector2(190, 40));
-            lbl.resizeTextForBestFit = true; lbl.resizeTextMinSize = 18; lbl.resizeTextMaxSize = 28;
-            if (!string.IsNullOrEmpty(it.Note))
-            {
-                var note = Ui.Box(b.Root, "Note", Ui.Top, new Vector2(-22, 10), new Vector2(120, 46), Theme.Cream, 3f, true);
-                Ui.Ink(note, it.Note, 28, Ui.Center, Vector2.zero, new Vector2(116, 42), TextAnchor.MiddleCenter, false);
-            }
-            if (it.Ends.HasValue)
-            {
-                var pill = Ui.Box(b.Root, "Timer", Ui.Bottom, new Vector2(0, -14), new Vector2(150, 46), Theme.Outline, 0f, true);
-                var t = Ui.Label(pill, TimeService.Format(it.Ends.Value - Svc.Time.UtcNow), 28, Theme.White, Ui.Center, Vector2.zero, new Vector2(150, 44));
-                t.name = "TimerText";
-            }
-            var dot = Ui.Dot(b.Root);
-            dot.gameObject.SetActive(it.Dot);
-            b.Root.name = "Widget_" + it.Id;
-            return b;
-        }
-
-        private void UpdateTimers(RectTransform rail, List<WidgetItem> items)
-        {
-            for (int i = 0; i < items.Count && i < rail.childCount; i++)
-            {
-                if (!items[i].Ends.HasValue) continue;
-                var t = rail.GetChild(i).Find("Timer/TimerText");
-                if (t != null) t.GetComponent<Text>().text = TimeService.Format(items[i].Ends.Value - Svc.Time.UtcNow);
             }
         }
 
@@ -227,12 +179,11 @@ namespace TerritoryIO.V2
         {
             var bar = Ui.Box(safe, "BottomBar", Ui.Bottom, new Vector2(0, -20), new Vector2(1120, 330), Theme.Wood, 6f);
             bar.pivot = new Vector2(0.5f, 0); bar.anchoredPosition = new Vector2(0, -20);
-            storeDot = Nav(bar, "Store", "store", new Vector2(-440, 160), () => OpenStore(""));
-            seasonDot = Nav(bar, "Season", "pass", new Vector2(-270, 160), OpenSeason);
-            tradingDot = Nav(bar, "Trading", "crate", new Vector2(270, 160), () => OpenTrading());
-            tradingButton = (RectTransform)tradingDot.parent;
-            tiersDot = Nav(bar, "Tiers", "trophy", new Vector2(440, 160), OpenTiers);
-            seasonTimer = Ui.Label(seasonDot.parent, "", 24, Theme.White, Ui.Top, new Vector2(0, 26), new Vector2(200, 40));
+            bar.localScale = Vector3.one * fit;
+            store = Nav(bar, "Store", "store", new Vector2(-440, 160), () => OpenStore(""));
+            season = Nav(bar, "Season", "pass", new Vector2(-270, 160), OpenSeason);
+            trading = Nav(bar, "Trading", "crate", new Vector2(270, 160), () => OpenTrading());
+            tiers = Nav(bar, "Tiers", "trophy", new Vector2(440, 160), OpenTiers);
 
             var play = Ui.Button(bar, "PLAY", ButtonStyle.Primary, Ui.Bottom, new Vector2(0, 170), new Vector2(360, 250), Play, 96);
             play.Text.rectTransform.offsetMin = new Vector2(0, 60);
@@ -240,17 +191,11 @@ namespace TerritoryIO.V2
             play.Root.gameObject.AddComponent<Wiggle>().Amount = 1.5f;
         }
 
-        private RectTransform Nav(RectTransform bar, string label, string icon, Vector2 pos, Action onClick)
+        private NavButtonView Nav(RectTransform bar, string label, string icon, Vector2 pos, Action onClick) => NavButtonView.Create(bar, label, icon, pos, () =>
         {
-            var b = Ui.Button(bar, "", ButtonStyle.Secondary, Ui.Bottom, pos, new Vector2(160, 190), () =>
-            {
-                Svc.Analytics.Log("nav_button_pressed", "button", label);
-                onClick();
-            }, 30);
-            Ui.Icon(b.Face.rectTransform, Icons.Get(icon, Theme.White), Ui.Center, new Vector2(0, 22), 100);
-            Ui.Label(b.Face.rectTransform, label, 32, Theme.White, Ui.Bottom, new Vector2(0, 26), new Vector2(170, 44));
-            return Ui.Dot(b.Root);
-        }
+            Svc.Analytics.Log("nav_button_pressed", "button", label);
+            onClick();
+        });
 
         private void Update()
         {
@@ -259,19 +204,13 @@ namespace TerritoryIO.V2
             nextRefresh = Time.unscaledTime + 0.5f;
             FillRail(leftRail, MockLeft != null ? MockLeft.Items() : FirstLaunchCap(LiveOpsFeed.Items()), "left", ref leftKeys);
             FillRail(rightRail, MockRight != null ? MockRight.Items() : FirstLaunchCap(PromoFeed.Items()), "right", ref rightKeys);
-            storeDot.gameObject.SetActive(Svc.Store.HasDot);
-            seasonDot.gameObject.SetActive(Svc.Missions.AnyClaimable || Svc.Season.AnyClaimable);
-            tradingDot.gameObject.SetActive(Svc.Trading.HasNew);
-            tiersDot.gameObject.SetActive(TiersScreen.HasNewTier);
-            seasonTimer.text = Svc.Season.EndingSoon ? "ends " + TimeService.Format(Svc.Season.TimeLeft) : "";
+            store.Dot = Svc.Store.HasDot;
+            season.Dot = Svc.Missions.AnyClaimable || Svc.Season.AnyClaimable;
+            trading.Dot = Svc.Trading.HasNew;
+            tiers.Dot = Svc.Progress.HasNewTier;
+            season.Note = Svc.Season.EndingSoon ? "ends " + TimeService.Format(Svc.Season.TimeLeft) : "";
             playLevel.text = $"Level {Svc.Progress.Level}  ·  {Svc.Config.balance.fuelPerRound} fuel";
-            if (counters.TryGetValue(Currency.Fuel, out var f) && f.extra != null)
-            {
-                int fuel = Svc.Currency.Get(Currency.Fuel);
-                f.count.Suffix = "/" + Svc.Currency.FuelMax; // the back office can change the tank size
-                f.extra.text = fuel < Svc.Currency.FuelMax ? "+1 in " + TimeService.Format(Svc.Currency.UntilNextFuel()) : "";
-                f.count.Set(fuel);
-            }
+            counters[Currency.Fuel].Refresh();
             offlineBar.gameObject.SetActive(!Svc.Online.IsOnline);
             land.Refresh();
         }
@@ -279,10 +218,9 @@ namespace TerritoryIO.V2
         // ------------------------------------------------------------------ actions
         public void Play()
         {
-            int fuel = Svc.Currency.Get(Currency.Fuel);
-            Svc.Analytics.Log("play_pressed", "fuel", fuel, "seconds_in_lobby", Mathf.RoundToInt(Time.realtimeSinceStartup - openedAt)); // PRD lobby 9: time from lobby open to Play
-            if (!Svc.Currency.TrySpend(Currency.Fuel, Svc.Config.balance.fuelPerRound, "round")) { OpenFuel(); return; }
-            RoundSetup.Next = Svc.Progress.MainSetup();
+            OnPlayPressed?.Invoke();
+            Svc.Analytics.Log("play_pressed", "fuel", Svc.Currency.Get(Currency.Fuel), "seconds_in_lobby", Mathf.RoundToInt(Time.realtimeSinceStartup - openedAt)); // PRD lobby 9: time from lobby open to Play
+            if (!Svc.Progress.TryStartRound(null, "round")) { OpenFuel(); return; }
             Scenes.Load(Scenes.Round);
         }
 
@@ -290,22 +228,21 @@ namespace TerritoryIO.V2
         {
             string why = Svc.LiveOps.Blocked(ev);
             if (why != "") { Toast.Show(why); return; }
-            if (!Svc.Currency.TrySpend(Currency.Fuel, ev.Def.entryFuel, "event_" + ev.Def.id)) { OpenFuel(); return; }
-            RoundSetup.Next = Svc.LiveOps.SetupFor(ev);
+            if (!Svc.Progress.TryStartRound(ev, "event_" + ev.Def.id)) { OpenFuel(); return; }
             Scenes.Load(Scenes.Round);
         }
 
-        public void OpenStore(string section) => Screen2.Create<StorePopup>().Init(section);
-        public void OpenSeason() => Screen2.Create<SeasonPassScreen>().Init();
-        public void OpenTrading(string source = "lobby_button") => Screen2.Create<TradingScreen>().Init(source);
-        public void OpenTiers() => Screen2.Create<TiersScreen>().Init();
-        public void OpenSettings() => Screen2.Create<SettingsPanel>().Init();
-        public void OpenFuel() => Screen2.Create<FuelPopup>().Init();
-        public void OpenEvent(ActiveEvent ev) => Screen2.Create<EventInfoPopup>().Init(ev);
+        public void OpenStore(string section) => Svc.Nav.Store(section);
+        public void OpenSeason() => Svc.Nav.SeasonPass();
+        public void OpenTrading(string source = "lobby_button") => Svc.Nav.Trading(source);
+        public void OpenTiers() => Svc.Nav.Tiers();
+        public void OpenSettings() => Svc.Nav.Settings();
+        public void OpenFuel() => Svc.Nav.Fuel();
+        public void OpenEvent(ActiveEvent ev) => Svc.Nav.Event(ev);
 
-        public RectTransform TradingButton => tradingButton;
+        public RectTransform TradingButton => trading != null ? trading.Root : null;
         /// <summary>The top bar counter of a currency (null for stars): the Store's rewards fly there.</summary>
-        public RectTransform CounterOf(Currency c) => counters.TryGetValue(c, out var v) ? v.pill : null;
+        public RectTransform CounterOf(Currency c) => counters.TryGetValue(c, out var v) ? v.Pill : null;
         public void ResetRails() { leftKeys = rightKeys = "~"; }
     }
 

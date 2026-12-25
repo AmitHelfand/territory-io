@@ -74,6 +74,8 @@ difficulty steps, season levels, missions, offers, gifts, orders, exchange, reci
 To try values in the Editor only: **Territory.io → Version 2 → Create config asset**, select
 `Assets/_Project/Resources/V2Config` and change values in the Inspector. The back office still wins when it is online.
 
+Sizes of every screen, and the list of events: [Docs/V2_UNITY_SCREENS.md](Docs/V2_UNITY_SCREENS.md).
+
 ## Offline
 
 Following the PRD, version 2 does **not** block the game when offline (version 1 does): the lobby and rounds work,
@@ -97,9 +99,10 @@ All are values in the version 2 Excel, so you can change them without code:
 | Season | 7 days, 30 levels, first season 2026-12-14; 885 Seeds in all, about 6.5 days of doing every mission | `season.*`, sheet **Season levels** |
 | Season currency name | Seeds | `season.currencyName` |
 | Free rewards | given the moment the level is reached | `season.autoClaimFree` |
-| Rewards not claimed when the season ends | lost, with a warning 24 hours before (`give` = given automatically) | `season.unclaimedAtEnd`, `endWarningHours` |
+| Rewards not claimed when the season ends | lost, with a warning 24 hours before (`give` = given automatically, `grace` = can be collected for 2 more days) | `season.unclaimedAtEnd`, `endWarningHours`, `gracePeriodDays` |
+| Seconds to choose a revive, longest wait on the loading screen, first zoom of the farm | 8, 3, 0.85 | `balance.reviveOfferSeconds`, `bootMaxWaitSeconds`, `landStartZoom` |
 | Missions | 3 a day, autoclaim at reset, no reroll | `missions.*`, sheet **Missions** |
-| Ads | revive, free gems, ad gift, fuel; placeholder ad 15 s, no interstitial, no "x2 for an ad" in events | `balance.adSeconds`, `interstitialAfterGameOver`, sheet **Live events** `doubleRewardAd` |
+| Ads | revive, free gems, ad gift, fuel; placeholder ad 15 s, no interstitial (5 s when it is on), no "x2 for an ad" in events | `balance.adSeconds`, `interstitialAfterGameOver`, `interstitialSeconds`, sheet **Live events** `doubleRewardAd` |
 | Tournament players | bots fill a 30 place leaderboard | `liveOps.leaderboardSize`, `leaderboardTopKills` |
 | Revive for an ad in events | yes in Race, Maze, Tournament; no in Survivor, Team Battle | sheet **Live events**, `allowRevive`, `reviveProtectSeconds` |
 | Tournament prize not collected | waits 24 hours, then given automatically | sheet **Live events**, `unclaimedAtEnd`, `graceHours` |

@@ -27,6 +27,12 @@ namespace TerritoryIO.V2
         public LandProgressService(SaveService save, TimeService time, BalanceConfig cfg)
         {
             this.save = save; this.time = time; this.cfg = cfg;
+            StartLand();
+        }
+
+        /// <summary>The first open fields of a new player.</summary>
+        public void StartLand()
+        {
             if (D.unlockedTiles < cfg.landStartUnlocked)
             {
                 D.unlockedTiles = cfg.landStartUnlocked;

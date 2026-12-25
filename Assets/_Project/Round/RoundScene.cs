@@ -168,27 +168,22 @@ namespace TerritoryIO.V2
         /// <summary>Play again: same event (while it is on) or the next main level; costs fuel.</summary>
         public void PlayAgain(GameResult r)
         {
-            int cost = Svc.Config.balance.fuelPerRound;
-            RoundSetup next;
+            ActiveEvent ev = null;
             if (Sim.Setup.Event != null)
             {
-                var ev = Svc.LiveOps.Active().Find(a => a.Key == Sim.Setup.EventKey && !a.Finished);
+                ev = Svc.LiveOps.Active().Find(a => a.Key == Sim.Setup.EventKey && !a.Finished);
                 if (ev == null) { Toast.Show("This event has ended"); Scenes.Load(Scenes.Lobby); return; }
                 string why = Svc.LiveOps.Blocked(ev);
                 if (why != "") { Toast.Show(why); return; }
-                cost = ev.Def.entryFuel;
-                next = Svc.LiveOps.SetupFor(ev);
             }
-            else next = Svc.Progress.MainSetup();
-            if (!Svc.Currency.TrySpend(Currency.Fuel, cost, "play_again"))
+            if (!Svc.Progress.TryStartRound(ev, "play_again"))
             {
                 LobbyScene.PendingPopup = "fuel";
                 Scenes.Load(Scenes.Lobby);
                 return;
             }
-            next.Replay = true;
+            RoundSetup.Next.Replay = true;
             Svc.Analytics.Log("play_pressed", "fuel", Svc.Currency.Get(Currency.Fuel), "source", "results");
-            RoundSetup.Next = next;
             Scenes.Load(Scenes.Round);
         }
 

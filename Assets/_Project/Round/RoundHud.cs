@@ -277,7 +277,7 @@ namespace TerritoryIO.V2
 
         private IEnumerator ReviveCountdown(RectTransform bar, Action no)
         {
-            const float seconds = 8f;
+            float seconds = Mathf.Max(1f, Svc.Config.balance.reviveOfferSeconds);
             for (float t = 0; t < seconds; t += Time.unscaledDeltaTime)
             {
                 if (bar == null) yield break;

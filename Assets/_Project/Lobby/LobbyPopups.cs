@@ -7,8 +7,6 @@ namespace TerritoryIO.V2
     /// <summary>"Not enough fuel" (PRD BB-4): refill with gems, watch an ad for fuel, or wait for the timer.</summary>
     public class FuelPopup : Screen2
     {
-        private Text timer;
-
         public void Init()
         {
             MakeCanvas(110);
@@ -17,16 +15,16 @@ namespace TerritoryIO.V2
             bool empty = Svc.Currency.Get(Currency.Fuel) < b.fuelPerRound;
             card = Ui.Panel(safe, empty ? "Not enough fuel" : "Fuel", new Vector2(880, 1080), Close, out var inside);
             if (empty) Svc.Analytics.Log("fuel_empty_popup_shown");
-            Ui.Icon(inside, Icons.Get("fuel", Theme.CurrencyColor(Currency.Fuel)), Ui.Top, new Vector2(0, -150), 200);
+            Ui.Icon(inside, Icons.Get("fuel", Theme.CurrencyColor(Currency.Fuel)), Ui.Top, new Vector2(0, -80), 200);
             Ui.Ink(inside, $"Fuel {Svc.Currency.Get(Currency.Fuel)}/{b.fuelMax}.  A round costs {b.fuelPerRound}.", 40, Ui.Top, new Vector2(0, -300), new Vector2(760, 60), TextAnchor.MiddleCenter, false);
-            timer = Ui.Ink(inside, "", 36, Ui.Top, new Vector2(0, -370), new Vector2(760, 60));
+            CountdownView.On(Ui.Ink(inside, "", 36, Ui.Top, new Vector2(0, -370), new Vector2(760, 60)), () => Svc.Currency.UntilNextFuel(),
+                l => l <= System.TimeSpan.Zero ? "Tank full" : "+1 fuel in " + TimeService.Format(l));
 
             var refill = Ui.Button(inside, $"Fill up  {b.fuelRefillGems}", ButtonStyle.Premium, Ui.Center, new Vector2(0, -60), new Vector2(560, 140), () =>
             {
-                int missing = b.fuelMax - Svc.Currency.Get(Currency.Fuel);
-                if (missing <= 0) { Toast.Show("Your tank is full"); return; }
-                if (!Svc.Currency.TrySpend(Currency.Gems, b.fuelRefillGems, "fuel_refill")) { Toast.Show("Not enough gems"); LobbyScene.Instance?.OpenStore("gems"); Close(); return; }
-                Svc.Currency.Add(Currency.Fuel, missing, "fuel_refill");
+                string why = Svc.Store.RefillFuel();
+                if (why == "tank_full") { Toast.Show("Your tank is full"); return; }
+                if (why == "not_enough_gems") { Toast.Show("Not enough gems"); LobbyScene.Instance?.OpenStore("gems"); Close(); return; }
                 Sfx.Play(Sfx.Kind.Claim);
                 Close();
             }, 50, "gem");
@@ -36,23 +34,13 @@ namespace TerritoryIO.V2
             {
                 var ad = Ui.Button(inside, $"Watch ad: +{b.fuelAdAmount} fuel", ButtonStyle.Ad, Ui.Center, new Vector2(0, -230), new Vector2(560, 130), () =>
                 {
-                    Svc.Ads.ShowRewarded("fuel_refill", ok =>
-                    {
-                        if (!ok) { Toast.Show("The ad didn't play. Try again later."); return; }
-                        Svc.Currency.Add(Currency.Fuel, b.fuelAdAmount, "fuel_ad");
-                        Close();
-                    });
+                    Svc.Store.WatchForFuel(ok => { if (ok && this != null) Close(); });
                 }, 44, "ad");
                 ad.SetEnabled(Svc.Online.IsOnline, ButtonStyle.Ad);
             }
             Open();
         }
 
-        private void Update()
-        {
-            if (timer == null) return;
-            timer.text = Svc.Currency.Get(Currency.Fuel) >= Svc.Currency.FuelMax ? "Tank full" : "+1 fuel in " + TimeService.Format(Svc.Currency.UntilNextFuel());
-        }
     }
 
     /// <summary>Settings: sound, haptics (PRD FB-5), restore purchases, your name, switch to version 1, debug panel in dev builds.</summary>
@@ -66,6 +54,7 @@ namespace TerritoryIO.V2
             Ui.Dim(safe, Close);
             card = Ui.Panel(safe, "Settings", new Vector2(880, 1300), Close, out var inside);
             var D = Svc.Save.Data;
+            Svc.Analytics.Log("settings_opened");
             Ui.Ink(inside, "Your name", 36, Ui.Top, new Vector2(0, -80), new Vector2(600, 50));
             var field = TerritoryIO.View.UiKit.InputField(inside, D.playerName, new Vector2(0, 0), new Vector2(560, 100), 44, 14, v =>
             {
@@ -92,7 +81,7 @@ namespace TerritoryIO.V2
                 Scenes.Load(Scenes.Version1);
             }, 40);
             if (Debug.isDebugBuild)
-                Ui.Button(inside, "Debug panel", ButtonStyle.Danger, Ui.Top, new Vector2(0, -850), new Vector2(560, 110), () => { Close(); Screen2.Create<DebugPanel>().Init(); }, 40);
+                Ui.Button(inside, "Debug panel", ButtonStyle.Danger, Ui.Top, new Vector2(0, -850), new Vector2(560, 110), () => { Close(); DebugPanel.Show(); }, 40);
             Ui.Ink(inside, $"Version 2  ·  {Application.version}  ·  group {Svc.AbGroup}\n{Svc.Online.LastStatus}", 26, Ui.Bottom, new Vector2(0, 60), new Vector2(760, 90));
             Open();
         }
@@ -107,21 +96,10 @@ namespace TerritoryIO.V2
     /// <summary>Tiers (PRD: content open). A placeholder ladder by stars, with a back button.</summary>
     public class TiersScreen : Screen2
     {
-        /// <summary>The tier the player's stars reach now (0 = the first).</summary>
-        public static int CurrentTier()
-        {
-            int stars = Svc.Currency.Get(Currency.Stars), current = 0;
-            var list = Svc.Config.tiers.list;
-            for (int i = 0; i < list.Count; i++) if (stars >= list[i].stars) current = i;
-            return current;
-        }
-
-        /// <summary>A new tier was reached since the Tiers screen was last opened (the dot on the Tiers button, PRD BB-3).</summary>
-        public static bool HasNewTier => CurrentTier() > Svc.Save.Data.tierSeen;
-
         public void Init()
         {
-            if (Svc.Save.Data.tierSeen != CurrentTier()) { Svc.Save.Data.tierSeen = CurrentTier(); Svc.Save.MarkDirty(); }
+            Svc.Progress.SeenTier();
+            Svc.Analytics.Log("tiers_opened", "tier", Svc.Progress.CurrentTier);
             MakeCanvas(100);
             var bg = Ui.Image(safe, "Bg", Theme.Sky, Icons.White);
             Ui.Stretch(bg.rectTransform);
@@ -132,8 +110,7 @@ namespace TerritoryIO.V2
             var inside = Ui.Box(card, "Inside", Ui.Center, new Vector2(0, -60), new Vector2(920, 1460), Theme.Cream, 4f);
             int stars = Svc.Currency.Get(Currency.Stars);
             var list = Svc.Config.tiers.list;
-            int current = 0;
-            for (int i = 0; i < list.Count; i++) if (stars >= list[i].stars) current = i;
+            int current = Svc.Progress.CurrentTier;
             Ui.Ink(inside, $"You have {stars} stars", 44, Ui.Top, new Vector2(0, -70), new Vector2(800, 70), TextAnchor.MiddleCenter, false);
             float y = -170;
             for (int i = list.Count - 1; i >= 0; i--)

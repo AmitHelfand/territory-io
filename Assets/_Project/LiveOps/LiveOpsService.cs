@@ -314,13 +314,13 @@ namespace TerritoryIO.V2
     /// <summary>Random 0-3 items (PRD MockWidgetFeed), for testing the rails from the debug panel.</summary>
     public class MockWidgetFeed : IWidgetFeed
     {
-        public int Count = -1;
+        public int Count = UnityEngine.Random.Range(0, 4);
         private readonly string side;
         public MockWidgetFeed(string side) { this.side = side; }
 
         public List<WidgetItem> Items()
         {
-            int n = Count >= 0 ? Count : UnityEngine.Random.Range(0, 4);
+            int n = Count;
             var list = new List<WidgetItem>();
             string[] icons = { "star", "trophy", "gift" };
             for (int i = 0; i < n; i++)

@@ -166,12 +166,15 @@ namespace TerritoryIO.V2
             Gift();
         }
 
-        private RectTransform Banner(string section, float height, Color color)
+        private RectTransform Banner(string section, float height, Color color, Action onTap = null)
         {
-            var row = Ui.Row(content, W, height, "Row_" + section);
-            if (!sections.ContainsKey(section)) sections[section] = row;
-            return Ui.Box(row, "Banner_" + section, Ui.Center, Vector2.zero, new Vector2(W, height), color);
+            var v = BannerView.Create(content, section, W, height, color, onTap);
+            if (!sections.ContainsKey(section)) sections[section] = v.Row;
+            return v.Box;
         }
+
+        /// <summary>A timer on a shelf reached zero: new promo, new gift, or gems back at step 1.</summary>
+        private void TimerEnded() { Svc.Store.Refresh(); Rebuild(); }
 
         private void Header(string key, string title)
         {
@@ -179,27 +182,6 @@ namespace TerritoryIO.V2
             var sign = Ui.Box(row, "Sign", Ui.Center, Vector2.zero, new Vector2(360, 70), Theme.Wood, 4f, true);
             Ui.Label(sign, title, 44, Theme.White, Ui.Center, Vector2.zero, new Vector2(350, 66));
             sections[key] = row;
-        }
-
-        /// <summary>The whole container is the button (PRD GP-4, DP-4, SP-3); the price plate on it only shows the price.</summary>
-        private static void Tappable(RectTransform box, Action onTap)
-        {
-            var img = box.GetComponent<Image>();
-            img.raycastTarget = true;
-            var b = box.gameObject.AddComponent<Button>();
-            b.targetGraphic = img;
-            b.transition = Selectable.Transition.None;
-            b.onClick.AddListener(() => { Sfx.Play(Sfx.Kind.Tap); onTap(); });
-            box.gameObject.AddComponent<PressPunch>();
-        }
-
-        private static UButton Plate(RectTransform box, string label, ButtonStyle style, Vector2 anchor, Vector2 pos, Vector2 size, int font, string icon = null)
-        {
-            var b = Ui.Button(box, label, style, anchor, pos, size, null, font, icon);
-            b.Root.GetComponent<Image>().raycastTarget = false;
-            if (icon == "gem") b.IconImage.sprite = Icons.Get("gem", Theme.CurrencyColor(Currency.Gems));
-            if (icon == "coin") b.IconImage.sprite = Icons.Get("coin", Theme.CurrencyColor(Currency.Coins));
-            return b;
         }
 
         private static void Clicked(string section, string item) => Svc.Analytics.Log("store_item_clicked", "section", section, "item", item);
@@ -221,14 +203,14 @@ namespace TerritoryIO.V2
                 Ui.Label(tag, p.tag, 36, Theme.White, Ui.Center, Vector2.zero, new Vector2(140, 60));
             }
             var t = Ui.Ink(box, "", 32, new Vector2(0, 0), new Vector2(30, 40), new Vector2(W - 340, 50), TextAnchor.MiddleLeft);
-            StartCoroutine(Countdown(t, "New deal in ", () => S.UntilDailyReset, false));
+            CountdownView.On(t, () => S.UntilDailyReset, l => "New deal in " + TimeService.Format(l), TimerEnded);
             if (bought) Ui.Label(box, "PURCHASED", 46, Theme.Grass, new Vector2(1, 0), new Vector2(-24, 30), new Vector2(290, 70));
             else
             {
                 string product = StoreService.ProductId(p);
-                var plate = Plate(box, "", ButtonStyle.Primary, new Vector2(1, 0), new Vector2(-24, 22), new Vector2(270, 100), 48);
-                StartCoroutine(PriceWatch(plate, product, p.price, ButtonStyle.Primary));
-                Tappable(box, () =>
+                var plate = BannerView.Plate(box, "", ButtonStyle.Primary, new Vector2(1, 0), new Vector2(-24, 22), new Vector2(270, 100), 48);
+                PriceView.On(plate, product, p.price);
+                Ui.Tappable(box, () =>
                 {
                     Clicked("promo", product);
                     S.BuyPromo(ok => { if (ok && this != null) StartCoroutine(Reveal(p.rewards, null)); });
@@ -253,9 +235,9 @@ namespace TerritoryIO.V2
             else
             {
                 Ui.Ink(box, $"Valid for {S.GoldDays:0.#} days", 34, new Vector2(0, 0), new Vector2(200, 44), new Vector2(W - 510, 50), TextAnchor.MiddleLeft, false);
-                var plate = Plate(box, "", ButtonStyle.Primary, new Vector2(1, 0), new Vector2(-24, 22), new Vector2(270, 100), 48);
-                StartCoroutine(PriceWatch(plate, S.GoldProductId, S.GoldPrice, ButtonStyle.Primary));
-                Tappable(box, () =>
+                var plate = BannerView.Plate(box, "", ButtonStyle.Primary, new Vector2(1, 0), new Vector2(-24, 22), new Vector2(270, 100), 48);
+                PriceView.On(plate, S.GoldProductId, S.GoldPrice);
+                Ui.Tappable(box, () =>
                 {
                     Clicked("pass", S.GoldProductId);
                     Svc.Store.BuyGoldPass(ok => { if (ok) { Toast.Show("Gold pass unlocked! Claim your gold rewards."); Sfx.Play(Sfx.Kind.Claim); } });
@@ -267,57 +249,13 @@ namespace TerritoryIO.V2
         // ------------------------------------------------------------------ 6.3 to 6.5 crates and baskets
         private void OfferRow(string section, List<StoreOffer> offers)
         {
-            const float h = 390f, gap = 16f;
-            var row = Ui.Row(content, W, h, "Offers_" + section);
-            float w = (W - gap * 2) / 3f;
+            var row = Ui.Row(content, W, StoreContainerView.Height, "Offers_" + section);
+            float w = (W - StoreContainerView.Gap * 2) / 3f;
             for (int i = 0; i < Mathf.Min(3, offers.Count); i++)
             {
                 var o = offers[i];
-                bool basket = section == "harvest", real = o.priceCurrency == "RealMoney";
-                var box = Ui.Box(row, (basket ? "Basket_" : "Crate_") + o.id, new Vector2(0, 0.5f), new Vector2(i * (w + gap), 0), new Vector2(w, h), basket ? Theme.Hex("#DDB06A") : Theme.Wood);
-
-                // the open top with the goods in it: more and bigger goods in the bigger packs
-                var hole = Ui.Image(box, "Inside", Theme.WoodDark, Icons.RoundedSmall);
-                Ui.Rect(hole.gameObject, box, Ui.Top, new Vector2(0, -16), new Vector2(w - 32, 190));
-                var goods = Icons.ForReward(o.reward);
-                float size = basket ? 120 : 112 + 22 * i;
-                if (basket || i > 0)
-                {
-                    Ui.Icon(box, goods, Ui.Top, new Vector2(-w * 0.24f, -100), size * 0.68f);
-                    Ui.Icon(box, goods, Ui.Top, new Vector2(w * 0.24f, -100), size * 0.68f);
-                }
-                Ui.Icon(box, goods, Ui.Top, new Vector2(0, -200 + size), size);
-
-                if (basket) Weave(box, w); else { Plank(box, 0.44f); Plank(box, 0.3f); }
-                string amount = Fmt.Num(o.reward.amount) + (o.reward.type == "Produce" ? " " + Svc.Config.crops.Get(o.reward.crop).name : "");
-                var label = Ui.Label(box, amount, 46, Theme.White, Ui.Bottom, new Vector2(0, 116), new Vector2(w - 20, 60));
-                label.resizeTextForBestFit = true; label.resizeTextMinSize = 24; label.resizeTextMaxSize = 46;
-                if (!string.IsNullOrEmpty(o.tag))
-                {
-                    var tag = Ui.Box(box, "Tag", Ui.Top, new Vector2(0, -4), new Vector2(w - 30, 50), Theme.BarnRed, 4f, true);
-                    Ui.Label(tag, o.tag, 28, Theme.White, Ui.Center, Vector2.zero, new Vector2(w - 34, 46));
-                }
-
-                var plate = Plate(box, real ? "" : Fmt.Num(Mathf.RoundToInt(o.price)), real ? ButtonStyle.Primary : ButtonStyle.Secondary, Ui.Bottom, new Vector2(0, 14), new Vector2(w - 30, 96), 44,
-                    real ? null : o.priceCurrency == "Coins" ? "coin" : "gem");
-                if (real) StartCoroutine(PriceWatch(plate, o.id, StoreService.FallbackPrice(o), ButtonStyle.Primary));
-                Tappable(box, () => { Clicked(section, o.id); Buy(o, box); });
-                shelf.Add((section, o.id, box, null));
-            }
-        }
-
-        /// <summary>Wicker: rows of short strips, every other row shifted.</summary>
-        private static void Weave(RectTransform box, float w)
-        {
-            var rim = Ui.Image(box, "Rim", Theme.WoodDark, Icons.RoundedSmall);
-            Ui.Rect(rim.gameObject, box, Ui.Top, new Vector2(0, -198), new Vector2(w - 12, 20));
-            Color strip = Theme.Hex("#C08F47");
-            float sw = (w - 40) / 5f;
-            for (int r = 0; r < 3; r++)
-            for (int c = r % 2; c < 5; c += 2)
-            {
-                var s = Ui.Image(box, "Strip", strip, Icons.RoundedSmall);
-                Ui.Rect(s.gameObject, box, new Vector2(0, 1), new Vector2(20 + c * sw, -222 - r * 20), new Vector2(sw, 14));
+                var v = StoreContainerView.Create(row, o, i, w, section == "harvest", box => { Clicked(section, o.id); Buy(o, box.Box); });
+                shelf.Add((section, o.id, v.Box, null));
             }
         }
 
@@ -353,31 +291,6 @@ namespace TerritoryIO.V2
             }
         }
 
-        /// <summary>Shows a pulsing skeleton until the price is known; greyed while offline.</summary>
-        private IEnumerator PriceWatch(UButton b, string productId, string fallback, ButtonStyle style)
-        {
-            Image bone = null;
-            while (b.Text != null)
-            {
-                string price = Svc.Store.RealPrice(productId, fallback);
-                b.SetLabel(price ?? "");
-                b.SetEnabled(price != null && Svc.Online.IsOnline, style);
-                if (price == null)
-                {
-                    if (bone == null)
-                    {
-                        bone = Ui.Image(b.Face.rectTransform, "Skeleton", Theme.White, Icons.RoundedSmall);
-                        Ui.Rect(bone.gameObject, b.Face.rectTransform, Ui.Center, Vector2.zero, new Vector2(130, 34));
-                    }
-                    bone.color = new Color(1, 1, 1, 0.45f + 0.25f * Mathf.Sin(Time.unscaledTime * 6f));
-                    yield return null;
-                    continue;
-                }
-                if (bone != null) { Destroy(bone.gameObject); bone = null; }
-                yield return new WaitForSecondsRealtime(0.5f);
-            }
-        }
-
         // ------------------------------------------------------------------ fuel (the lobby's fuel counter opens it, PRD lobby TB-4)
         private void Fuel()
         {
@@ -389,15 +302,15 @@ namespace TerritoryIO.V2
             float textW = W - 170 - (ad ? 430 : 260);
             var amount = Ui.Ink(box, "", 42, new Vector2(0, 0.5f), new Vector2(166, 28), new Vector2(textW, 60), TextAnchor.MiddleLeft, false);
             var timer = Ui.Ink(box, "", 28, new Vector2(0, 0.5f), new Vector2(166, -30), new Vector2(textW, 50), TextAnchor.MiddleLeft);
-            StartCoroutine(FuelTimer(amount, timer));
+            CountdownView.On(amount, () => TimeSpan.Zero, _ => $"Fuel {Svc.Currency.Get(Currency.Fuel)}/{Svc.Currency.FuelMax}");
+            CountdownView.On(timer, () => Svc.Currency.UntilNextFuel(), l => l <= TimeSpan.Zero ? "Tank full" : "+1 in " + TimeService.Format(l));
             var fill = Ui.Button(box, $"Fill  {b.fuelRefillGems}", ButtonStyle.Premium, new Vector2(1, 0.5f), new Vector2(ad ? -204 : -24, 0), new Vector2(220, 110), () =>
             {
                 Clicked("fuel", "fuel_refill");
-                int missing = b.fuelMax - Svc.Currency.Get(Currency.Fuel);
-                if (missing <= 0) { Toast.Show("Your tank is full"); return; }
-                if (!Svc.Currency.TrySpend(Currency.Gems, b.fuelRefillGems, "fuel_refill")) { Toast.Show("Not enough gems. Get more here:"); StartCoroutine(ScrollTo("gems")); return; }
-                Svc.Currency.Add(Currency.Fuel, missing, "fuel_refill");
-                Sfx.Play(Sfx.Kind.Claim);
+                string why = Svc.Store.RefillFuel();
+                if (why == "tank_full") Toast.Show("Your tank is full");
+                else if (why == "not_enough_gems") { Toast.Show("Not enough gems. Get more here:"); StartCoroutine(ScrollTo("gems")); }
+                else Sfx.Play(Sfx.Kind.Claim);
             }, 40, "gem");
             fill.IconImage.sprite = Icons.Get("gem", Theme.CurrencyColor(Currency.Gems));
             shelf.Add(("fuel", "fuel_refill", box, null));
@@ -405,24 +318,9 @@ namespace TerritoryIO.V2
             var watch = Ui.Button(box, $"+{b.fuelAdAmount}", ButtonStyle.Ad, new Vector2(1, 0.5f), new Vector2(-24, 0), new Vector2(170, 110), () =>
             {
                 Clicked("fuel", "fuel_ad");
-                Svc.Ads.ShowRewarded("fuel_refill", ok =>
-                {
-                    if (!ok) { Toast.Show("The ad didn't play. Try again later."); return; }
-                    Svc.Currency.Add(Currency.Fuel, b.fuelAdAmount, "fuel_ad");
-                });
+                Svc.Store.WatchForFuel(null);
             }, 44, "ad");
             if (!Svc.Online.IsOnline) watch.SetStyle(ButtonStyle.Disabled);
-        }
-
-        private IEnumerator FuelTimer(Text amount, Text timer)
-        {
-            while (timer != null)
-            {
-                int fuel = Svc.Currency.Get(Currency.Fuel);
-                amount.text = $"Fuel {fuel}/{Svc.Currency.FuelMax}";
-                timer.text = fuel >= Svc.Currency.FuelMax ? "Tank full" : "+1 in " + TimeService.Format(Svc.Currency.UntilNextFuel());
-                yield return new WaitForSecondsRealtime(0.5f);
-            }
         }
 
         // ------------------------------------------------------------------ 6.7 free gems for a rewarded ad
@@ -436,15 +334,15 @@ namespace TerritoryIO.V2
             {
                 Ui.Ink(box, "More free gems in", 38, new Vector2(0, 0.5f), new Vector2(180, 36), new Vector2(W - 200, 60), TextAnchor.MiddleLeft, false);
                 var t = Ui.Ink(box, "", 54, new Vector2(0, 0.5f), new Vector2(180, -30), new Vector2(W - 200, 70), TextAnchor.MiddleLeft, false);
-                StartCoroutine(Countdown(t, "", () => S.FreeGemsCooldown));
+                CountdownView.On(t, () => S.FreeGemsCooldown, CountdownView.Clock, TimerEnded);
                 return;
             }
             int step = S.FreeGemsStep + 1, gems = S.FreeGemsAmount;
             Ui.Ink(box, "Free gems", 44, new Vector2(0, 0.5f), new Vector2(180, 48), new Vector2(textW, 60), TextAnchor.MiddleLeft, false);
             Ui.Ink(box, $"Watch an ad, get {gems} {(gems == 1 ? "gem" : "gems")}.\nStep {step} of {S.Config.freeGemSteps.Count}", 28, new Vector2(0, 0.5f), new Vector2(180, -26), new Vector2(textW, 80), TextAnchor.MiddleLeft);
-            var plate = Plate(box, $"+{gems}", ButtonStyle.Ad, new Vector2(1, 0.5f), new Vector2(-24, 0), new Vector2(240, 120), 56, "ad");
+            var plate = BannerView.Plate(box, $"+{gems}", ButtonStyle.Ad, new Vector2(1, 0.5f), new Vector2(-24, 0), new Vector2(240, 120), 56, "ad");
             if (!Svc.Online.IsOnline) plate.SetStyle(ButtonStyle.Disabled); // still tappable: a toast says why (PRD FG-6)
-            Tappable(box, () =>
+            Ui.Tappable(box, () =>
             {
                 Clicked("freegems", "step_" + step);
                 Vector3 at = plate.Root.position;
@@ -463,23 +361,10 @@ namespace TerritoryIO.V2
         {
             var S = Svc.Store;
             var box = Banner("gift", 280, Theme.Hex("#DDF3C8"));
-            var icon = Ui.Icon(box, Icons.Get("gift", S.GiftsDone ? Theme.Disabled : Theme.BarnRed), new Vector2(0, 0.5f), new Vector2(34, 0), 200);
-            float x = 266, textW = W - x - 20;
-            if (S.GiftsDone)
-            {
-                Ui.Ink(box, "Next free gift in", 42, new Vector2(0, 0.5f), new Vector2(x, 38), new Vector2(textW, 60), TextAnchor.MiddleLeft, false);
-                var t = Ui.Ink(box, "", 60, new Vector2(0, 0.5f), new Vector2(x, -32), new Vector2(textW, 80), TextAnchor.MiddleLeft, false);
-                StartCoroutine(Countdown(t, "", () => S.UntilDailyReset));
-                return;
-            }
-            icon.gameObject.AddComponent<Wiggle>();
-            bool free = S.FreeGiftReady;
-            Ui.Ink(box, free ? "Daily gift: FREE" : "One more gift?", 46, new Vector2(0, 1), new Vector2(x, -24), new Vector2(textW, 60), TextAnchor.MiddleLeft, false);
-            Ui.Ink(box, free ? "What's inside? Tap to open." : $"Watch an ad to unlock it. {S.AdGiftsLeft} left today.", 28, new Vector2(0, 1), new Vector2(x, -84), new Vector2(textW, 50), TextAnchor.MiddleLeft);
-            var plate = Plate(box, "OPEN", free ? ButtonStyle.Primary : ButtonStyle.Ad, new Vector2(1, 0), new Vector2(-24, 24), new Vector2(290, 108), 50, free ? null : "ad");
-            if (!free && !Svc.Online.IsOnline) plate.SetStyle(ButtonStyle.Disabled); // still tappable: a toast says why (PRD DG-6)
-            string item = free ? "gift_free" : "gift_ad";
-            Tappable(box, () =>
+            GiftView.Create(box, W, TimerEnded);
+            if (S.GiftsDone) return;
+            string item = S.FreeGiftReady ? "gift_free" : "gift_ad";
+            Ui.Tappable(box, () =>
             {
                 Clicked("gift", item);
                 S.OpenGift(r => { if (r != null && this != null) StartCoroutine(Reveal(new List<Reward> { r }, "gift")); });
@@ -545,20 +430,6 @@ namespace TerritoryIO.V2
         }
 
         // ------------------------------------------------------------------ timers, scrolling, what the player saw
-        /// <summary>A live countdown; at zero the store redraws itself (new promo, new gift, gems back at step 1).</summary>
-        private IEnumerator Countdown(Text t, string before, Func<TimeSpan> left, bool seconds = true)
-        {
-            var last = left();
-            while (t != null)
-            {
-                var l = left();
-                t.text = before + (seconds ? $"{(int)l.TotalHours}:{l.Minutes:00}:{l.Seconds:00}" : TimeService.Format(l));
-                if (l.TotalSeconds <= 0 || l > last) { Svc.Store.Refresh(); Rebuild(); yield break; }
-                last = l;
-                yield return new WaitForSecondsRealtime(0.5f);
-            }
-        }
-
         private IEnumerator ScrollTo(string key)
         {
             yield return null;
