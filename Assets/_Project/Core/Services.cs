@@ -36,6 +36,9 @@ namespace TerritoryIO.V2
         /// <summary>"A" or "B": this install's A/B test group (PRD TU-4, FB-4).</summary>
         public static string AbGroup { get; private set; } = "A";
 
+        /// <summary>Debug panel: play as the other A/B group until the app is closed.</summary>
+        public static void DebugSwitchGroup() => AbGroup = AbGroup == "A" ? "B" : "A";
+
         public static void Init()
         {
             if (Ready) return;
@@ -65,6 +68,7 @@ namespace TerritoryIO.V2
             Ready = true;
             Svc.Analytics.Log("app_started", "install", Save.Data.installId.Substring(0, 8), "group", AbGroup);
             if (Progress.RecoverProduce().Count > 0) Runner.After(1.5f, () => Toast.Show("The produce from your last game is in Trading"));
+            Progress.CountClosedTry(MetricsStore.RecoverDraft());
             Online.Begin(Config.balance.backOfficeUrl, Config.balance.onlineCheckSeconds);
         }
 
@@ -114,6 +118,7 @@ namespace TerritoryIO.V2
                 Svc.Store.Refresh();
                 Svc.Trading.Refresh();
                 Svc.LiveOps.Refresh();
+                MetricsUploader.Tick(this);
             }
             if (Svc.Save.Dirty) Svc.Save.SaveNow();
         }

@@ -30,7 +30,7 @@ namespace TerritoryIO.V2
             int lvl = Level;
             return new RoundSetup
             {
-                Mode = RoundMode.Main, Level = lvl, Try = NextTry,
+                Mode = RoundMode.Main, Level = lvl, Try = NextTry, LevelProgress = D.levelProgress,
                 Profile = Svc.Config.difficulty.For(lvl, Svc.AbGroup),
                 Seed = lvl * 7919 + D.levelTries * 31 + D.gamesPlayed,
                 AllowRevive = true, GivesProduce = true, MissionsCount = true,
@@ -153,6 +153,14 @@ namespace TerritoryIO.V2
                 int n = Mathf.FloorToInt(kv.Value);
                 if (n > 0) D.pendingProduce.Add(new CropAmount(kv.Key, n));
             }
+            save.MarkDirty();
+        }
+
+        /// <summary>At app start: a main game that was cut off by closing the app was still a try of its level (PRD EX-12).</summary>
+        public void CountClosedTry(GameSummary g)
+        {
+            if (g == null || g.mode != RoundMode.Main.ToString() || g.level != D.level) return;
+            D.levelTries++;
             save.MarkDirty();
         }
 

@@ -42,6 +42,7 @@ namespace TerritoryIO.V2
         public int levelTries;
         public int levelsPassed;
         public int gamesPlayed;
+        public long firstGameAt; // when the first game started (the day number in the metrics)
 
         // season pass
         public int seasonId = -1;

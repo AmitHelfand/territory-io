@@ -14,6 +14,10 @@ namespace TerritoryIO.V2
         public RoundMode Mode = RoundMode.Main;
         public int Level = 1;
         public int Try = 1;
+        /// <summary>Main mode: how much of the level (%) earlier tries already added up.</summary>
+        public float LevelProgress;
+        /// <summary>Started with "Play again" (the replay rate, PRD FB-6).</summary>
+        public bool Replay;
         public DifficultyProfile Profile;
         public LiveEventDef Event;
         public string EventKey = "";

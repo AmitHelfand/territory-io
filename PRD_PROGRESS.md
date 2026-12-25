@@ -10,7 +10,7 @@ and checks that every requirement in it works in the game (version 2, `Assets/_P
 | 3 | PRD: Season Pass | Done, waiting for Amit to try it in Unity | #29 |
 | 4 | PRD: Core-Mode Produce, Crafting, and Trading | Done, waiting for Amit to try it in Unity | #30 |
 | 5 | PRD: Live Ops Events | Done, waiting for Amit to try it in Unity | #31 |
-| 6 | PRD: Difficulty and Excitement Metrics | Next | |
+| 6 | PRD: Difficulty and Excitement Metrics | Done, waiting for Amit to try it in Unity | #32 |
 
 ## Chapter 1: Lobby Screen
 
@@ -363,3 +363,76 @@ Preview: `Docs/v2-events-preview.png` (drawn from the real code outside Unity).
 - Events count for missions, and give no produce (`countsForMissions`, `givesProduce`).
 - Calendar: Tournament every day, Survivor Mon Wed Fri Sun, Team Battle Tue Thu Sat, Race Sat Sun, Maze Wed Sun.
 - On Sunday four events are on and there are three slots, so the last one by priority is not shown.
+
+## Chapter 6: Difficulty and Excitement Metrics
+
+Checked section by section against the PRD text as written (PRD app, "PRD: Difficulty and Excitement Metrics", Draft v1).
+Preview: `Docs/v2-metrics-preview.png` (drawn from the real code outside Unity, with test games).
+
+### 6. Difficulty levers
+| ID | Requirement | Status |
+|---|---|---|
+| DF-1, DF-2 | Density per map and per free area, every second, saved as a time series | Fixed: it was computed only every 5 seconds, and only the last game kept its series. Now every second, written every 5, kept for the last 50 games |
+| DF-3, DF-5, DF-8 | Bots, map, aggression, speed, reaction and vision per step, from config | Done (sheet Difficulty) |
+| DF-4 | Peak free-area density and the share at that moment | Done |
+| DF-6 | Every chase is logged | Done |
+| DF-7 | Chases, per minute while exposed, share that ended in a kill | Fixed: it was per minute of the whole game; the share of kills was not saved, and a kill by a bot that had stopped chasing counted |
+| DF-9, DF-10 | Spawn distance; early death and its cause | Done. Fixed: a second death overwrote the cause |
+| DF-11 | Minimum spawn distance, protected period | Fixed: when no spot was found the distance dropped straight to 40%; now step by step. New column `calmSeconds`: bots do not hunt in the first seconds (8 from level 4, 0 = off). Protection is off, except 3 seconds in levels 1-3 |
+| DF-12, DF-13 | Timer per step or none; how the game ended | Done. Fixed: declining a second revive was saved as a plain death |
+| DF-14 | Time left on the HUD, clear last seconds | Done: red, jumps and beeps (`timerWarnSeconds`) |
+| DF-15 | Land lost, time and cause of death | Fixed: the time was not in the record |
+| DF-16, DF-18 | Revive offered, taken, declined, outcome, rates | Fixed: the log wrote 0:00 as the time; the rates are now in the dashboard |
+| DF-17 | Revive rules from config | Done (`revivesPerGame`) |
+
+### 7. Excitement metrics
+| ID | Requirement | Status |
+|---|---|---|
+| EX-1 to EX-5 | Close calls, gain per loop, largest gain | Done |
+| EX-6 | A gain above the threshold gets the strong feedback | Fixed: `bigCaptureThreshold` was not used anywhere |
+| EX-7 | Leader every second, lead changes | Fixed: the player was leader at the start although all are equal, and the first crown counted as a change. In Team Battle the crown now belongs to the team |
+| EX-8 | Time in the lead, won from behind, lowest share before the final lead | Fixed: the starting land counted as "behind", so almost every win was a comeback. Now a rival must have led by `comebackGap` (2%) |
+| EX-9, EX-10 | Events per minute, longest gap | Fixed: lead changes were counted as events (the PRD does not count them), and a loop that is both a capture and a close call counted once |
+| EX-11 | The dashboard marks games with long quiet gaps | Fixed: it only looked at the average. Now each game is marked (`quietGapSeconds`) |
+| EX-12 to EX-14 | First try, first-try 100% rate, bonus level | Done |
+| EX-15 | 100% over several tries | Added |
+| FB-1, FB-3 | Three tiers by size; kills and lead changes at least medium | Fixed: a kill was always medium, also when it brought a lot of land |
+| FB-2 | Animation, sound, haptics per tier | Fixed: the **fill effect** was missing. New land lights up and fades to your colour (column `fill`) |
+| FB-4, FB-5 | A/B variants; sound and vibration off in Settings | Done |
+| FB-6 | Compare retention, replay rate, games per session | Added: install, session, day and "play again" in every record, and an A/B tab |
+
+### 8 to 11. Data, tuning, tools, edge cases
+| Item | Status |
+|---|---|
+| 8.1 One record per game | Done, plus the new fields. A new CSV is started when the columns change |
+| 8.2 Event log | Fixed: kept per game (`keepGameLogs` = 50), not only for the last one |
+| TU-1 to TU-5 | Done. Every record also has the difficulty **numbers** it used, so games from before and after a change in the Excel are not mixed |
+| 10 Debug overlay | Done |
+| 10 Log viewer | Added: pick a game, read its log with times |
+| 10 Bot simulation on a chosen profile | Fixed: only the current level could be simulated, and the bot in the player's place changed with the step. Now any step or all, with the same stand-in |
+| 10 Dashboard | Added: a card per step with charts. Settings > Debug panel > Metrics. "Copy as table" pastes into Excel |
+| 11 Quit early | Fixed: closing the app in the middle of a game left no record. Now it is saved as abandoned at the next start, and counts as a try |
+| 11 Ties | Added: whoever was first keeps the crown; ties are written in the log |
+| 11 Simulations apart | Done |
+| 11 Offline: saved now, uploaded later | Added. Off until there is an address in `metrics.uploadUrl` |
+
+Also fixed on the same screens: the "Level" text in the round was hidden under its bar, and the Debug panel's buttons covered its messages.
+
+### What the bot simulation shows (100 games per step; a simple bot plays instead of the player)
+| Step | Levels | Out in the first 10 seconds, no calm seconds | With `calmSeconds` = 8 |
+|---|---|---|---|
+| step1 | 1-3 | 21% | not tested |
+| step2 | 4-10 | 59% | 29% |
+| step3 | 11-25 | 60% | 22% |
+| step4 | 26+ | 90% | 40% |
+
+The bot is weaker than a person, so compare the steps, not the exact numbers. Because of this, `calmSeconds` is now 8 from level 4.
+This was our choice, not a PRD requirement: to turn it off, write 0 in column `calmSeconds` of sheet Difficulty. No other difficulty value was changed.
+
+### 12. Open questions (defaults, all in the Excel)
+- Target ranges: not set, on purpose; the PRD sets them after playtests.
+- Close call radius: 4 units. Timer: none in the main levels. Revives: 1 per game, with an ad.
+- First-try 100% target: open.
+- Live events are recorded too, each on its own card.
+- Leader: by land only. Aggression: one value.
+- Data goes to a spreadsheet first (CSV on the phone).

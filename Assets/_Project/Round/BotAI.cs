@@ -24,6 +24,9 @@ namespace TerritoryIO.V2
         private int leg;
         private float turnSign = 1f;
         private int chaseThinks;
+        /// <summary>The player this bot chased last, and the last moment it was still chasing (metrics, PRD DF-7).</summary>
+        public SimPlayer LastChased { get; private set; }
+        public float LastChaseTime { get; private set; }
 
         public BotAI(RoundSim sim, SimPlayer p, DifficultyProfile prof)
         {
@@ -50,6 +53,7 @@ namespace TerritoryIO.V2
 
         public Vector2 Think(float dt)
         {
+            if (mode == Mode.Chase && chased != null) { LastChased = chased; LastChaseTime = sim.Time; }
             think -= dt;
             if (think <= 0f)
             {
@@ -101,6 +105,7 @@ namespace TerritoryIO.V2
                 if (best != null)
                 {
                     mode = Mode.Chase; chased = best; target = bestCell; hasTarget = true; chaseThinks = 0;
+                    LastChased = best; LastChaseTime = sim.Time;
                     sim.Metrics?.Chase(sim, p, best);
                     return;
                 }
