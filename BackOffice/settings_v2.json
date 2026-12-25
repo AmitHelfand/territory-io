@@ -32,6 +32,7 @@
     "bonusOnlyOnFirstTry": false,
     "revivesPerGame": 999,
     "reviveOfferSeconds": 8,
+    "reviveProtectSeconds": 3,
     "adSeconds": 15,
     "interstitialAfterGameOver": false,
     "interstitialSeconds": 5,

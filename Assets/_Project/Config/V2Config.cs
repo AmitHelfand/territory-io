@@ -140,6 +140,8 @@ namespace TerritoryIO.V2
         [Header("Revive (rewarded ad)")]
         [Tooltip("Revives in one game, one ad each. 999 = as many as the player wants.")]
         public int revivesPerGame = 999;
+        [Tooltip("Seconds nobody can kill you after a revive in the main levels (events have their own value).")]
+        public float reviveProtectSeconds = 3f;
         [Tooltip("Seconds the placeholder ad lasts (real ads decide their own length).")]
         public float adSeconds = 15f;
         [Tooltip("Interstitial ad after a game over (PRD: placements not decided; off).")]

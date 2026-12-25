@@ -305,7 +305,7 @@ namespace TerritoryIO.V2
             holder.SetParent(safe, false); Ui.Stretch(holder);
             Ui.Dim(holder, null);
             reviveCard = Ui.Panel(holder, "Revive?", new Vector2(820, 860), null, out var inside);
-            Ui.Ink(inside, "Watch a short ad to come back and keep playing this game." + (sim.Setup.GivesProduce ? "\nYour produce stays with you." : ""), 40, Ui.Top, new Vector2(0, -130), new Vector2(680, 200));
+            Ui.Ink(inside, "Watch a short ad to come back and keep playing this game." + (sim.Rules.UsesTrails ? "\nYou go on from the same point, with all your land." : ""), 40, Ui.Top, new Vector2(0, -130), new Vector2(680, 200));
             var bar = Ui.Bar(inside, Ui.Center, new Vector2(0, 20), new Vector2(560, 46), Theme.AdPurple);
             Ui.Button(inside, "REVIVE", ButtonStyle.Ad, Ui.Center, new Vector2(0, -130), new Vector2(560, 150), yes, 64, "ad");
             Ui.Button(inside, "No thanks", ButtonStyle.Wood, Ui.Bottom, new Vector2(0, 48), new Vector2(420, 110), () => { HideRevive(); no(); }, 44);

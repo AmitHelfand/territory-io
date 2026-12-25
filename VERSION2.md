@@ -93,6 +93,7 @@ All are values in the version 2 Excel, so you can change them without code:
 | Stars per level | 1 | `balance.starsPerLevelPassed` |
 | Land in one game that ends the round as a full win | 97% | `balance.winSharePercent` |
 | Revives in one game (main levels) | no limit, one ad each (`999`) | sheet **Difficulty** `revivesPerGame` |
+| After a revive | the game goes on from the same point: all the land, the open trail and the place, with 3 safe seconds | `balance.reviveProtectSeconds` |
 | Bonus level | 40 s, 3 bots, coins 30 + 1 per land % | `balance.bonusSeconds`, `bonusBots`, `bonusCoinsMin`, `bonusCoinsPerPercent` |
 | Produce when you die | kept 100%, max 400 per level | `balance.produceKeptOnDeathPercent`, `produceCapPerLevel` |
 | Order size | +20% every 10 levels, up to 300%; the pay grows the same | `trading.orderGrowthPer10Levels`, `orderMaxPercent`, `orderRewardPercent` |

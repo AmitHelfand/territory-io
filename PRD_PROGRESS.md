@@ -510,6 +510,7 @@ Every screen and rule ran outside Unity with a small stand-in for the engine, on
 | Land adds up over tries (10 + 10 + 10 = 30), also when the map starts again | Already so (the best % of each game is added) |
 | From 97% in one game (not added up) the round ends as a full win | `balance.winSharePercent` 100 -> 97; also ends the bonus level and a tournament game |
 | As many revives as the player wants, one ad each | `revivesPerGame` 1 -> 999 in sheets Main and Difficulty. Events: unchanged (1 in Race, Maze, Tournament; none in Survivor, Team Battle) |
+| A revive goes on from exactly the same point, with all the land (40% stays 40%), in the same try | Fixed: it gave a small new land. Now the map goes back to the moment before the death, with 3 safe seconds (`balance.reviveProtectSeconds`). Also in the Tournament; Race and Maze have no land |
 | Touching the map edge does not kill | Already so in main levels (`balance.bordersKill` = No). Race and Maze edges still kill (RC-4, MZ-2) |
 | Bug: Trading on the results screen, or closing the app, lost the bonus level and its coins | Fixed: the bonus level waits in the save; PLAY opens it, with no fuel |
 
