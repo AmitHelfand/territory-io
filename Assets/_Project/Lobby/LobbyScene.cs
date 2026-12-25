@@ -105,10 +105,10 @@ namespace TerritoryIO.V2
             bar.sizeDelta = new Vector2(0, 170); bar.anchoredPosition = Vector2.zero;
             var row = Ui.Rect(new GameObject("Row", typeof(RectTransform)), bar, Ui.Center, Vector2.zero, new Vector2(Ui.SafeSize().x / fit, 170));
             row.localScale = Vector3.one * fit;
-            counters[Currency.Coins] = CurrencyView.Create(row, Currency.Coins, new Vector2(-390, -37), CurrencyTapped);
-            counters[Currency.Gems] = CurrencyView.Create(row, Currency.Gems, new Vector2(-80, -37), CurrencyTapped);
-            counters[Currency.Fuel] = CurrencyView.Create(row, Currency.Fuel, new Vector2(230, -37), CurrencyTapped);
-            var gear = Ui.IconButton(row, "gear", ButtonStyle.Wood, new Vector2(1, 1), new Vector2(-75, -85), 120, OpenSettings); // PRD TB-5
+            counters[Currency.Coins] = CurrencyView.Create(row, Currency.Coins, new Vector2(-396, -37), CurrencyTapped);
+            counters[Currency.Gems] = CurrencyView.Create(row, Currency.Gems, new Vector2(-92, -37), CurrencyTapped);
+            counters[Currency.Fuel] = CurrencyView.Create(row, Currency.Fuel, new Vector2(212, -37), CurrencyTapped);
+            var gear = Ui.IconButton(row, "gear", ButtonStyle.Wood, new Vector2(1, 1), new Vector2(-79, -85), 120, OpenSettings); // PRD TB-5
             gear.Root.pivot = Ui.Center;
 
             offlineBar = Ui.Box(safe, "Offline", Ui.Top, new Vector2(0, -200), new Vector2(980 * fit, 80), Theme.BarnRed, 4f, true);
@@ -180,10 +180,10 @@ namespace TerritoryIO.V2
             var bar = Ui.Box(safe, "BottomBar", Ui.Bottom, new Vector2(0, -20), new Vector2(1120, 330), Theme.Wood, 6f);
             bar.pivot = new Vector2(0.5f, 0); bar.anchoredPosition = new Vector2(0, -20);
             bar.localScale = Vector3.one * fit;
-            store = Nav(bar, "Store", "store", new Vector2(-440, 160), () => OpenStore(""));
-            season = Nav(bar, "Season", "pass", new Vector2(-270, 160), OpenSeason);
-            trading = Nav(bar, "Trading", "crate", new Vector2(270, 160), () => OpenTrading());
-            tiers = Nav(bar, "Tiers", "trophy", new Vector2(440, 160), OpenTiers);
+            store = Nav(bar, "Store", "store", new Vector2(-448, 160), () => OpenStore(""));
+            season = Nav(bar, "Season", "pass", new Vector2(-280, 160), OpenSeason);
+            trading = Nav(bar, "Trading", "crate", new Vector2(280, 160), () => OpenTrading());
+            tiers = Nav(bar, "Tiers", "trophy", new Vector2(448, 160), OpenTiers);
 
             var play = Ui.Button(bar, "PLAY", ButtonStyle.Primary, Ui.Bottom, new Vector2(0, 170), new Vector2(360, 250), Play, 96);
             play.Text.rectTransform.offsetMin = new Vector2(0, 60);
@@ -205,7 +205,7 @@ namespace TerritoryIO.V2
             FillRail(leftRail, MockLeft != null ? MockLeft.Items() : FirstLaunchCap(LiveOpsFeed.Items()), "left", ref leftKeys);
             FillRail(rightRail, MockRight != null ? MockRight.Items() : FirstLaunchCap(PromoFeed.Items()), "right", ref rightKeys);
             store.Dot = Svc.Store.HasDot;
-            season.Dot = Svc.Missions.AnyClaimable || Svc.Season.AnyClaimable;
+            season.Count = Svc.Missions.ClaimableCount + Svc.Season.ClaimableCount;
             trading.Dot = Svc.Trading.HasNew;
             tiers.Dot = Svc.Progress.HasNewTier;
             season.Note = Svc.Season.EndingSoon ? "ends " + TimeService.Format(Svc.Season.TimeLeft) : "";
@@ -337,9 +337,9 @@ namespace TerritoryIO.V2
             if (promo != null && !Svc.Store.PromoBought)
                 list.Add(new WidgetItem { Id = "promo_" + promo.id, Icon = "gift", Label = promo.tag, Color = Theme.BarnRed, Ends = reset, Dot = true, OnClick = () => lobby.OpenStore("promo") });
             if (!Svc.Season.GoldOwned)
-                list.Add(new WidgetItem { Id = "gold_pass", Icon = "pass", Label = "Gold Pass", Color = Theme.Hex("#F9D349"), Ends = Svc.Season.EndsAt, OnClick = () => lobby.OpenStore("pass") });
+                list.Add(new WidgetItem { Id = "gold_pass", Icon = "pass", Label = "Gold Pass", Color = Theme.Premium, Ends = Svc.Season.EndsAt, OnClick = () => lobby.OpenStore("pass") });
             if (Svc.Store.FreeGemsAvailable)
-                list.Add(new WidgetItem { Id = "free_gems", Icon = "gem", Label = "Free gems", Color = Theme.CurrencyColor(Currency.Gems), Dot = true, OnClick = () => lobby.OpenStore("freegems") });
+                list.Add(new WidgetItem { Id = "free_gems", Icon = "gem", Label = "Free gems", Color = Theme.PaperPink, Dot = true, OnClick = () => lobby.OpenStore("freegems") });
             if (list.Count > 3) list.RemoveRange(3, list.Count - 3);
             return list;
         }

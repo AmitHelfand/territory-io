@@ -27,9 +27,7 @@ namespace TerritoryIO.V2
         public static UButton Plate(RectTransform box, string label, ButtonStyle style, Vector2 anchor, Vector2 pos, Vector2 size, int font, string icon = null)
         {
             var b = Ui.Button(box, label, style, anchor, pos, size, null, font, icon);
-            b.Root.GetComponent<Image>().raycastTarget = false;
-            if (icon == "gem") b.IconImage.sprite = Icons.Get("gem", Theme.CurrencyColor(Currency.Gems));
-            if (icon == "coin") b.IconImage.sprite = Icons.Get("coin", Theme.CurrencyColor(Currency.Coins));
+            b.Passive();
             return b;
         }
     }
@@ -44,7 +42,7 @@ namespace TerritoryIO.V2
         public static StoreContainerView Create(RectTransform row, StoreOffer o, int index, float w, bool basket, Action<StoreContainerView> onTap)
         {
             bool real = o.priceCurrency == "RealMoney";
-            var box = Ui.Box(row, (basket ? "Basket_" : "Crate_") + o.id, new Vector2(0, 0.5f), new Vector2(index * (w + Gap), 0), new Vector2(w, Height), basket ? Theme.Hex("#DDB06A") : Theme.Wood);
+            var box = Ui.Box(row, (basket ? "Basket_" : "Crate_") + o.id, new Vector2(0, 0.5f), new Vector2(index * (w + Gap), 0), new Vector2(w, Height), basket ? Theme.Basket : Theme.Wood);
             var v = box.gameObject.AddComponent<StoreContainerView>();
             v.Box = box;
 
@@ -63,7 +61,7 @@ namespace TerritoryIO.V2
             if (basket) Weave(box, w); else { StorePopup.Plank(box, 0.44f); StorePopup.Plank(box, 0.3f); }
             string amount = Fmt.Num(o.reward.amount) + (o.reward.type == "Produce" ? " " + Svc.Config.crops.Get(o.reward.crop).name : "");
             var label = Ui.Label(box, amount, 46, Theme.White, Ui.Bottom, new Vector2(0, 116), new Vector2(w - 20, 60));
-            label.resizeTextForBestFit = true; label.resizeTextMinSize = 24; label.resizeTextMaxSize = 46;
+            label.resizeTextForBestFit = true; label.resizeTextMinSize = Ui.MinText; label.resizeTextMaxSize = 46;
             if (!string.IsNullOrEmpty(o.tag))
             {
                 var tag = Ui.Box(box, "Tag", Ui.Top, new Vector2(0, -4), new Vector2(w - 30, 50), Theme.BarnRed, 4f, true);
@@ -82,7 +80,7 @@ namespace TerritoryIO.V2
         {
             var rim = Ui.Image(box, "Rim", Theme.WoodDark, Icons.RoundedSmall);
             Ui.Rect(rim.gameObject, box, Ui.Top, new Vector2(0, -198), new Vector2(w - 12, 20));
-            Color strip = Theme.Hex("#C08F47");
+            Color strip = Theme.BasketDark;
             float sw = (w - 40) / 5f;
             for (int r = 0; r < 3; r++)
             for (int c = r % 2; c < 5; c += 2)

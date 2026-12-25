@@ -23,7 +23,10 @@ namespace TerritoryIO.V2
         private readonly List<SpriteRenderer> hazardViews = new List<SpriteRenderer>();
         private SpriteRenderer crown, bottomEdge;
         private Color32 grassA, grassB, wall, outside, dark;
-        private Color32[] landColor, landPattern, trailColor;
+        private Color32[] landColor, landPattern;
+        private readonly Dictionary<SimPlayer, LineRenderer> trails = new Dictionary<SimPlayer, LineRenderer>();
+        private Vector3[] points = new Vector3[64];
+        private Material trailMaterial;
         private string[] silhouette;
         private int[] teamOf;
 
@@ -31,19 +34,18 @@ namespace TerritoryIO.V2
         {
             sim = s;
             var g = sim.Grid;
-            grassA = new Color32(168, 222, 120, 255);
-            grassB = new Color32(156, 212, 110, 255);
+            grassA = (Color32)Theme.FieldLight;
+            grassB = (Color32)Theme.FieldDark;
             wall = (Color32)Theme.WoodDark;
             outside = (Color32)Theme.Sky;
-            dark = new Color32(60, 70, 60, 255);
+            dark = (Color32)Color.Lerp(Theme.GrassDark, Theme.Outline, 0.75f);
             int ids = g.MaxPlayers + 1;
-            landColor = new Color32[ids]; landPattern = new Color32[ids]; trailColor = new Color32[ids + 1]; silhouette = new string[ids]; teamOf = new int[ids];
+            landColor = new Color32[ids]; landPattern = new Color32[ids]; silhouette = new string[ids]; teamOf = new int[ids];
             foreach (var p in sim.Players)
             {
                 Color c = p.Color;
                 landColor[p.LandId] = c;
                 landPattern[p.LandId] = Color.Lerp(c, Color.black, 0.18f);
-                trailColor[p.Id] = Color.Lerp(c, Color.white, 0.45f);
                 silhouette[p.LandId] = sim.Cfg.crops.Get(p.Crop).silhouette;
                 teamOf[p.LandId] = p.Team;
             }
@@ -56,14 +58,15 @@ namespace TerritoryIO.V2
             g.CellChanged += (x, y) => dirty.Add(y * g.Width + x);
             sim.OnFullRedraw += () => full = true;
 
-            foreach (var p in sim.Players) MakeHead(p);
+            foreach (var p in sim.Players) { MakeHead(p); if (sim.Rules.UsesTrails) MakeTrail(p); }
             crown = MakeSprite("Crown", Icons.Get("crown", Theme.Wheat), 30);
             crown.transform.localScale = Vector3.one * sim.Units(1.8f) / 0.96f;
             for (int i = 0; i < sim.Hazards.Count; i++) hazardViews.Add(MakeSprite("Obstacle", Icons.White, 15));
             if (sim.Setup.Mode == RoundMode.Race)
             {
                 bottomEdge = MakeSprite("BottomEdge", Icons.White, 25);
-                bottomEdge.color = new Color(0.85f, 0.28f, 0.23f, 0.7f);
+                var red = Theme.BarnRed; red.a = 0.7f;
+                bottomEdge.color = red;
             }
         }
 
@@ -80,21 +83,76 @@ namespace TerritoryIO.V2
         {
             var head = MakeSprite("Head_" + p.Name, Icons.Get("circle", p.Color), 20);
             head.transform.localScale = Vector3.one * sim.Units(1.7f) / 0.96f;
-            var label = new GameObject("Name").AddComponent<TextMesh>();
-            label.transform.SetParent(transform, false);
-            label.text = p.Name;
-            label.font = Ui.Display;
-            label.GetComponent<MeshRenderer>().material = Ui.Display.material;
-            label.GetComponent<MeshRenderer>().sortingOrder = 40;
-            label.fontSize = 48;
-            label.characterSize = sim.Units(0.09f);
-            label.anchor = TextAnchor.LowerCenter;
-            label.color = Color.white;
+            var label = NameText(transform, p.Name, Theme.White, 40);
+            // white text always has the dark outline (style guide 4 and 11)
+            for (int i = 0; i < 4; i++)
+                NameText(label.transform, p.Name, Theme.Outline, 39).transform.localPosition = new Vector3(i % 2 == 0 ? 1 : -1, i < 2 ? 1 : -1, 0) * sim.Units(0.07f);
             heads[p] = (head, label);
             if (p.Team == 0) return;
             var mark = MakeSprite("TeamIcon", Icons.Get(TeamRules.TeamIcon(p.Team), Theme.White), 21); // PRD TB-7
             mark.transform.SetParent(head.transform, false);
             mark.transform.localScale = Vector3.one * 0.6f;
+        }
+
+        private TextMesh NameText(Transform parent, string text, Color color, int order)
+        {
+            var t = new GameObject(order == 40 ? "Name" : "Outline").AddComponent<TextMesh>();
+            t.transform.SetParent(parent, false);
+            t.text = text;
+            t.font = Ui.Display;
+            t.GetComponent<MeshRenderer>().sharedMaterial = Ui.Display.material;
+            t.GetComponent<MeshRenderer>().sortingOrder = order;
+            t.fontSize = 48;
+            t.characterSize = sim.Units(0.09f);
+            t.anchor = TextAnchor.LowerCenter;
+            t.color = color;
+            return t;
+        }
+
+        /// <summary>A trail is one thick rounded line in a lighter tint of the player's colour (style guide 9).</summary>
+        private void MakeTrail(SimPlayer p)
+        {
+            if (trailMaterial == null)
+            {
+                var shader = Shader.Find("Sprites/Default");
+                if (shader == null) shader = Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default");
+                trailMaterial = new Material(shader);
+            }
+            var line = new GameObject("Trail_" + p.Name).AddComponent<LineRenderer>();
+            line.transform.SetParent(transform, false);
+            line.sharedMaterial = trailMaterial;
+            line.useWorldSpace = false;
+            line.widthMultiplier = sim.Units(0.9f);
+            line.numCapVertices = 6;
+            line.numCornerVertices = 4;
+            line.startColor = line.endColor = Color.Lerp(p.Color, Color.white, 0.45f);
+            line.sortingOrder = 10; // over the map, under the heads
+            line.positionCount = 0;
+            trails[p] = line;
+        }
+
+        private void DrawTrail(SimPlayer p, LineRenderer line)
+        {
+            int cells = p.Alive ? p.Trail.Count : 0;
+            if (cells == 0) { if (line.positionCount > 0) line.positionCount = 0; return; }
+            int step = Mathf.Max(1, sim.Res / 2), n = 0;
+            if (points.Length < cells / step + 2) points = new Vector3[(cells / step + 2) * 2];
+            for (int i = 0; i < cells; i += step)
+            {
+                // the middle of the cells around it: a smooth path instead of the grid's stairs
+                Vector2 sum = Vector2.zero;
+                int from = Mathf.Max(0, i - step), to = Mathf.Min(cells - 1, i + step);
+                for (int j = from; j <= to; j++) sum += new Vector2(p.Trail[j].x + 0.5f, p.Trail[j].y + 0.5f);
+                points[n++] = sum / (to - from + 1);
+            }
+            points[n++] = new Vector3(p.Pos.x, p.Pos.y, 0);
+            line.positionCount = n;
+            line.SetPositions(points);
+        }
+
+        private void OnDestroy()
+        {
+            if (trailMaterial != null) Destroy(trailMaterial);
         }
 
         private Color32 CellColor(int x, int y)
@@ -105,8 +163,6 @@ namespace TerritoryIO.V2
                 bool edge = g.IsPlayable(x + 1, y) || g.IsPlayable(x - 1, y) || g.IsPlayable(x, y + 1) || g.IsPlayable(x, y - 1);
                 return edge ? wall : (sim.Setup.Mode == RoundMode.Maze ? (Color32)Theme.GrassDark : outside);
             }
-            int t = g.GetTrail(x, y);
-            if (t > 0 && t < trailColor.Length) return trailColor[t];
             int o = g.GetOwner(x, y);
             bool inside = sim.Rules.Inside(sim, x, y);
             Color32 c;
@@ -213,6 +269,7 @@ namespace TerritoryIO.V2
                 bool blink = sim.Time < p.ProtectedUntil && Mathf.Repeat(sim.Time * 6f, 1f) < 0.5f;
                 kv.Value.head.color = blink ? new Color(1, 1, 1, 0.4f) : Color.white;
             }
+            foreach (var kv in trails) DrawTrail(kv.Key, kv.Value);
             var lead = sim.Leader;
             bool crownOn = lead != null && lead.Alive && sim.Rules.UsesTrails && sim.Setup.Mode != RoundMode.TeamBattle;
             crown.gameObject.SetActive(crownOn);

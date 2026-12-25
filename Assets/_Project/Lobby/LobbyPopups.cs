@@ -20,7 +20,7 @@ namespace TerritoryIO.V2
             CountdownView.On(Ui.Ink(inside, "", 36, Ui.Top, new Vector2(0, -370), new Vector2(760, 60)), () => Svc.Currency.UntilNextFuel(),
                 l => l <= System.TimeSpan.Zero ? "Tank full" : "+1 fuel in " + TimeService.Format(l));
 
-            var refill = Ui.Button(inside, $"Fill up  {b.fuelRefillGems}", ButtonStyle.Premium, Ui.Center, new Vector2(0, -60), new Vector2(560, 140), () =>
+            Ui.Button(inside, $"Fill up  {b.fuelRefillGems}", ButtonStyle.Premium, Ui.Center, new Vector2(0, -60), new Vector2(560, 140), () =>
             {
                 string why = Svc.Store.RefillFuel();
                 if (why == "tank_full") { Toast.Show("Your tank is full"); return; }
@@ -28,7 +28,6 @@ namespace TerritoryIO.V2
                 Sfx.Play(Sfx.Kind.Claim);
                 Close();
             }, 50, "gem");
-            if (refill.IconImage != null) refill.IconImage.sprite = Icons.Get("gem", Theme.CurrencyColor(Currency.Gems));
 
             if (b.fuelAdAmount > 0)
             {
@@ -82,7 +81,7 @@ namespace TerritoryIO.V2
             }, 40);
             if (Debug.isDebugBuild)
                 Ui.Button(inside, "Debug panel", ButtonStyle.Danger, Ui.Top, new Vector2(0, -850), new Vector2(560, 110), () => { Close(); DebugPanel.Show(); }, 40);
-            Ui.Ink(inside, $"Version 2  ·  {Application.version}  ·  group {Svc.AbGroup}\n{Svc.Online.LastStatus}", 26, Ui.Bottom, new Vector2(0, 60), new Vector2(760, 90));
+            Ui.Ink(inside, $"Version 2  ·  {Application.version}  ·  group {Svc.AbGroup}\n{Svc.Online.LastStatus}", Ui.MinText, Ui.Bottom, new Vector2(0, 60), new Vector2(760, 90));
             Open();
         }
 
@@ -117,7 +116,7 @@ namespace TerritoryIO.V2
             {
                 var t = list[i];
                 bool on = i == current, reached = i <= current;
-                var row = Ui.Box(inside, "Tier", Ui.Top, new Vector2(0, y - 85), new Vector2(820, 160), on ? Theme.Wheat : reached ? Theme.Hex("#E3F5D3") : Theme.Disabled, 4f);
+                var row = Ui.Box(inside, "Tier", Ui.Top, new Vector2(0, y - 85), new Vector2(820, 160), on ? Theme.Wheat : reached ? Theme.PaperGreen : Theme.Disabled, 4f);
                 Ui.Icon(row, Icons.Get(reached ? "trophy" : "lock", reached ? Theme.Wheat : Theme.Wood), new Vector2(0, 0.5f), new Vector2(90, 0), 110);
                 Ui.Ink(row, t.name, 46, new Vector2(0, 0.5f), new Vector2(380, 0), new Vector2(400, 80), TextAnchor.MiddleLeft, false);
                 Ui.RewardChip(row, new Reward("Stars", t.stars), new Vector2(1, 0.5f), new Vector2(-150, 0), 70);
@@ -145,7 +144,7 @@ namespace TerritoryIO.V2
             var d = ev.Def;
             bool tournament = d.type == "Tournament";
             card = Ui.Panel(safe, d.name, new Vector2(940, tournament ? 1700 : 1200), Close, out var inside);
-            Ui.SetFace((RectTransform)card.Find("Ribbon"), Theme.EventAccent(d.type));
+            Ui.SetRibbon(card, Theme.EventAccent(d.type));
             Ui.Icon(inside, Icons.Get(Icons.ForEvent(d.type), Theme.EventAccent(d.type)), Ui.Top, new Vector2(0, -60), 170);
             left = Ui.Ink(inside, "", 36, Ui.Top, new Vector2(0, -245), new Vector2(800, 50), TextAnchor.MiddleCenter, false);
             Ui.Ink(inside, Rules(d), 34, Ui.Top, new Vector2(0, -305), new Vector2(800, 190));
@@ -236,7 +235,7 @@ namespace TerritoryIO.V2
             foreach (var r in rows)
             {
                 var row = Ui.Row(content, 800, 64);
-                var box = Ui.Box(row, "Row", Ui.Center, Vector2.zero, new Vector2(800, 60), r.IsPlayer ? Theme.Wheat : Theme.Hex("#FFFBEF"), 3f, true);
+                var box = Ui.Box(row, "Row", Ui.Center, Vector2.zero, new Vector2(800, 60), r.IsPlayer ? Theme.Wheat : Theme.Paper, 3f, true);
                 Ui.Ink(box, $"{r.Rank}.  {r.Name}", 32, new Vector2(0, 0.5f), new Vector2(24, 0), new Vector2(480, 56), TextAnchor.MiddleLeft, !r.IsPlayer);
                 Ui.Ink(box, $"{r.Kills} kills", 32, new Vector2(1, 0.5f), new Vector2(-90, 0), new Vector2(200, 56), TextAnchor.MiddleRight);
                 var rw = Svc.LiveOps.RankReward(r.Rank);

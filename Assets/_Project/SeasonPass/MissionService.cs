@@ -37,7 +37,8 @@ namespace TerritoryIO.V2
         public TimeSpan UntilReset => time.UntilNextReset(cfg.resetHourUtc);
         public bool RerollEnabled => cfg.rerollEnabled;
         public bool AllClaimed { get { foreach (var m in D.missions) if (m.state != (int)MissionStatus.Claimed) return false; return D.missions.Count > 0; } }
-        public bool AnyClaimable { get { foreach (var m in D.missions) if (m.state == (int)MissionStatus.Completed) return true; return false; } }
+        public bool AnyClaimable => ClaimableCount > 0;
+        public int ClaimableCount { get { int n = 0; foreach (var m in D.missions) if (m.state == (int)MissionStatus.Completed) n++; return n; } }
 
         /// <summary>Daily reset: handles the app being closed across one or more resets.</summary>
         public void Refresh()

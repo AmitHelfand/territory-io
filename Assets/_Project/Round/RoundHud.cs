@@ -16,7 +16,10 @@ namespace TerritoryIO.V2
         private RoundScene scene;
         private RoundSim sim;
         private RectTransform safe;
-        private Text share, timer, kills, eventLine, top3, debug, spectate;
+        private Text share, timer, kills, eventLine, debug;
+        private RectTransform killsPill, eventPill, topBox;
+        private readonly List<(RectTransform row, Image dot, Text name, Text share)> topRows = new List<(RectTransform, Image, Text, Text)>();
+        private float nextTop;
         private RectTransform timerPill, producePills, levelBar, reviveCard, pauseCard, resultCard, spectateBar;
         private Image flash;
         private Text teamA, teamB;
@@ -36,25 +39,35 @@ namespace TerritoryIO.V2
             flash = Ui.Image(canvas.transform, "Flash", new Color(1, 1, 1, 0), Icons.White);
             Ui.Stretch(flash.rectTransform);
 
-            var sharePill = Ui.Box(safe, "SharePill", new Vector2(0, 1), new Vector2(30, -30), new Vector2(300, 110), Theme.Cream);
-            sharePill.pivot = new Vector2(0, 1); sharePill.anchoredPosition = new Vector2(30, -30);
-            Ui.Icon(sharePill, Icons.Get("flag", (Color)(Color32)sim.Me.Color), new Vector2(0, 0.5f), new Vector2(22, 0), 76);
+            // in a live event the pills have a frame in the event's own colour (style guide 10)
+            var ev = sim.Setup.Event;
+            Color? accent = ev != null ? Theme.EventAccent(ev.type) : (Color?)null;
+            var sharePill = Ui.HudPill(safe, "SharePill", new Vector2(0, 1), new Vector2(30, -30), new Vector2(300, 110), accent);
+            Ui.Icon(sharePill, Icons.Get("flag", (Color)(Color32)sim.Me.Color), new Vector2(0, 0.5f), new Vector2(24, 0), 70);
             share = Ui.Ink(sharePill, "0%", 56, new Vector2(0, 0.5f), new Vector2(104, 0), new Vector2(186, 100), TextAnchor.MiddleCenter, false);
 
-            timerPill = Ui.Box(safe, "TimerPill", Ui.Top, new Vector2(0, -30), new Vector2(240, 110), Theme.Cream);
-            timerPill.pivot = new Vector2(0.5f, 1); timerPill.anchoredPosition = new Vector2(0, -30);
-            Ui.Icon(timerPill, Icons.Get("timer", Theme.Hex("#4DA6F5")), new Vector2(0, 0.5f), new Vector2(16, 0), 70);
-            timer = Ui.Ink(timerPill, "", 52, new Vector2(0, 0.5f), new Vector2(88, 0), new Vector2(146, 100), TextAnchor.MiddleCenter, false);
+            timerPill = Ui.HudPill(safe, "TimerPill", Ui.Top, new Vector2(0, -30), new Vector2(250, 110), accent);
+            Ui.Icon(timerPill, Icons.Get("timer", Theme.Info), new Vector2(0, 0.5f), new Vector2(20, 0), 66);
+            timer = Ui.Ink(timerPill, "", 52, new Vector2(0, 0.5f), new Vector2(90, 0), new Vector2(146, 100), TextAnchor.MiddleCenter, false);
             timerPill.gameObject.SetActive((sim.Setup.Profile?.roundSeconds ?? 0f) > 0f);
 
-            var pause = Ui.Button(safe, "II", ButtonStyle.Wood, new Vector2(1, 1), new Vector2(-30, -30), new Vector2(110, 110), TogglePause, 50);
+            var pause = Ui.IconButton(safe, "pause", ButtonStyle.Wood, new Vector2(1, 1), new Vector2(-30, -30), 110, TogglePause);
+            pause.Root.name = "Button_Pause";
             pause.Root.pivot = new Vector2(1, 1); pause.Root.anchoredPosition = new Vector2(-30, -30);
 
-            kills = Ui.Label(safe, "", 40, Theme.White, new Vector2(0, 1), new Vector2(40, -165), new Vector2(400, 60), TextAnchor.MiddleLeft);
-            kills.rectTransform.pivot = new Vector2(0, 1); kills.rectTransform.anchoredPosition = new Vector2(40, -160);
-            eventLine = Ui.Label(safe, "", 40, Theme.White, Ui.Top, new Vector2(0, -290), new Vector2(1000, 60)); // below the top 3
-            top3 = Ui.Label(safe, "", 34, Theme.White, new Vector2(1, 1), new Vector2(-40, -160), new Vector2(420, 200), TextAnchor.UpperRight, true);
-            top3.rectTransform.pivot = new Vector2(1, 1); top3.rectTransform.anchoredPosition = new Vector2(-40, -160);
+            killsPill = Ui.HudPill(safe, "KillsPill", new Vector2(0, 1), new Vector2(30, -160), new Vector2(170, 76), null);
+            Ui.Icon(killsPill, Icons.Get("skull", Theme.BarnRed), new Vector2(0, 0.5f), new Vector2(16, 0), 54);
+            kills = Ui.Ink(killsPill, "0", 42, new Vector2(0, 0.5f), new Vector2(74, 0), new Vector2(82, 70), TextAnchor.MiddleCenter, false);
+            killsPill.gameObject.SetActive(sim.Rules.UsesTrails);
+
+            // the event's line: its icon and colour; under the top 3 when there is one
+            bool ranking = sim.Rules.UsesTrails && sim.Setup.Mode != RoundMode.TeamBattle;
+            eventPill = Ui.Box(safe, "EventLine", Ui.Top, new Vector2(0, ranking ? -346 : -170), new Vector2(820, 80), accent ?? Theme.Info);
+            Ui.Float(eventPill);
+            Ui.Icon(eventPill, Icons.Get(ev != null ? Icons.ForEvent(ev.type) : "star", ev != null ? Theme.White : Theme.CurrencyColor(Currency.Stars)), new Vector2(0, 0.5f), new Vector2(20, 0), 58);
+            eventLine = Ui.Label(eventPill, "", 38, Theme.White, new Vector2(0, 0.5f), new Vector2(88, 0), new Vector2(710, 70));
+            eventPill.gameObject.SetActive(false);
+            if (ranking) TopThree();
 
             if (sim.Setup.Mode == RoundMode.TeamBattle) { teamA = TeamPanel(1, -230); teamB = TeamPanel(2, 230); }
 
@@ -91,10 +104,43 @@ namespace TerritoryIO.V2
             Destroy(t.gameObject);
         }
 
+        /// <summary>The three biggest lands, on a cream board like the other pills: colour, name, share.</summary>
+        private void TopThree()
+        {
+            topBox = Ui.HudPill(safe, "TopThree", new Vector2(1, 1), new Vector2(-30, -160), new Vector2(370, 170), null);
+            for (int i = 0; i < 3; i++)
+            {
+                var row = Ui.Rect(new GameObject("Rank" + (i + 1), typeof(RectTransform)), topBox, Ui.Top, new Vector2(0, -14 - i * 48), new Vector2(340, 46));
+                var dot = Ui.Icon(row, Icons.CircleSprite, new Vector2(0, 0.5f), new Vector2(4, 0), 30);
+                var name = Ui.Ink(row, "", 30, new Vector2(0, 0.5f), new Vector2(44, 0), new Vector2(180, 44), TextAnchor.MiddleLeft);
+                name.horizontalOverflow = HorizontalWrapMode.Overflow;
+                var pct = Ui.Ink(row, "", 32, new Vector2(1, 0.5f), new Vector2(-2, 0), new Vector2(116, 44), TextAnchor.MiddleRight, false);
+                topRows.Add((row, dot, name, pct));
+            }
+        }
+
+        private void RefreshTop()
+        {
+            var list = new List<SimPlayer>(sim.Players);
+            list.RemoveAll(p => !p.Alive);
+            list.Sort((a, b) => sim.Grid.Area(b.LandId).CompareTo(sim.Grid.Area(a.LandId)));
+            topBox.gameObject.SetActive(list.Count > 0);
+            for (int i = 0; i < topRows.Count; i++)
+            {
+                var r = topRows[i];
+                r.row.gameObject.SetActive(i < list.Count);
+                if (i >= list.Count) continue;
+                var p = list[i];
+                r.dot.color = (Color)(Color32)p.Color;
+                r.name.text = p.IsSubject ? "YOU" : p.Name;
+                r.share.text = sim.Share(p).ToString("0.0") + "%";
+            }
+        }
+
         /// <summary>One panel per team: icon, land share and players alive (PRD TB-6, TB-7).</summary>
         private Text TeamPanel(int team, float x)
         {
-            var box = Ui.Box(safe, "Team" + team, Ui.Top, new Vector2(x, -250), new Vector2(430, 84), team == 1 ? Theme.TeamBlue : Theme.TeamRed, 4f, true);
+            var box = Ui.Float(Ui.Box(safe, "Team" + team, Ui.Top, new Vector2(x, -250), new Vector2(430, 84), team == 1 ? Theme.TeamBlue : Theme.TeamRed, 4f, true));
             Ui.Icon(box, Icons.Get(TeamRules.TeamIcon(team), Theme.White), new Vector2(0, 0.5f), new Vector2(18, 0), 58);
             return Ui.Label(box, "", 38, Theme.White, new Vector2(0, 0.5f), new Vector2(84, 0), new Vector2(335, 70));
         }
@@ -107,8 +153,10 @@ namespace TerritoryIO.V2
             if (sim.Setup.Mode == RoundMode.TeamBattle && sim.Rules is TeamRules tr) s = sim.Grid.AreaPercent(tr.TeamA);
             if (sim.Setup.Mode == RoundMode.Maze && sim.Rules is MazeRules mr) s = mr.ProgressPct(sim);
             share.text = sim.Rules is RaceRules race ? $"{race.Distance(sim):0} m" : s.ToString(s < 10 ? "0.0" : "0") + "%";
-            kills.text = sim.Rules.UsesTrails ? "Kills " + me.Kills : "";
-            eventLine.text = sim.Rules.HudLine(sim);
+            kills.text = me.Kills.ToString();
+            string line = sim.Rules.HudLine(sim);
+            if (eventLine.text != line) eventLine.text = line;
+            if (eventPill.gameObject.activeSelf != (line != "")) eventPill.gameObject.SetActive(line != "");
             if (teamA != null && sim.Rules is TeamRules teams)
             {
                 teamA.text = $"{sim.Grid.AreaPercent(teams.TeamA):0}%  ·  {teams.Alive(sim, 1)} alive";
@@ -130,21 +178,11 @@ namespace TerritoryIO.V2
                 }
             }
 
-            if (sim.Rules.UsesTrails && sim.Setup.Mode != RoundMode.TeamBattle)
+            if (topBox != null && Time.unscaledTime >= nextTop)
             {
-                var list = new List<SimPlayer>(sim.Players);
-                list.RemoveAll(p => !p.Alive);
-                list.Sort((a, b) => sim.Grid.Area(b.LandId).CompareTo(sim.Grid.Area(a.LandId)));
-                var sb = new System.Text.StringBuilder();
-                for (int i = 0; i < Mathf.Min(3, list.Count); i++)
-                {
-                    var p = list[i];
-                    string hex = ColorUtility.ToHtmlStringRGB(p.Color);
-                    sb.AppendLine($"<color=#{hex}>{i + 1}. {(p.IsSubject ? "YOU" : p.Name)}  {sim.Share(p):0.0}%</color>");
-                }
-                top3.text = sb.ToString();
+                nextTop = Time.unscaledTime + 0.2f;
+                RefreshTop();
             }
-            else top3.text = "";
 
             if (levelBar != null) Ui.SetBar(levelBar, (Svc.Progress.LevelProgress + me.BestShare) / 100f);
 
@@ -268,7 +306,7 @@ namespace TerritoryIO.V2
             Ui.Dim(holder, null);
             reviveCard = Ui.Panel(holder, "Revive?", new Vector2(820, 860), null, out var inside);
             Ui.Ink(inside, "Watch a short ad to come back and keep playing this game." + (sim.Setup.GivesProduce ? "\nYour produce stays with you." : ""), 40, Ui.Top, new Vector2(0, -130), new Vector2(680, 200));
-            var bar = Ui.Bar(inside, Ui.Center, new Vector2(0, 20), new Vector2(560, 46), Theme.Hex("#B070F0"));
+            var bar = Ui.Bar(inside, Ui.Center, new Vector2(0, 20), new Vector2(560, 46), Theme.AdPurple);
             Ui.Button(inside, "REVIVE", ButtonStyle.Ad, Ui.Center, new Vector2(0, -130), new Vector2(560, 150), yes, 64, "ad");
             Ui.Button(inside, "No thanks", ButtonStyle.Wood, Ui.Bottom, new Vector2(0, 48), new Vector2(420, 110), () => { HideRevive(); no(); }, 44);
             StartCoroutine(Tween.PopIn(reviveCard));
@@ -314,6 +352,7 @@ namespace TerritoryIO.V2
             Ui.Dim(holder, null);
             string title = Title(r);
             resultCard = Ui.Panel(holder, title, new Vector2(940, 1420), null, out var inside);
+            if (sim.Setup.Event != null) Ui.SetRibbon(resultCard, Theme.EventAccent(sim.Setup.Event.type));
             float y = -110;
             string headline = string.IsNullOrEmpty(r.Headline) ? (r.Won ? "You win!" : "Game over") : r.Headline;
             var h = Ui.Label(inside, headline, 72, r.Won || r.LevelPassed ? Theme.Grass : Theme.Wheat, Ui.Top, new Vector2(0, y), new Vector2(820, 110));

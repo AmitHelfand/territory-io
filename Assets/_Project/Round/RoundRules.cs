@@ -53,14 +53,6 @@ namespace TerritoryIO.V2
             "Sorrel", "Willow", "Pip", "Hazel", "Fennel", "Marigold", "Tucker", "Daisy", "Acorn", "Sage",
         };
 
-        public static readonly Color32[] Colors =
-        {
-            new Color32(66, 133, 244, 255), new Color32(234, 67, 53, 255), new Color32(155, 89, 182, 255),
-            new Color32(26, 188, 156, 255), new Color32(243, 156, 18, 255), new Color32(233, 30, 99, 255),
-            new Color32(52, 73, 94, 255), new Color32(0, 150, 136, 255), new Color32(121, 85, 72, 255),
-            new Color32(139, 195, 74, 255), new Color32(255, 87, 34, 255),
-        };
-
         /// <summary>Playable mask for a map shape, with a one-cell wall all around.</summary>
         public static bool[] Mask(string shape, int w, int h)
         {
@@ -117,9 +109,9 @@ namespace TerritoryIO.V2
             if (prof.mapShape == "tall") w = Mathf.RoundToInt(size * 0.75f);
             int bots = Mathf.Clamp(prof.botCount, 0, 16);
             sim.MakeGrid(w, h, bots + 1, RoundRules.Mask(prof.mapShape, w, h));
-            var me = sim.AddPlayer(Svc.Save?.Data.playerName ?? "You", RoundRules.Colors[0], sim.Cfg.crops.playerCrop, true);
+            var me = sim.AddPlayer(Svc.Save?.Data.playerName ?? "You", Theme.PlayerColor(0), sim.Cfg.crops.playerCrop, true);
             for (int i = 0; i < bots; i++)
-                sim.AddPlayer(RoundRules.BotNames[(i + sim.Setup.Seed) % RoundRules.BotNames.Length], RoundRules.Colors[(i + 1) % RoundRules.Colors.Length], RoundRules.BotCrop(sim.Cfg, i), false);
+                sim.AddPlayer(RoundRules.BotNames[(i + sim.Setup.Seed) % RoundRules.BotNames.Length], Theme.PlayerColor(i + 1), RoundRules.BotCrop(sim.Cfg, i), false);
             sim.Spawn(me, new Vector2(w * 0.5f, h * 0.5f));
             foreach (var p in sim.Players) if (p != me) sim.Spawn(p);
         }
@@ -191,9 +183,9 @@ namespace TerritoryIO.V2
             NextRadius = Mathf.Max(MinRadius, Radius - sim.Units(ev.stepUnits));
             CountInside(sim);
             NextStepAt = ev.startDelay;
-            var me = sim.AddPlayer("You", RoundRules.Colors[0], sim.Cfg.crops.playerCrop, true);
+            var me = sim.AddPlayer("You", Theme.PlayerColor(0), sim.Cfg.crops.playerCrop, true);
             for (int i = 0; i < ev.botCount; i++)
-                sim.AddPlayer(RoundRules.BotNames[i % RoundRules.BotNames.Length], RoundRules.Colors[(i + 1) % RoundRules.Colors.Length], RoundRules.BotCrop(sim.Cfg, i), false);
+                sim.AddPlayer(RoundRules.BotNames[i % RoundRules.BotNames.Length], Theme.PlayerColor(i + 1), RoundRules.BotCrop(sim.Cfg, i), false);
             // everyone spawns at once, on a ring
             int n = sim.Players.Count;
             for (int i = 0; i < n; i++)
@@ -352,7 +344,7 @@ namespace TerritoryIO.V2
             var ev = sim.Setup.Event ?? new LiveEventDef();
             int w = Mathf.RoundToInt(ev.raceWidth * sim.Res), h = Mathf.RoundToInt(ev.raceLength * sim.Res);
             sim.MakeGrid(w, h, 1 + ev.botCount, RoundRules.Mask("square", w, h));
-            var me = sim.AddPlayer("You", RoundRules.Colors[0], sim.Cfg.crops.playerCrop, true);
+            var me = sim.AddPlayer("You", Theme.PlayerColor(0), sim.Cfg.crops.playerCrop, true);
             StartY = sim.Units(8f);
             sim.Spawn(me, new Vector2(w * 0.5f, StartY));
             me.Heading = Vector2.up;
@@ -481,7 +473,7 @@ namespace TerritoryIO.V2
             }
             sim.MakeGrid(size, size, 1, open);
             Exit = new RectInt(wall + (n - 1) * pitch, wall + (n - 1) * pitch, corr, corr);
-            var me = sim.AddPlayer("You", RoundRules.Colors[0], sim.Cfg.crops.playerCrop, true);
+            var me = sim.AddPlayer("You", Theme.PlayerColor(0), sim.Cfg.crops.playerCrop, true);
             sim.Spawn(me, new Vector2(wall + corr * 0.5f, wall + corr * 0.5f), false);
 
             cells = n; wallSize = wall; corridor = corr;
@@ -498,7 +490,7 @@ namespace TerritoryIO.V2
                 bool alongX = sim.Grid.IsPlayable((int)center.x + side, (int)center.y) || sim.Grid.IsPlayable((int)center.x - side, (int)center.y);
                 float turn = rng.Next(2) == 0 ? 1f : -1f;
                 movers.Add(new Mover(sim, Mover.TypeAt(ev.obstacleTypes, i), center, alongX ? Vector2.up : Vector2.right, corr * 0.5f, sim.Units(0.6f), sim.Units(ev.obstacleSpeed) * turn, (float)rng.NextDouble() * 6f)
-                    { Tint = new Color32(47, 181, 168, 255) });
+                    { Tint = Theme.EventAccent("Maze") });
                 i++;
             }
             BuildDistances(sim);

@@ -835,6 +835,18 @@ namespace TerritoryIO.V2
         public string ad = "#B070F0", adEdge = "#8A4CC8";
         public string coins = "#F7C948", gems = "#E04BA8", fuel = "#F28C28", stars = "#FFD84D", season = "#4DB6A8";
         public string survivor = "#E5663B", teamBlue = "#3C8DEF", teamRed = "#E5483B", race = "#8A5CF0", maze = "#2FB5A8", tournament = "#F7C948";
+        // light backgrounds of cards and shelves
+        public string paper = "#FFFBEF", paperGreen = "#E3F5D3", paperGreenDeep = "#CFE8B8", paperGold = "#FBE7A1", paperTeal = "#D5EFEB";
+        public string paperPink = "#F4D9F0", paperOrange = "#FBE3C8", paperShade = "#EADFC4";
+        public string goldText = "#C98500", basket = "#DDB06A", basketDark = "#C08F47";
+        // the round map
+        public string fieldLight = "#A8DE78", fieldDark = "#9CD46E";
+        [Tooltip("Land colours in a round, the player first, then the bots in turn (comma separated).")]
+        public string playerColors = "#4285F4,#EA4335,#9B59B6,#1ABC9C,#F39C12,#E91E63,#34495E,#009688,#795548,#8BC34A,#FF5722";
+        [Tooltip("Font files in Resources/Fonts: titles, buttons and numbers.")]
+        public string displayFont = "LilitaOne-Regular";
+        [Tooltip("Font file in Resources/Fonts: small texts.")]
+        public string bodyFont = "Nunito-Bold";
         [Tooltip("Background dim behind pop-ups (0-1).")]
         public float dim = 0.45f;
     }

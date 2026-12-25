@@ -149,10 +149,12 @@ namespace TerritoryIO.V2
                 case "banners": return (u, v) => Mathf.Abs(u - v) < 0.22f || Mathf.Abs(u + v) < 0.22f || Box(u, v, -0.95f, 0.35f, -0.35f, 0.95f) || Box(u, v, 0.35f, 0.35f, 0.95f, 0.95f);
                 case "arrow": return (u, v) => (v >= 0f && Mathf.Abs(u) <= (1f - v) * 0.9f) || Box(u, v, -0.35f, -0.95f, 0.35f, 0.05f);
                 case "mazetile": return (u, v) => Box(u, v, -0.95f, -0.95f, 0.95f, 0.95f);
-                case "flag": return (u, v) => Box(u, v, -0.8f, -0.95f, -0.6f, 0.95f) || Box(u, v, -0.6f, 0.15f, 0.9f, 0.95f);
+                case "flag": return (u, v) => Box(u, v, -0.8f, -0.95f, -0.42f, 0.95f) || (u >= -0.5f && Mathf.Abs(v - 0.35f) <= (0.95f - u) * 0.42f);
                 case "home": return (u, v) => Box(u, v, -0.7f, -0.9f, 0.7f, 0.1f) || (v >= 0.1f && Mathf.Abs(u) <= (0.95f - v) * 1.1f);
                 case "back": return (u, v) => (u <= 0f && Mathf.Abs(v) <= (u + 1f) * 0.9f) || Box(u, v, -0.1f, -0.32f, 0.9f, 0.32f);
-                case "close": return (u, v) => Circle(u, v);
+                case "x": return (u, v) => (Mathf.Abs(u - v) < 0.42f || Mathf.Abs(u + v) < 0.42f) && Mathf.Abs(u) < 0.85f && Mathf.Abs(v) < 0.85f;
+                case "pause": return (u, v) => Mathf.Abs(v) < 0.85f && Mathf.Abs(u) > 0.18f && Mathf.Abs(u) < 0.72f;
+                case "minus": return (u, v) => Box(u, v, -0.9f, -0.3f, 0.9f, 0.3f);
                 case "gift": return (u, v) => Box(u, v, -0.85f, -0.9f, 0.85f, 0.35f) || Box(u, v, -0.95f, 0.35f, 0.95f, 0.65f) || Circle(u - 0.3f, v - 0.78f, 0.25f) || Circle(u + 0.3f, v - 0.78f, 0.25f);
                 case "plus": return (u, v) => Box(u, v, -0.3f, -0.9f, 0.3f, 0.9f) || Box(u, v, -0.9f, -0.3f, 0.9f, 0.3f);
                 case "skull": return (u, v) => Circle(u, v - 0.1f, 0.8f) || Box(u, v, -0.45f, -0.9f, 0.45f, -0.4f);

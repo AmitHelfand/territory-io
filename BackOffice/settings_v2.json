@@ -1422,7 +1422,23 @@
     "race": "#8A5CF0",
     "maze": "#2FB5A8",
     "tournament": "#F7C948",
-    "dim": 0.45
+    "dim": 0.45,
+    "paper": "#FFFBEF",
+    "paperGreen": "#E3F5D3",
+    "paperGreenDeep": "#CFE8B8",
+    "paperGold": "#FBE7A1",
+    "paperTeal": "#D5EFEB",
+    "paperPink": "#F4D9F0",
+    "paperOrange": "#FBE3C8",
+    "paperShade": "#EADFC4",
+    "goldText": "#C98500",
+    "basket": "#DDB06A",
+    "basketDark": "#C08F47",
+    "fieldLight": "#A8DE78",
+    "fieldDark": "#9CD46E",
+    "playerColors": "#4285F4,#EA4335,#9B59B6,#1ABC9C,#F39C12,#E91E63,#34495E,#009688,#795548,#8BC34A,#FF5722",
+    "displayFont": "LilitaOne-Regular",
+    "bodyFont": "Nunito-Bold"
   },
   "difficulty": {
     "profiles": [

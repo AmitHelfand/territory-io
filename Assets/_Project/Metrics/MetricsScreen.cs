@@ -55,7 +55,7 @@ namespace TerritoryIO.V2
 
         private void Draw()
         {
-            for (int i = 0; i < tabs.Count; i++) tabs[i].SetStyle(i == tab ? ButtonStyle.Primary : ButtonStyle.Wood);
+            for (int i = 0; i < tabs.Count; i++) tabs[i].SetStyle(i == tab ? ButtonStyle.Secondary : ButtonStyle.Wood);
             source.SetLabel(bots ? "Showing: bot games" : "Showing: my games");
             source.Active = tab < 2;
             if (content != null) Destroy(content.parent.gameObject);
@@ -126,7 +126,7 @@ namespace TerritoryIO.V2
             At(box, label, 24, x, -178, w - 16, 34);
             var track = Ui.Image(box, "Track", new Color(0, 0, 0, 0.12f), Icons.White);
             Place(track.rectTransform, x, -216, w - 30, 14);
-            if (on && pct > 0f) Place(Ui.Image(box, "Value", Theme.Hex("#4DA6F5"), Icons.White).rectTransform, x, -216, (w - 30) * Mathf.Clamp01(pct / 100f), 14);
+            if (on && pct > 0f) Place(Ui.Image(box, "Value", Theme.Info, Icons.White).rectTransform, x, -216, (w - 30) * Mathf.Clamp01(pct / 100f), 14);
         }
 
         /// <summary>How the games spread over the values of one metric: a bar per range, its games on top, the range below.</summary>
@@ -146,7 +146,7 @@ namespace TerritoryIO.V2
                 float h = high * bars[b] / most, bx = x + b * bw;
                 if (bars[b] > 0)
                 {
-                    Place(Ui.Image(box, "Bar", Theme.Hex("#4DA6F5"), Icons.White).rectTransform, bx, baseY + h, bw - 4, h);
+                    Place(Ui.Image(box, "Bar", Theme.Info, Icons.White).rectTransform, bx, baseY + h, bw - 4, h);
                     At(box, bars[b].ToString(), 18, bx, baseY + h + 24, bw - 4, 24, false, TextAnchor.MiddleCenter);
                 }
                 int from = Mathf.RoundToInt(b * width), to = Mathf.RoundToInt((b + 1) * width) - 1;

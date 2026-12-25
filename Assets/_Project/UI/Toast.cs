@@ -27,6 +27,7 @@ namespace TerritoryIO.V2
                 instance = canvas.gameObject.AddComponent<Toast>();
                 var safe = Ui.SafeArea(canvas.transform);
                 instance.plaque = Ui.Box(safe, "Toast", Ui.Top, new Vector2(0, 200), new Vector2(900, 130), Theme.Cream);
+                Ui.Float(instance.plaque);
                 instance.text = Ui.Ink(instance.plaque, "", 42, Ui.Center, Vector2.zero, new Vector2(840, 120));
                 instance.plaque.gameObject.SetActive(false);
             }
