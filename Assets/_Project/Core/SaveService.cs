@@ -41,6 +41,8 @@ namespace TerritoryIO.V2
         public float levelProgress;
         public int levelTries;
         public int levelsPassed;
+        /// <summary>A bonus level was won and not finished yet: it waits here, also when the app is closed.</summary>
+        public bool bonusWaiting;
         public int gamesPlayed;
         public long firstGameAt; // when the first game started (the day number in the metrics)
 

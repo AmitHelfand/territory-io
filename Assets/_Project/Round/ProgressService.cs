@@ -5,7 +5,8 @@ namespace TerritoryIO.V2
 {
     /// <summary>
     /// Levels and round results (PRD architecture, "Round results"):
-    ///  - 100% in one game: the bonus level comes next, and it gives the larger coin amount.
+    ///  - The whole map in one game (winSharePercent, any try, revives included): the bonus level comes next, and it
+    ///    gives the larger coin amount. It waits in the save until it is finished.
     ///  - 100% added up over several tries: the basic coins.
     ///  - Lose: coinsOnLoss (0).
     /// Passing a level: next level, stars, land tiles, the "Pass X levels" mission.
@@ -39,10 +40,12 @@ namespace TerritoryIO.V2
 
         /// <summary>
         /// Pays the fuel and prepares the next game: a live event, or the main level when ev is null.
+        /// A bonus level that is waiting comes before the next main level, and it is free.
         /// False = not enough fuel, nothing changed.
         /// </summary>
         public bool TryStartRound(ActiveEvent ev, string reason)
         {
+            if (ev == null && BonusWaiting) { RoundSetup.Next = BonusSetup(); return true; }
             if (!Svc.Currency.TrySpend(Currency.Fuel, ev != null ? ev.Def.entryFuel : cfg.fuelPerRound, reason)) return false;
             RoundSetup.Next = ev != null ? Svc.LiveOps.SetupFor(ev) : MainSetup();
             return true;
@@ -65,6 +68,9 @@ namespace TerritoryIO.V2
         public bool HasNewTier => CurrentTier > D.tierSeen;
         public void SeenTier() { if (D.tierSeen != CurrentTier) { D.tierSeen = CurrentTier; save.MarkDirty(); } }
 
+        /// <summary>The player won a bonus level and has not finished it yet.</summary>
+        public bool BonusWaiting => D.bonusWaiting;
+
         public RoundSetup BonusSetup()
         {
             var p = Svc.Config.difficulty.For(Mathf.Max(1, Level - 1), Svc.AbGroup);
@@ -86,6 +92,7 @@ namespace TerritoryIO.V2
                 r.Coins = cfg.bonusCoinsMin + Mathf.RoundToInt(r.BestShare * cfg.bonusCoinsPerPercent);
                 Svc.Currency.Add(Currency.Coins, r.Coins, "bonus_level");
                 r.Headline = "Bonus level!";
+                D.bonusWaiting = false;
             }
             else if (r.Mode == RoundMode.Main)
             {
@@ -100,12 +107,13 @@ namespace TerritoryIO.V2
                 {
                     bool bonus = single && (!cfg.bonusOnlyOnFirstTry || r.Try == 1);
                     r.BonusEarned = bonus;
+                    if (bonus) D.bonusWaiting = true;
                     if (!bonus)
                     {
                         r.Coins = cfg.coinsBasic;
                         Svc.Currency.Add(Currency.Coins, r.Coins, "level_100_accumulated");
                     }
-                    r.Headline = bonus ? "100% in one game!" : "Level complete!";
+                    r.Headline = bonus ? "Map complete!" : "Level complete!";
                     PassLevel(r);
                 }
                 else

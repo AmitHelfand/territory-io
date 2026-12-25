@@ -122,14 +122,14 @@ namespace TerritoryIO.V2
         public float landStartZoom = 0.85f;
 
         [Header("Round results (coins)")]
-        [Tooltip("Land share (%) to win a game. 100 = the whole map.")]
-        public float winSharePercent = 100f;
+        [Tooltip("Land share (%) in one game that counts as the whole map and ends the round. Not added up over tries.")]
+        public float winSharePercent = 97f;
         [Tooltip("Coins when the level reaches 100% added up over several tries.")]
         public int coinsBasic = 20;
         [Tooltip("Coins when you lose (PRD assumes none).")]
         public int coinsOnLoss = 0;
         public int starsPerLevelPassed = 1;
-        [Tooltip("Bonus level (100% in one game): coins = bonusCoinsMin + share % x bonusCoinsPerPercent.")]
+        [Tooltip("Bonus level (the whole map in one game): coins = bonusCoinsMin + share % x bonusCoinsPerPercent.")]
         public int bonusCoinsMin = 30;
         public float bonusCoinsPerPercent = 1f;
         public float bonusSeconds = 40f;
@@ -138,7 +138,8 @@ namespace TerritoryIO.V2
         public bool bonusOnlyOnFirstTry = false;
 
         [Header("Revive (rewarded ad)")]
-        public int revivesPerGame = 1;
+        [Tooltip("Revives in one game, one ad each. 999 = as many as the player wants.")]
+        public int revivesPerGame = 999;
         [Tooltip("Seconds the placeholder ad lasts (real ads decide their own length).")]
         public float adSeconds = 15f;
         [Tooltip("Interstitial ad after a game over (PRD: placements not decided; off).")]
@@ -256,7 +257,8 @@ namespace TerritoryIO.V2
         public float protectedSeconds = 0f;
         [Tooltip("Round time limit in seconds (0 = no timer).")]
         public float roundSeconds = 0f;
-        public int revivesPerGame = 1;
+        [Tooltip("Revives in one game, one ad each. 999 = as many as the player wants.")]
+        public int revivesPerGame = 999;
         [Tooltip("Seconds at the start when bots do not hunt open trails.")]
         public float calmSeconds = 0f;
         /// <summary>Bots check every cell ahead (events without respawn). Set by the live events, not in the Excel.</summary>
