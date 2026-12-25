@@ -45,6 +45,12 @@ namespace TerritoryIO.V2
             if (changed) { save.MarkDirty(); OnChanged?.Invoke(); }
         }
 
+        public void DebugNewOrders()
+        {
+            foreach (var o in D.orders) { o.empty = true; o.readyAt = 0; }
+            Refresh();
+        }
+
         // ------------------------------------------------------------------ sell
         public int Price(string crop) => Svc.Config.crops.Get(crop).sellPrice;
 

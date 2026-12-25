@@ -56,13 +56,17 @@ namespace TerritoryIO.V2
         public CurrencyService(SaveService save, TimeService time, BalanceConfig cfg)
         {
             this.save = save; this.time = time; this.cfg = cfg;
-            if (!D.started)
-            {
-                D.started = true;
-                D.coins = cfg.startCoins; D.gems = cfg.startGems; D.fuel = cfg.fuelMax; D.stars = cfg.startStars;
-                D.fuelUpdatedAt = time.Now;
-                save.MarkDirty();
-            }
+            StartWallet();
+        }
+
+        /// <summary>A new player's first coins, gems and fuel (also after the debug panel's reset).</summary>
+        public void StartWallet()
+        {
+            if (D.started) return;
+            D.started = true;
+            D.coins = cfg.startCoins; D.gems = cfg.startGems; D.fuel = cfg.fuelMax; D.stars = cfg.startStars;
+            D.fuelUpdatedAt = time.Now;
+            save.MarkDirty();
         }
 
         public int FuelMax => cfg.fuelMax;
@@ -293,7 +297,7 @@ namespace TerritoryIO.V2
         public void ShowInterstitial(string placement, Action onClosed)
         {
             if (Svc.Save.Data.noAds || !Svc.Online.IsOnline) { onClosed?.Invoke(); return; }
-            TerritoryIO.Gameplay.Ads.Service.ShowRewarded(placement, 5f, true, _ => onClosed?.Invoke());
+            TerritoryIO.Gameplay.Ads.Service.ShowRewarded(placement, Svc.Config.balance.interstitialSeconds, true, _ => onClosed?.Invoke());
         }
     }
 

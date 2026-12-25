@@ -118,6 +118,8 @@ namespace TerritoryIO.V2
         public int fieldYield = 5;
         public float landMinZoom = 0.5f;
         public float landMaxZoom = 1.8f;
+        [Tooltip("Zoom when the lobby opens.")]
+        public float landStartZoom = 0.85f;
 
         [Header("Round results (coins)")]
         [Tooltip("Land share (%) to win a game. 100 = the whole map.")]
@@ -141,6 +143,10 @@ namespace TerritoryIO.V2
         public float adSeconds = 15f;
         [Tooltip("Interstitial ad after a game over (PRD: placements not decided; off).")]
         public bool interstitialAfterGameOver = false;
+        [Tooltip("Seconds the placeholder interstitial lasts.")]
+        public float interstitialSeconds = 5f;
+        [Tooltip("Seconds the player has to choose Revive.")]
+        public float reviveOfferSeconds = 8f;
 
         [Header("Moving")]
         public float humanSpeed = 9f;
@@ -175,6 +181,8 @@ namespace TerritoryIO.V2
         [Header("Back office")]
         public string backOfficeUrl = "https://raw.githubusercontent.com/AmitHelfand/territory-io/main/BackOffice/settings_v2.json";
         public float onlineCheckSeconds = 30f;
+        [Tooltip("The loading screen waits at most this long for the back office, then the game opens with the last values it has.")]
+        public float bootMaxWaitSeconds = 3f;
     }
 
     // ------------------------------------------------------------------------------------------ crops
@@ -395,8 +403,10 @@ namespace TerritoryIO.V2
         public float endWarningHours = 24f;
         [Tooltip("Reaching a level gives its free reward at once (PRD PB-6). Off = the player taps to claim it.")]
         public bool autoClaimFree = true;
-        [Tooltip("Season end: 'lost' = unclaimed rewards are lost, 'give' = rewards of reached levels are given automatically.")]
+        [Tooltip("Season end: 'lost' = unclaimed rewards are lost, 'give' = rewards of reached levels are given automatically, 'grace' = the player can still collect them for gracePeriodDays.")]
         public string unclaimedAtEnd = "lost";
+        [Tooltip("Days to collect the last season's rewards (only with unclaimedAtEnd = grace).")]
+        public float gracePeriodDays = 2f;
         public List<SeasonLevel> levels = new List<SeasonLevel>();
 
         public static List<SeasonLevel> Defaults()

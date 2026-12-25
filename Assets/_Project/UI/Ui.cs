@@ -208,6 +208,18 @@ namespace TerritoryIO.V2
             return ub;
         }
 
+        /// <summary>Makes a whole box one button with the press feedback (PRD Store GP-4: the whole container is tappable).</summary>
+        public static void Tappable(RectTransform box, Action onTap)
+        {
+            var img = box.GetComponent<Image>();
+            img.raycastTarget = true;
+            var b = box.gameObject.AddComponent<Button>();
+            b.targetGraphic = img;
+            b.transition = Selectable.Transition.None;
+            b.onClick.AddListener(() => { Sfx.Play(Sfx.Kind.Tap); onTap(); });
+            box.gameObject.AddComponent<PressPunch>();
+        }
+
         /// <summary>A round icon button (settings gear, close X).</summary>
         public static UButton IconButton(Transform parent, string icon, ButtonStyle style, Vector2 anchor, Vector2 pos, float size, Action onClick)
         {

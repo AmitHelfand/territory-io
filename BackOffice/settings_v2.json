@@ -20,6 +20,7 @@
     "fieldYield": 5,
     "landMinZoom": 0.5,
     "landMaxZoom": 1.8,
+    "landStartZoom": 0.85,
     "winSharePercent": 100,
     "coinsBasic": 20,
     "coinsOnLoss": 0,
@@ -30,8 +31,10 @@
     "bonusBots": 3,
     "bonusOnlyOnFirstTry": false,
     "revivesPerGame": 1,
+    "reviveOfferSeconds": 8,
     "adSeconds": 15,
     "interstitialAfterGameOver": false,
+    "interstitialSeconds": 5,
     "humanSpeed": 9,
     "turnRate": 380,
     "cellsPerUnit": 3,
@@ -48,7 +51,8 @@
     "showEmptyWidgetSlots": false,
     "firstLaunchWidgetsPerRail": 1,
     "backOfficeUrl": "https://raw.githubusercontent.com/AmitHelfand/territory-io/main/BackOffice/settings_v2.json",
-    "onlineCheckSeconds": 30
+    "onlineCheckSeconds": 30,
+    "bootMaxWaitSeconds": 3
   },
   "crops": {
     "playerCrop": "corn",
@@ -135,6 +139,7 @@
     "goldBenefits": "Gold reward on every level|Claim all levels you already reached|More gems and fuel",
     "endWarningHours": 24,
     "unclaimedAtEnd": "lost",
+    "gracePeriodDays": 2,
     "autoClaimFree": true,
     "levels": [
       {

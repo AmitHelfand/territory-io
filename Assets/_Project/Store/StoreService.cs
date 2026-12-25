@@ -11,6 +11,7 @@ namespace TerritoryIO.V2
     /// </summary>
     public class StoreService
     {
+        /// <summary>Every purchase, in real money, gems or coins: the product or offer id.</summary>
         public event Action<string> OnPurchaseStarted;
         public event Action<string> OnPurchaseSucceeded;
         public event Action<string> OnPurchaseFailed;
@@ -92,12 +93,16 @@ namespace TerritoryIO.V2
             int price = Mathf.RoundToInt(o.price);
             if (!Svc.Currency.TrySpend(cur, price, o.id))
             {
+                OnPurchaseFailed?.Invoke(o.id);
+                Svc.Analytics.Log("purchase_failed", "item", o.id, "price", price, "currency", cur, "reason", "not_enough");
                 done?.Invoke(false, cur == Currency.Gems ? "not_enough_gems" : "not_enough_coins");
                 return;
             }
+            OnPurchaseStarted?.Invoke(o.id);
             Svc.Analytics.Log("purchase_started", "item", o.id, "price", price, "currency", cur);
             Svc.Currency.Grant(o.reward, "store_" + o.id);
             Svc.Analytics.Log("purchase_succeeded", "item", o.id, "price", price, "currency", cur);
+            OnPurchaseSucceeded?.Invoke(o.id);
             done?.Invoke(true, "");
         }
 
@@ -149,6 +154,29 @@ namespace TerritoryIO.V2
                 if (ok) OnPurchaseSucceeded?.Invoke(productId); else { OnPurchaseFailed?.Invoke(productId); Toast.Show("Purchase cancelled. Nothing was charged."); }
                 done?.Invoke(ok);
                 OnChanged?.Invoke();
+            });
+        }
+
+        // ------------------------------------------------------------------ fuel
+        /// <summary>Fills the tank for gems. Returns "" when done, else "tank_full" or "not_enough_gems".</summary>
+        public string RefillFuel()
+        {
+            var b = Svc.Config.balance;
+            int missing = b.fuelMax - Svc.Currency.Get(Currency.Fuel);
+            if (missing <= 0) return "tank_full";
+            if (!Svc.Currency.TrySpend(Currency.Gems, b.fuelRefillGems, "fuel_refill")) return "not_enough_gems";
+            Svc.Currency.Add(Currency.Fuel, missing, "fuel_refill");
+            return "";
+        }
+
+        /// <summary>A rewarded ad for a little fuel.</summary>
+        public void WatchForFuel(Action<bool> done)
+        {
+            Svc.Ads.ShowRewarded("fuel_refill", ok =>
+            {
+                if (ok) Svc.Currency.Add(Currency.Fuel, Svc.Config.balance.fuelAdAmount, "fuel_ad");
+                else Toast.Show(AdFailed("Try again later."));
+                done?.Invoke(ok);
             });
         }
 

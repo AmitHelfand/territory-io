@@ -33,6 +33,8 @@ namespace TerritoryIO.V2
         public event Action OnGoldPassUnlocked;
         public event Action<int, bool> OnRewardClaimed; // level, gold
         public event Action<int> OnSeasonEnded;
+        /// <summary>Rewards kept from the last season were collected or ran out.</summary>
+        public event Action OnGraceChanged;
 
         public IEndlessLoopStrategy Endless = new NoOpEndlessLoopStrategy();
 
@@ -68,14 +70,16 @@ namespace TerritoryIO.V2
         public bool GoldOwned => D.goldPassUntil > time.Now || (D.goldSeason >= 0 && D.goldSeason == CurrentId);
         public TimeSpan GoldLeft => TimeSpan.FromSeconds(Math.Max(0,
             Math.Max(D.goldPassUntil, D.goldSeason >= 0 && D.goldSeason == CurrentId ? TimeService.ToUnix(EndsAt) : 0) - time.Now));
-        /// <summary>True when rewards that were not claimed are lost at the season end.</summary>
-        public bool LosesUnclaimed => cfg.unclaimedAtEnd != "give";
+        public enum AtEnd { Lost, Give, Grace }
+        /// <summary>What happens to rewards that were not claimed when the season ends (back office).</summary>
+        public AtEnd Unclaimed => cfg.unclaimedAtEnd == "give" ? AtEnd.Give : cfg.unclaimedAtEnd == "grace" && cfg.gracePeriodDays > 0 ? AtEnd.Grace : AtEnd.Lost;
         public bool AutoFree => cfg.autoClaimFree;
         public int LevelCount => cfg.levels.Count;
 
         /// <summary>Starts a new season when the old one is over (PRD: progress resets cleanly by season id).</summary>
         public void Refresh()
         {
+            ExpireGrace();
             int id = CurrentId;
             if (D.seasonId == id) return;
             int ended = D.seasonId;
@@ -86,8 +90,13 @@ namespace TerritoryIO.V2
                 int level = Level, open = 0;
                 for (int l = 1; l <= level; l++)
                 {
-                    if (!Claimed(l, false)) { if (LosesUnclaimed) open++; else Give(l, false); }
-                    if (gold && !Claimed(l, true)) { if (LosesUnclaimed) open++; else Give(l, true); }
+                    if (!Claimed(l, false)) open += EndUnclaimed(l, false);
+                    if (gold && !Claimed(l, true)) open += EndUnclaimed(l, true);
+                }
+                if (Unclaimed == AtEnd.Grace)
+                {
+                    D.graceUntil = FirstStart + (ended + 1L) * Length + (long)(cfg.gracePeriodDays * 86400); // from the season's real end, not from today
+                    open += ExpireGrace();
                 }
                 Svc.Analytics.Log("season_ended", "level_reached", level, "gold", gold);
                 if (D.seasonPoints > 0) { D.endedLevel = level; D.endedLost = open; }
@@ -98,6 +107,49 @@ namespace TerritoryIO.V2
             D.claimedGold.Clear();
             save.MarkDirty();
             if (ended >= 0) OnSeasonEnded?.Invoke(ended);
+        }
+
+        /// <summary>One unclaimed reward at the season end. Returns 1 when it is lost.</summary>
+        private int EndUnclaimed(int level, bool gold)
+        {
+            if (Unclaimed == AtEnd.Lost) return 1;
+            if (Unclaimed == AtEnd.Give) { Give(level, gold); return 0; }
+            D.graceRewards.Add(gold ? LevelDef(level).gold : LevelDef(level).free);
+            return 0;
+        }
+
+        // ------------------------------------------------------------------ grace period
+        public int GraceCount => D.graceRewards.Count;
+        public TimeSpan GraceLeft => TimeSpan.FromSeconds(Math.Max(0, D.graceUntil - time.Now));
+
+        /// <summary>Collects the rewards kept from the last season. Returns how many.</summary>
+        public int ClaimGrace()
+        {
+            ExpireGrace();
+            int n = D.graceRewards.Count;
+            if (n == 0) return 0;
+            var list = new List<Reward>(D.graceRewards);
+            D.graceRewards.Clear();
+            foreach (var r in list)
+            {
+                Svc.Currency.Grant(r, "season_grace");
+                Svc.Analytics.Log("reward_claimed", "track", "grace", "type", r.type, "amount", r.amount);
+            }
+            save.MarkDirty();
+            OnGraceChanged?.Invoke();
+            return n;
+        }
+
+        /// <summary>The grace period is over: what was not collected is lost. Returns how many.</summary>
+        private int ExpireGrace()
+        {
+            int n = D.graceRewards.Count;
+            if (n == 0 || time.Now < D.graceUntil) return 0;
+            D.graceRewards.Clear();
+            save.MarkDirty();
+            Svc.Analytics.Log("season_grace_expired", "rewards", n);
+            OnGraceChanged?.Invoke();
+            return n;
         }
 
         /// <summary>Levels reached (0 = none yet).</summary>
@@ -194,7 +246,10 @@ namespace TerritoryIO.V2
             }
         }
 
-        public bool AnyClaimable
+        /// <summary>For the lobby's dot: a reward on the track, or one kept from the last season.</summary>
+        public bool AnyClaimable => GraceCount > 0 || TrackClaimable;
+
+        public bool TrackClaimable
         {
             get
             {
@@ -227,6 +282,15 @@ namespace TerritoryIO.V2
         {
             ProgressToNext(out int have, out int need);
             AddPoints(need - have, "debug");
+        }
+
+        public void DebugJumpTo(int level)
+        {
+            level = Mathf.Min(level, LevelCount);
+            if (level <= Level) return;
+            int sum = 0;
+            for (int l = 1; l <= level; l++) sum += LevelDef(l).points;
+            AddPoints(sum - D.seasonPoints, "debug");
         }
 
         public void DebugEndSeason()

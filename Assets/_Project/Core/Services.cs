@@ -31,6 +31,7 @@ namespace TerritoryIO.V2
         public static IAnalytics Analytics { get; set; } = new LogAnalytics();
         public static OnlineService Online { get; private set; }
         public static ServiceRunner Runner { get; private set; }
+        public static NavigationService Nav { get; } = new NavigationService();
         public static bool Ready { get; private set; }
 
         /// <summary>"A" or "B": this install's A/B test group (PRD TU-4, FB-4).</summary>
@@ -72,7 +73,24 @@ namespace TerritoryIO.V2
             Online.Begin(Config.balance.backOfficeUrl, Config.balance.onlineCheckSeconds);
         }
 
-        /// <summary>Called after the back office values arrived: lets services re-read lists that changed.</summary>
+        /// <summary>Debug panel: a new player, right away, without restarting the game.</summary>
+        public static void ResetSave()
+        {
+            Nav.CloseAll();
+            Time.DebugOffset = TimeSpan.Zero;
+            Save.ResetAll();
+            Currency.StartWallet();
+            Land.StartLand();
+            Season.Refresh();
+            Missions.Refresh();
+            Store.Refresh();
+            Trading.Refresh();
+            LiveOps.Refresh();
+            ApplyFeel();
+            Save.SaveNow();
+            Scenes.Load(Scenes.Lobby);
+        }
+
         /// <summary>Sound and vibration: the player's choice in Settings.</summary>
         private static void ApplyFeel()
         {
@@ -80,6 +98,7 @@ namespace TerritoryIO.V2
             Sfx.Enabled = Save.Data.sound;
         }
 
+        /// <summary>Called after the back office values arrived: lets services re-read lists that changed.</summary>
         public static void ConfigChanged()
         {
             Config.EnsureDefaults();

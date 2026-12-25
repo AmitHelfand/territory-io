@@ -17,10 +17,10 @@ namespace TerritoryIO.V2
         {
 #if ENABLE_INPUT_SYSTEM
             var kb = UnityEngine.InputSystem.Keyboard.current;
-            if (kb != null && kb.f1Key.wasPressedThisFrame && Debug.isDebugBuild && FindObjectOfType<DebugPanel>() == null) Create<DebugPanel>().Init();
+            if (kb != null && kb.f1Key.wasPressedThisFrame && Debug.isDebugBuild && !Svc.Nav.IsOpen<DebugPanel>()) Show();
             // on a phone (development builds only): touch the screen with 4 fingers, or Settings > Debug panel
             var ts = UnityEngine.InputSystem.Touchscreen.current;
-            if (ts != null && Debug.isDebugBuild && FindObjectOfType<DebugPanel>() == null)
+            if (ts != null && Debug.isDebugBuild && !Svc.Nav.IsOpen<DebugPanel>())
             {
                 int down = 0, started = 0;
                 foreach (var t in ts.touches)
@@ -28,13 +28,15 @@ namespace TerritoryIO.V2
                     if (t.press.isPressed) down++;
                     if (t.press.wasPressedThisFrame) started++;
                 }
-                if (down >= 4 && started > 0) Create<DebugPanel>().Init();
+                if (down >= 4 && started > 0) Show();
             }
 #elif ENABLE_LEGACY_INPUT_MANAGER
-            if (Debug.isDebugBuild && FindObjectOfType<DebugPanel>() == null && (Input.GetKeyDown(KeyCode.F1) || (Input.touchCount >= 4 && Input.GetTouch(Input.touchCount - 1).phase == TouchPhase.Began)))
-                Create<DebugPanel>().Init();
+            if (Debug.isDebugBuild && !Svc.Nav.IsOpen<DebugPanel>() && (Input.GetKeyDown(KeyCode.F1) || (Input.touchCount >= 4 && Input.GetTouch(Input.touchCount - 1).phase == TouchPhase.Began)))
+                Show();
 #endif
         }
+
+        public static void Show() => Svc.Nav.Open<DebugPanel>(p => p.Init());
 
         public void Init()
         {
@@ -69,6 +71,8 @@ namespace TerritoryIO.V2
             Section("Season pass");
             Add("+100 season points", () => Svc.Season.AddPoints(100, "debug"));
             Add("Jump to the next season level", () => Svc.Season.DebugNextLevel());
+            Add("Jump to season level 10", () => Svc.Season.DebugJumpTo(10));
+            Add("Jump to the last season level", () => Svc.Season.DebugJumpTo(Svc.Season.LevelCount));
             Add("Complete all missions", () => Svc.Missions.DebugCompleteAll());
             Add("Force daily reset", () => Svc.Missions.ForceReset());
             Add("Force season end", () => Svc.Season.DebugEndSeason());
@@ -86,14 +90,18 @@ namespace TerritoryIO.V2
             Add("Rotate daily promo (+1 day)", () => Svc.Store.DebugRotatePromo());
             Add("Toggle offline mode", () => { Svc.Online.ForcedOffline = !Svc.Online.ForcedOffline; Svc.Online.CheckNow(); Say("Offline forced: " + Svc.Online.ForcedOffline); });
             Add("Next purchase FAILS", () => { if (Svc.Purchases is MockPurchaseService m) m.FailNext = true; });
+            Add("Next purchase SUCCEEDS", () => { if (Svc.Purchases is MockPurchaseService m) m.FailNext = false; });
             Add("Store prices unavailable (on/off)", () => { if (Svc.Purchases is MockPurchaseService m) { m.PricesUnavailable = !m.PricesUnavailable; Svc.Save.Data.priceCache.Clear(); Say("Prices unavailable: " + m.PricesUnavailable); } });
             Add("Toggle owned gold pass", () => { Svc.Season.DebugToggleGold(); Say("Gold pass owned: " + Svc.Season.GoldOwned); });
             Add("Free gems slot: back to step 1", () => Svc.Store.DebugResetFreeGems());
             Add("Next ad FAILS", () => { if (Svc.Ads is SharedAdService a) a.FailNext = true; });
 
+            Section("Trading");
+            Add("New orders now", () => Svc.Trading.DebugNewOrders());
+
             Section("Metrics and tuning");
-            Add("Metrics: dashboard, games and logs, A/B", () => { Close(); Create<MetricsScreen>().Init(); });
-            Add("Metrics: bot simulation", () => { Close(); Create<MetricsScreen>().Init(3); });
+            Add("Metrics: dashboard, games and logs, A/B", () => { Close(); Svc.Nav.Open<MetricsScreen>(p => p.Init()); });
+            Add("Metrics: bot simulation", () => { Close(); Svc.Nav.Open<MetricsScreen>(p => p.Init(3)); });
             Add("Toggle round debug overlay", () => { Svc.Config.metrics.debugOverlay = !Svc.Config.metrics.debugOverlay; Say("Overlay: " + Svc.Config.metrics.debugOverlay); });
             Add("Analytics: last 25 events", () => { if (Svc.Analytics is LogAnalytics l) Say(string.Join("\n", l.Recent.GetRange(Mathf.Max(0, l.Recent.Count - 25), Mathf.Min(25, l.Recent.Count)))); });
 
@@ -111,7 +119,7 @@ namespace TerritoryIO.V2
             }
 
             Section("Save");
-            Add("RESET SAVE (start over)", () => { Svc.Save.ResetAll(); Say("Save reset. Restart the game."); });
+            Add("RESET SAVE (start over)", Svc.ResetSave);
             Say($"Save file: {Svc.Save.FilePath}\nBack office: {Svc.Online.LastStatus}");
             Open();
         }

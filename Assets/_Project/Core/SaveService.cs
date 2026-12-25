@@ -55,6 +55,9 @@ namespace TerritoryIO.V2
         public int endedLevel = -1; // level reached in the season that ended, until the player was told (-1 = nothing to tell)
         public int endedLost;       // rewards of that season that were not claimed in time
 
+        public List<Reward> graceRewards = new List<Reward>(); // unclaimed rewards of the last season that can still be collected
+        public long graceUntil;
+
         // tiers (lobby Tiers button dot)
         public int tierSeen;
 

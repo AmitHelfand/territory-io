@@ -36,13 +36,13 @@ namespace TerritoryIO.V2
         private float zoom = 1f;
         private bool needsSort;
 
-        public static LandView Build(RectTransform parent, LobbyScene lobby)
+        public static LandView Build(RectTransform parent, LobbyScene lobby, float bottom = 300f)
         {
             var go = new GameObject("Land", typeof(RectTransform), typeof(Image), typeof(ScrollRect), typeof(RectMask2D));
             var rt = (RectTransform)go.transform;
             rt.SetParent(parent, false);
             rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
-            rt.offsetMin = new Vector2(0, 300); rt.offsetMax = new Vector2(0, -170);
+            rt.offsetMin = new Vector2(0, bottom); rt.offsetMax = new Vector2(0, -170);
             go.GetComponent<Image>().color = new Color(0, 0, 0, 0.001f);
             var v = go.AddComponent<LandView>();
             v.lobby = lobby;
@@ -127,7 +127,7 @@ namespace TerritoryIO.V2
             BuildFarmyard();
             content.anchoredPosition = Vector2.zero; // start on the farmyard
             gameObject.AddComponent<LandZoom>().Init(this);
-            SetZoom(Mathf.Clamp(0.85f, Svc.Config.balance.landMinZoom, Svc.Config.balance.landMaxZoom));
+            SetZoom(Mathf.Clamp(Svc.Config.balance.landStartZoom, Svc.Config.balance.landMinZoom, Svc.Config.balance.landMaxZoom));
             Refresh();
         }
 
