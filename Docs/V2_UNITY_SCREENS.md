@@ -47,16 +47,19 @@ unless written. Position and size are in reference pixels.
 | Land / Content | 0.5, 0.5 | | 0, 0 | 3620 x 2300, scale 0.85 (`landStartZoom`) |
 | SafeArea / TopBar | stretch on top | 0.5, 1 | 0, 0 | full width x 170 |
 | TopBar / Row | 0.5, 0.5 | | 0, 0 | 1080 x 170 |
-| Row / Pill_Coins, Pill_Gems, Pill_Fuel | 0.5, 1 | | -390 / -80 / 230, -37 | 270 x 96 |
-| Row / Settings button | 1, 1 | 0.5, 0.5 | -75, -85 | 120 x 120 |
+| Row / Pill_Coins, Pill_Gems, Pill_Fuel | 0.5, 1 | | -396 / -92 / 212, -37 | 262 x 96 |
+| Row / Settings button | 1, 1 | 0.5, 0.5 | -79, -85 | 120 x 120 |
 | SafeArea / LeftRail | 0, 1 | 0.5, 1 | 100, -330 | 180 x 640 |
 | SafeArea / RightRail | 1, 1 | 0.5, 1 | -100, -330 | 180 x 640 |
 | Rail / Widget 1, 2, 3 | 0.5, 1 | | 0, -100 / -310 / -520 | 170 x 170 |
 | Widget / Timer | 0.5, 0 | | 0, -14 | 150 x 46 |
 | Widget / Dot | 1, 1 | | -6, -6 | 44 x 44 |
 | SafeArea / BottomBar | 0.5, 0 | | 0, -20 | 1120 x 330 |
-| BottomBar / Store, Season, Trading, Tiers | 0.5, 0 | | -440 / -270 / 270 / 440, 160 | 160 x 190 |
+| BottomBar / Store, Season, Trading, Tiers | 0.5, 0 | | -448 / -280 / 280 / 448, 160 | 150 x 190 |
 | BottomBar / PLAY | 0.5, 0 | | 0, 170 | 360 x 250 |
+
+A widget is a wooden sign on two ropes: the picture sits on a 140 x 100 plate in the widget's own colour.
+The dot shows a number when more than one thing can wait (Season).
 
 On tall, narrow phones the top and bottom bars get smaller together so nothing is cut off at the sides.
 
@@ -111,7 +114,29 @@ A crate: picture area 239 x 190 at the top, amount 251 x 60, price button 241 x 
 216 from one to the next: free reward on top (184 x 216 at y 172), level badge in the middle, gold reward below (184 x 216 at y -172).
 Below it, **Claim all** and **Unlock**: anchor 0.5, 0, position -245 / 245, 190, size 450 x 130.
 
-## 7. Reusable views
+## 7. Round (`Round/RoundHud.cs`)
+
+| Object | Anchor | Pivot | Position | Size |
+|---|---|---|---|---|
+| SharePill (land %) | 0, 1 | same | 30, -30 | 300 x 110 |
+| TimerPill (when there is a clock) | 0.5, 1 | same | 0, -30 | 250 x 110 |
+| Button_Pause | 1, 1 | same | -30, -30 | 110 x 110 |
+| KillsPill | 0, 1 | same | 30, -160 | 170 x 76 |
+| TopThree (three biggest lands) | 1, 1 | same | -30, -160 | 370 x 170 |
+| EventLine (live events) | 0.5, 1 | same | 0, -346 with the top three, -170 without | 820 x 80 |
+
+In a live event the pills, the event line and the results ribbon take the event's own colour.
+
+## 8. Style rules built into the shared parts (`UI/Ui.cs`, `UI/Theme.cs`)
+
+- **Colours and fonts** come only from the theme: sheet **Main**, section `theme`, in the version 2 Excel. Screens hold no colour codes.
+- **Text** is never smaller than 28 (`Ui.MinText`). Text that shrinks to fit stops there. Numbers use the display font.
+- **Tap area** is at least 132 x 132 (`Ui.MinTap`). A smaller button gets a bigger invisible area around it (`Ui.GrowTap`), and it never covers its neighbour.
+- **Gaps** between things you can tap: at least 16.
+- **Green** is only for the main action of a screen. Things that open a screen, and tabs, are blue. Purple always means an ad.
+- **Floating parts** (pills, toasts) have a drop shadow and a light top edge (`Ui.Float`).
+
+## 9. Reusable views
 
 | View | File | What it shows |
 |---|---|---|
@@ -122,7 +147,7 @@ Below it, **Claim all** and **Unlock**: anchor 0.5, 0, position -245 / 245, 190,
 | `CountdownView`, `PriceView` | UI/Views.cs | a clock that calls back at zero; a price with a loading state |
 | `Toast` (the prompts' ToastView) | UI/Toast.cs | a short message |
 
-## 8. Events in the code
+## 10. Events in the code
 
 | Script | Events |
 |---|---|
@@ -140,7 +165,7 @@ Below it, **Claim all** and **Unlock**: anchor 0.5, 0, position -245 / 245, 190,
 
 Red dots read these: `Svc.Season.AnyClaimable`, `Svc.Missions.AnyClaimable`, `Svc.Progress.HasNewTier`, `Svc.Store.HasDot`.
 
-## 9. Analytics names (written to the log for now)
+## 11. Analytics names (written to the log for now)
 
 - **Lobby**: `lobby_opened`, `play_pressed`, `nav_button_pressed`, `currency_tapped`, `currency_changed`, `widget_shown`, `widget_clicked`,
   `fuel_empty_popup_shown`, `land_tile_unlocked`, `field_harvested`, `settings_opened`, `tiers_opened`

@@ -329,7 +329,7 @@ namespace TerritoryIO.V2
                 list.Add(new WidgetItem
                 {
                     Id = id, Icon = icons[i % 3], Label = side == "left" ? "Event " + (i + 1) : "Offer " + (i + 1),
-                    Color = i == 0 ? Theme.Wheat : Theme.Hex("#4DA6F5"), Ends = i % 2 == 0 ? Svc.Time.UtcNow.AddHours(3 + i) : (DateTime?)null,
+                    Color = i == 0 ? Theme.Wheat : Theme.Info, Ends = i % 2 == 0 ? Svc.Time.UtcNow.AddHours(3 + i) : (DateTime?)null,
                     Dot = i == 1, OnClick = () => Toast.Show("Placeholder: " + id),
                 });
             }

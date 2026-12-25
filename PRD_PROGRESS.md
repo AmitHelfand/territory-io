@@ -14,6 +14,8 @@ and checks that every requirement in it works in the game (version 2, `Assets/_P
 
 **Part 2 (Unity prompts)**: Architecture, Lobby, Season Pass, Store, and the Store update. Checked together, see [Part 2](#part-2-unity-prompts). Waiting for Amit to try it in Unity.
 
+**Part 3 (framework, style guide, teardown)**: checked together, see [Part 3](#part-3-framework-style-guide-and-paperio-2-teardown). Waiting for Amit to try it in Unity.
+
 ## Chapter 1: Lobby Screen
 
 Checked section by section against the PRD text as written (PRD app, "PRD: Lobby Screen", Draft v1).
@@ -510,3 +512,75 @@ Every screen and rule ran outside Unity with a small stand-in for the engine, on
 | As many revives as the player wants, one ad each | `revivesPerGame` 1 -> 999 in sheets Main and Difficulty. Events: unchanged (1 in Race, Maze, Tournament; none in Survivor, Team Battle) |
 | Touching the map edge does not kill | Already so in main levels (`balance.bordersKill` = No). Race and Maze edges still kill (RC-4, MZ-2) |
 | Bug: Trading on the results screen, or closing the app, lost the bonus level and its coins | Fixed: the bonus level waits in the save; PLAY opens it, with no fuel |
+
+---
+
+## Part 3: framework, style guide and paper.io 2 teardown
+
+Asked for on 2026-12-25. Three PRD sections: a way of working (framework), the look of the game (style guide), and
+notes about another game (teardown). Only the style guide changes the game itself. Preview: `Docs/v2-part3-preview.png`.
+
+### UI Theme and Style Guide
+| Section | Status |
+|---|---|
+| 1 Principle: a warm farm, original art | Done in Part 1 |
+| 2 Colour tokens, "no hardcoded colors in screens" | Fixed: many screens had their own colour codes. All of them now come from the theme, with 16 new values in the Excel (sheet Main, `theme`) |
+| 2.2 Button colours | Fixed: tabs and "+" were green. Now blue, because they only open something |
+| 2.3 Each currency keeps one colour | Fixed: on buttons the coin, gem and fuel icons were white |
+| 3 Shapes: shadow, light top edge, ribbon titles | Added to pills, toasts and team boards. Ribbons have folded ends |
+| 4 Text at least 28 px, numbers in the display font | Fixed: some text went down to 16 px |
+| 5 Counters, pop-ups, progress bars, crates | Done in Part 1 |
+| 5 Notification dot with a number | Added on Season: how many rewards are waiting |
+| 5 Lobby widgets as wooden signs | Fixed: they were plain coloured squares |
+| 5 Locked items: grey with a padlock | Fixed for gold rewards in the season |
+| 6 Tap area at least 132 px, gaps at least 16 px | Fixed: small buttons have a bigger invisible area around them |
+| 6 One green button per screen | Fixed, see "Differences" for lists |
+| 7 Motion, sound, never block the player | Done in Part 1. Fixed: opening a reward can now be skipped with a tap |
+| 8 One icon set | Added close, pause, plus and minus (they were letters). The flag was redrawn |
+| 9 Round: thick rounded trail in a lighter tint | Fixed: the trail was a thin line of squares |
+| 9 Round: HUD like the lobby | Fixed: kills and the top three were loose text. Now they sit on pills |
+| 10 Event colour on the widget and in the round | Widget: Part 1. Added in the round: frames, event line, results ribbon |
+| 11 Not by colour alone, sound and vibration switches | Done in Part 1 |
+| 12 One theme for everything | Done: a section of `V2Config`, filled from the Excel |
+
+### Game Development Framework
+The working tables are in one place: https://claude.ai/artifact/C9REHwRkXzVg37HNjwvFF2
+
+| The PRD asks for | Status |
+|---|---|
+| Ideas with a score, Features, Tasks, Experiments, Creatives, KPI targets, Decision log | Built, one tab each |
+| Every feature links to a metric | Done for 18 features. The metric is a suggestion |
+| Every stage has a gate, set before building | Suggested numbers with a published source. **Not confirmed yet** |
+| Competitor table | 5 games. Items that were not checked are marked "To check" |
+| Budget for the first creative test, date for the prototype | Open, in the first tab |
+
+**Out of order:** the framework tests ads (stage 2) before the game is built (stages 3 and 4). The game was built first.
+So the next useful step is the small ad test, with real footage of the game.
+
+### paper.io 2 Teardown
+Background, not a list of requirements. What it says, next to our game:
+
+| Teardown | Our game |
+|---|---|
+| Land adds up over tries, bonus level after 100% in one try | The same |
+| Revive for an ad, once per game | No limit, one ad each (Amit, 2026-12-25) |
+| Touching the border kills | Does not kill in main levels (Amit, 2026-12-25) |
+| Losing gives no coins (assumed) | The same: `balance.coinsOnLoss` = 0 (confirmed by Amit, 2026-12-25) |
+| Banner always on, ads in the middle of a game | None, on purpose: the teardown calls this "a gap to design around". Interstitial after a round exists and is off |
+| "Start x5 Bigger" for an ad, skins, leagues | Not built, no PRD chapter asks for them. In the Ideas tab with a score |
+| No Ads purchase | Not built. The setting `store.noAdsOffer` is there for later, no screen shows it yet |
+| Metrics for difficulty and excitement | Done in chapter 6 |
+| Tagging 10 to 15 videos | A tab with the columns is ready (Footage). The videos were not watched |
+
+### Differences between the style guide and the game (kept on purpose)
+| The guide says | The game | Why |
+|---|---|---|
+| One green button per screen | Lists repeat it: Sell, Deliver, prices in the store | It is the same main action for each item |
+| TextMeshPro, prefabs, 9-slice files, icon atlases | Built-in Text, UI and icons made by code | Same as Part 2: nothing to import or connect by hand |
+| Art source, mascot, music | Open | The guide leaves them open too |
+
+### How it was checked
+- Every screen was measured by a script against the guide: text size, tap area, gaps, green buttons, contrast.
+- The same checks as in the earlier parts ran on 1080x1920 and 1080x2400: 319 checks on each size, all pass.
+- The code compiles against Unity's own library (2020.3), with no errors in version 2.
+- **Not run in the real Unity editor yet.**

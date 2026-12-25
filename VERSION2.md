@@ -114,6 +114,7 @@ All are values in the version 2 Excel, so you can change them without code:
 | Lobby rails on first launch (PRD: "mostly empty") | 1 widget per rail until the first game | `balance.firstLaunchWidgetsPerRail` |
 | Gold Pass price and length | $5.00, 7 days | `season.goldPassPrice`, `goldPassDays` |
 | Store prices not loaded | try again every 3 seconds | `store.priceRetrySeconds` |
+| Colours and fonts of every screen | the style guide's | `theme.*` |
 | Farmyard in the middle of the land | 2 x 2 tiles | `balance.landYardSize` |
 
 ## Not real yet (needs accounts or decisions)

@@ -13,12 +13,12 @@ namespace TerritoryIO.V2
         {
             float w = holder.sizeDelta.x, textW = w - 170 - 250;
             var state = (MissionStatus)m.state;
-            var row = Ui.Box(holder, "Box", Ui.Center, Vector2.zero, holder.sizeDelta, state == MissionStatus.Claimed ? Theme.Hex("#E3F5D3") : Theme.Hex("#FFFBEF"), 4f);
+            var row = Ui.Box(holder, "Box", Ui.Center, Vector2.zero, holder.sizeDelta, state == MissionStatus.Claimed ? Theme.PaperGreen : Theme.Paper, 4f);
             bool farm = m.category == "farming";
             string icon = m.category == "combat" ? "skull" : m.category == "territory" ? "flag" : farm ? "crop_dot" : "star";
-            Ui.Icon(row, Icons.Get(icon, farm ? Theme.Hex("#F5D547") : Theme.Hex("#4DA6F5")), new Vector2(0, 0.5f), new Vector2(26, 0), 116);
+            Ui.Icon(row, Icons.Get(icon, farm ? Theme.Hex(Svc.Config.crops.Get("corn").color) : Theme.Info), new Vector2(0, 0.5f), new Vector2(26, 0), 116);
             var text = Ui.Ink(row, m.text, 38, new Vector2(0, 1), new Vector2(165, -20), new Vector2(textW, 100), TextAnchor.MiddleLeft, false);
-            text.resizeTextForBestFit = true; text.resizeTextMinSize = 26; text.resizeTextMaxSize = 38;
+            text.resizeTextForBestFit = true; text.resizeTextMinSize = Ui.MinText; text.resizeTextMaxSize = 38;
             var bar = Ui.Bar(row, new Vector2(0, 0), new Vector2(165, 32), new Vector2(textW, 48), Theme.Grass);
             Ui.SetBar(bar, (float)m.progress / Mathf.Max(1, m.target));
             Ui.Label(bar.parent, $"{m.progress}/{m.target}", 30, Theme.White, Ui.Center, Vector2.zero, new Vector2(300, 46));
@@ -48,7 +48,7 @@ namespace TerritoryIO.V2
             var def = S.LevelDef(level);
             var r = gold ? def.gold : def.free;
             bool claimed = S.Claimed(level, gold), can = S.CanClaim(level, gold), locked = gold && !S.GoldOwned;
-            var box = Ui.Box(parent, (gold ? "Gold" : "Free") + level, Ui.Center, pos, new Vector2(184, 216), claimed ? Theme.Hex("#CFE8B8") : Back(gold), 4f);
+            var box = Ui.Box(parent, (gold ? "Gold" : "Free") + level, Ui.Center, pos, new Vector2(184, 216), claimed ? Theme.PaperGreenDeep : locked ? Theme.Disabled : Back(gold), 4f);
             Ui.Icon(box, Icons.ForReward(r), Ui.Top, new Vector2(0, -14), 100);
             Ui.Ink(box, "x" + Fmt.Num(r.amount), 36, Ui.Top, new Vector2(0, -114), new Vector2(170, 46), TextAnchor.MiddleCenter, false);
             if (claimed) Ui.Label(box, "DONE", 34, Theme.GrassDark, Ui.Bottom, new Vector2(0, 8), new Vector2(170, 46), TextAnchor.MiddleCenter, false, false);
@@ -70,14 +70,14 @@ namespace TerritoryIO.V2
         /// <summary>The small preview in the "next rewards" row.</summary>
         public static RewardView Small(RectTransform parent, Reward r, bool gold, Vector2 pos, float width)
         {
-            var cell = Ui.Box(parent, gold ? "Gold" : "Free", Ui.Bottom, pos, new Vector2(width, 104), Back(gold), 3f, true);
+            var cell = Ui.Box(parent, gold ? "Gold" : "Free", Ui.Bottom, pos, new Vector2(width, 104), gold && !Svc.Season.GoldOwned ? Theme.Disabled : Back(gold), 3f, true);
             Ui.Icon(cell, Icons.ForReward(r), Ui.Top, new Vector2(0, -6), 58);
             Ui.Ink(cell, "x" + Fmt.Num(r.amount), 28, Ui.Bottom, new Vector2(0, 4), new Vector2(width - 4, 36), TextAnchor.MiddleCenter, false);
             if (gold && !Svc.Season.GoldOwned) Ui.Icon(cell, Icons.Get("lock", Theme.Wood), new Vector2(1, 1), new Vector2(4, 4), 40);
             return cell.gameObject.AddComponent<RewardView>();
         }
 
-        private static Color Back(bool gold) => gold ? Theme.Hex("#FBE7A1") : Theme.Hex("#E3F5D3");
+        private static Color Back(bool gold) => gold ? Theme.PaperGold : Theme.PaperGreen;
     }
 
     /// <summary>One level of the track (0 = the start sign): a badge on the progress line, the free reward above, the gold one below.</summary>

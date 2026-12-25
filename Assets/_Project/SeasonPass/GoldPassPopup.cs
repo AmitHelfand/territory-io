@@ -21,7 +21,7 @@ namespace TerritoryIO.V2
             int now = S.GoldWaiting;
             if (now > 0)
             {
-                var strip = Ui.Box(inside, "Now", Ui.Top, new Vector2(0, -545), new Vector2(700, 90), Theme.Hex("#FBE7A1"), 4f, true);
+                var strip = Ui.Box(inside, "Now", Ui.Top, new Vector2(0, -545), new Vector2(700, 90), Theme.PaperGold, 4f, true);
                 Ui.Ink(strip, $"Opens now: {now} gold {(now == 1 ? "reward" : "rewards")}", 40, Ui.Center, Vector2.zero, new Vector2(680, 80), TextAnchor.MiddleCenter, false);
             }
             Ui.Ink(inside, $"Valid for {S.GoldDays:0.#} days", 36, Ui.Top, new Vector2(0, -660), new Vector2(700, 60));

@@ -249,6 +249,17 @@ namespace TerritoryIO.V2
         /// <summary>For the lobby's dot: a reward on the track, or one kept from the last season.</summary>
         public bool AnyClaimable => GraceCount > 0 || TrackClaimable;
 
+        /// <summary>The number on the lobby's dot.</summary>
+        public int ClaimableCount
+        {
+            get
+            {
+                int n = GraceCount;
+                for (int l = 1; l <= Level; l++) n += (CanClaim(l, false) ? 1 : 0) + (CanClaim(l, true) ? 1 : 0);
+                return n;
+            }
+        }
+
         public bool TrackClaimable
         {
             get

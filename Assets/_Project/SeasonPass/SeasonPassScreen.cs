@@ -47,8 +47,8 @@ namespace TerritoryIO.V2
             barText = Ui.Label(levelBar.parent, "", 34, Theme.White, Ui.Center, Vector2.zero, new Vector2(W - 310, 60));
             next = Holder(panel, "Next", Ui.Bottom, new Vector2(0, 16), new Vector2(W - 40, 170));
 
-            tabMissions = Ui.Button(card, "Daily Missions", ButtonStyle.Primary, Ui.Top, new Vector2(-W * 0.25f, -HeaderH + 10), new Vector2(W * 0.5f - 10, 100), () => Show(true), 42);
-            tabTrack = Ui.Button(card, "Rewards", ButtonStyle.Secondary, Ui.Top, new Vector2(W * 0.25f, -HeaderH + 10), new Vector2(W * 0.5f - 10, 100), () => Show(false), 42);
+            tabMissions = Ui.Button(card, "Daily Missions", ButtonStyle.Secondary, Ui.Top, new Vector2(-W * 0.25f, -HeaderH + 10), new Vector2(W * 0.5f - 16, 100), () => Show(true), 42);
+            tabTrack = Ui.Button(card, "Rewards", ButtonStyle.Wood, Ui.Top, new Vector2(W * 0.25f, -HeaderH + 10), new Vector2(W * 0.5f - 16, 100), () => Show(false), 42);
 
             bodyH = size.y - HeaderH - 130;
             body = Ui.Box(card, "Body", Ui.Bottom, new Vector2(0, 28), new Vector2(W, bodyH), Theme.Cream, 4f);
@@ -118,7 +118,7 @@ namespace TerritoryIO.V2
         {
             var b = Ui.Box(panel, "Badge", anchor, pos, new Vector2(110, 84), color, 4f, true);
             var t = Ui.Label(b, "", 48, Theme.White, Ui.Center, Vector2.zero, new Vector2(104, 80));
-            t.resizeTextForBestFit = true; t.resizeTextMinSize = 24; t.resizeTextMaxSize = 48;
+            t.resizeTextForBestFit = true; t.resizeTextMinSize = Ui.MinText; t.resizeTextMaxSize = 48;
             return t;
         }
 
@@ -140,8 +140,8 @@ namespace TerritoryIO.V2
             dirty = false;
             online = Svc.Online.IsOnline;
             endingSoon = Svc.Season.EndingSoon;
-            tabMissions.SetStyle(missions ? ButtonStyle.Primary : ButtonStyle.Wood);
-            tabTrack.SetStyle(missions ? ButtonStyle.Wood : ButtonStyle.Primary);
+            tabMissions.SetStyle(missions ? ButtonStyle.Secondary : ButtonStyle.Wood);
+            tabTrack.SetStyle(missions ? ButtonStyle.Wood : ButtonStyle.Secondary);
             GoldCorner();
             NextRewards();
 
@@ -194,7 +194,7 @@ namespace TerritoryIO.V2
             Empty(goldCorner);
             if (Svc.Season.GoldOwned)
             {
-                var box = Ui.Box(goldCorner, "Owned", Ui.Center, Vector2.zero, new Vector2(270, 100), Theme.Hex("#F9D349"), 4f);
+                var box = Ui.Box(goldCorner, "Owned", Ui.Center, Vector2.zero, new Vector2(270, 100), Theme.Premium, 4f);
                 Ui.Icon(box, Icons.Get("pass", Theme.Wheat), new Vector2(0, 0.5f), new Vector2(14, 0), 76);
                 Ui.Label(box, "GOLD", 46, Theme.White, new Vector2(1, 0.5f), new Vector2(-14, 0), new Vector2(166, 80));
             }
@@ -217,7 +217,7 @@ namespace TerritoryIO.V2
             {
                 int level = first + i;
                 var def = S.LevelDef(level);
-                var box = Ui.Box(next, "Next" + level, new Vector2(0, 0.5f), new Vector2(i * (w + 16), 0), new Vector2(w, 166), i == 0 ? Theme.Hex("#D5EFEB") : Theme.Hex("#FFFBEF"), 4f, true);
+                var box = Ui.Box(next, "Next" + level, new Vector2(0, 0.5f), new Vector2(i * (w + 16), 0), new Vector2(w, 166), i == 0 ? Theme.PaperTeal : Theme.Paper, 4f, true);
                 Ui.Ink(box, i == 0 ? "Next: level " + level : "Level " + level, 28, Ui.Top, new Vector2(0, -8), new Vector2(w - 10, 40), TextAnchor.MiddleCenter, false);
                 RewardView.Small(box, def.free, false, new Vector2(-w * 0.25f + 4, 10), w * 0.5f - 20);
                 RewardView.Small(box, def.gold, true, new Vector2(w * 0.25f - 4, 10), w * 0.5f - 20);
@@ -261,7 +261,7 @@ namespace TerritoryIO.V2
             y -= 56;
             const float labels = 120f;
             Ui.Label(body, "FREE", 40, Theme.GrassDark, new Vector2(0, 1), new Vector2(10, y - 110), new Vector2(labels, 60), TextAnchor.MiddleCenter, false, false);
-            Ui.Label(body, "GOLD", 40, Theme.Hex("#C98500"), new Vector2(0, 1), new Vector2(10, y - TrackH + 170), new Vector2(labels, 60), TextAnchor.MiddleCenter, false, false);
+            Ui.Label(body, "GOLD", 40, Theme.GoldText, new Vector2(0, 1), new Vector2(10, y - TrackH + 170), new Vector2(labels, 60), TextAnchor.MiddleCenter, false, false);
 
             var content = Ui.ScrollList(body, new Vector2(1, 1), new Vector2(-12, y), new Vector2(W - labels - 26, TrackH + 20), LevelNodeView.Gap, out var scroll, true);
             trackContent = content;

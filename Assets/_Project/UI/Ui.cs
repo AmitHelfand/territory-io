@@ -18,13 +18,17 @@ namespace TerritoryIO.V2
         public static readonly Vector2 Top = new Vector2(0.5f, 1f);
         public static readonly Vector2 Bottom = new Vector2(0.5f, 0f);
 
+        /// <summary>Style guide 4 and 6: the smallest text, and the smallest area a finger has to hit (about 48 dp).</summary>
+        public const int MinText = 28;
+        public const float MinTap = 132f;
+
         private static Font display, body;
 
         public static Font Display
         {
             get
             {
-                if (display == null) display = Resources.Load<Font>("Fonts/LilitaOne-Regular");
+                if (display == null) display = Resources.Load<Font>("Fonts/" + Theme.DisplayFont);
                 if (display == null) display = TerritoryIO.View.UiKit.Font;
                 return display;
             }
@@ -34,7 +38,7 @@ namespace TerritoryIO.V2
         {
             get
             {
-                if (body == null) body = Resources.Load<Font>("Fonts/Nunito-Bold");
+                if (body == null) body = Resources.Load<Font>("Fonts/" + Theme.BodyFont);
                 if (body == null) body = Display;
                 return body;
             }
@@ -115,6 +119,48 @@ namespace TerritoryIO.V2
             return rt;
         }
 
+        /// <summary>Style guide 3: a drop shadow under something that floats, and a light line along its top edge.</summary>
+        public static RectTransform Float(RectTransform box, bool shine = true, float drop = 8f)
+        {
+            var s = box.gameObject.AddComponent<Shadow>();
+            var c = Theme.Outline; c.a = 0.35f;
+            s.effectColor = c;
+            s.effectDistance = new Vector2(0, -drop);
+            if (!shine) return box;
+            var line = Image(box, "Shine", new Color(1, 1, 1, 0.35f), Icons.RoundedSmall).rectTransform;
+            line.anchorMin = new Vector2(0, 1); line.anchorMax = new Vector2(1, 1); line.pivot = new Vector2(0.5f, 1);
+            line.offsetMin = new Vector2(24, -17); line.offsetMax = new Vector2(-24, -9);
+            return box;
+        }
+
+        /// <summary>A pill of the round HUD: cream, floating; in a live event with a frame in the event's colour (style guide 10).</summary>
+        public static RectTransform HudPill(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size, Color? accent)
+        {
+            var box = Box(parent, name, anchor, pos, size, accent ?? Theme.Cream);
+            Float(box, accent == null);
+            if (accent != null) Stretch(Image(box, "Inner", Theme.Cream, Icons.Rounded).rectTransform, 13f);
+            return box;
+        }
+
+        /// <summary>
+        /// Makes the area that reacts to a finger at least MinTap wide and high, without changing how the button looks.
+        /// The picture part of the button passes its taps up to the button, so this invisible child is enough.
+        /// </summary>
+        private static RectTransform HitArea(RectTransform button, Vector2 size)
+        {
+            float x = Mathf.Max(0, (MinTap - size.x) * 0.5f), y = Mathf.Max(0, (MinTap - size.y) * 0.5f);
+            if (x <= 0 && y <= 0) return null;
+            var hit = Image(button, "Hit", new Color(0, 0, 0, 0));
+            hit.raycastTarget = true;
+            Stretch(hit.rectTransform);
+            hit.rectTransform.offsetMin = new Vector2(-x, -y);
+            hit.rectTransform.offsetMax = new Vector2(x, y);
+            return hit.rectTransform;
+        }
+
+        /// <summary>The same for a box that is made tappable by hand.</summary>
+        public static void GrowTap(RectTransform box) => HitArea(box, box.sizeDelta);
+
         public static Color FaceColor(RectTransform box) => box.Find("Face") is Transform f ? f.GetComponent<Image>().color : box.GetComponent<Image>().color;
 
         public static void SetFace(RectTransform box, Color c)
@@ -175,6 +221,9 @@ namespace TerritoryIO.V2
             var hit = root.GetComponent<Image>();
             hit.sprite = Icons.Rounded; hit.type = UnityEngine.UI.Image.Type.Sliced; hit.color = Theme.Outline;
 
+            Float(rt, false, 7f);
+            var hitArea = HitArea(rt, size);
+
             var edgeImg = Image(rt, "Edge", edge, Icons.Rounded);
             Stretch(edgeImg.rectTransform, 5f);
             var faceImg = Image(rt, "Face", face, Icons.Rounded);
@@ -188,14 +237,14 @@ namespace TerritoryIO.V2
             b.targetGraphic = faceImg;
             b.transition = Selectable.Transition.ColorTint;
             var cb = b.colors; cb.pressedColor = new Color(0.85f, 0.85f, 0.85f); cb.disabledColor = new Color(0.75f, 0.75f, 0.75f, 1f); b.colors = cb;
-            var ub = new UButton { Root = rt, Button = b, Face = faceImg, Edge = edgeImg, Style = style };
+            var ub = new UButton { Root = rt, Button = b, Face = faceImg, Edge = edgeImg, Style = style, Hit = hitArea };
             if (onClick != null) b.onClick.AddListener(() => { Sfx.Play(Sfx.Kind.Tap); onClick(); });
             root.AddComponent<PressPunch>();
 
             float iconSize = Mathf.Min(size.y - 40, 90);
             if (!string.IsNullOrEmpty(icon))
             {
-                ub.IconImage = Icon(faceImg.rectTransform, Icons.Get(icon, Color.white), new Vector2(0, 0.5f), new Vector2(iconSize * 0.5f + 18, 0), iconSize);
+                ub.IconImage = Icon(faceImg.rectTransform, Icons.Get(icon, Theme.IconColor(icon)), new Vector2(0, 0.5f), new Vector2(iconSize * 0.5f + 18, 0), iconSize);
                 ub.IconImage.rectTransform.pivot = Center;
             }
             ub.Text = Label(faceImg.rectTransform, label, fontSize, Theme.White, Center, Vector2.zero, size);
@@ -203,7 +252,7 @@ namespace TerritoryIO.V2
             if (!string.IsNullOrEmpty(icon)) ub.Text.rectTransform.offsetMin = new Vector2(iconSize + 20, 0);
             ub.Text.horizontalOverflow = HorizontalWrapMode.Wrap;
             ub.Text.resizeTextForBestFit = true;
-            ub.Text.resizeTextMinSize = 18;
+            ub.Text.resizeTextMinSize = Mathf.Min(MinText, fontSize);
             ub.Text.resizeTextMaxSize = fontSize;
             return ub;
         }
@@ -218,6 +267,7 @@ namespace TerritoryIO.V2
             b.transition = Selectable.Transition.None;
             b.onClick.AddListener(() => { Sfx.Play(Sfx.Kind.Tap); onTap(); });
             box.gameObject.AddComponent<PressPunch>();
+            GrowTap(box);
         }
 
         /// <summary>A round icon button (settings gear, close X).</summary>
@@ -227,6 +277,14 @@ namespace TerritoryIO.V2
             var img = Icon(b.Face.rectTransform, Icons.Get(icon, Theme.White), Center, Vector2.zero, size * 0.62f);
             Stretch(img.rectTransform, size * 0.16f);
             b.IconImage = img;
+            return b;
+        }
+
+        /// <summary>The red X of pop-ups.</summary>
+        public static UButton CloseButton(Transform frame, Vector2 pos, Action onClose)
+        {
+            var b = IconButton(frame, "x", ButtonStyle.Danger, new Vector2(1, 1), pos, 110, onClose);
+            b.Root.name = "Button_X";
             return b;
         }
 
@@ -242,19 +300,46 @@ namespace TerritoryIO.V2
             return rt;
         }
 
+        /// <summary>Shows how many things wait on a dot (style guide 5: "an optional number"); 0 hides it, -1 is a dot without a number.</summary>
+        public static void SetDot(RectTransform dot, int count)
+        {
+            dot.gameObject.SetActive(count != 0);
+            var t = dot.GetComponentInChildren<Text>(true);
+            if (count > 0 && t == null)
+            {
+                dot.sizeDelta = new Vector2(56, 56);
+                t = Label(dot, "", 34, Theme.White, Center, Vector2.zero, new Vector2(56, 56));
+            }
+            if (t != null) t.text = count > 9 ? "9+" : count > 0 ? count.ToString() : "";
+        }
+
+        /// <summary>The colour of a panel's ribbon title, with its darker folded ends.</summary>
+        public static void SetRibbon(RectTransform panel, Color c)
+        {
+            foreach (Transform t in panel)
+                if (t.name == "Ribbon") SetFace((RectTransform)t, c);
+                else if (t.name == "RibbonEnd") SetFace((RectTransform)t, Color.Lerp(c, Theme.Outline, 0.35f));
+        }
+
         /// <summary>A pop-up panel: wood frame, cream inside, ribbon title, red X (PRD component list).</summary>
         public static RectTransform Panel(Transform parent, string title, Vector2 size, Action onClose, out RectTransform inside)
         {
             var frame = Box(parent, "Panel_" + title, Center, Vector2.zero, size, Theme.Wood);
+            Float(frame, true, 12f);
             inside = Box(frame, "Inside", Center, new Vector2(0, -20), size - new Vector2(56, 96), Theme.Cream, 4f);
             if (!string.IsNullOrEmpty(title))
             {
-                var ribbon = Box(frame, "Ribbon", Top, new Vector2(0, 30), new Vector2(Mathf.Min(size.x - 160, 640), 110), Theme.BarnRed);
+                float w = Mathf.Min(size.x - 300, 640);
+                for (int side = -1; side <= 1; side += 2) // the folded ends, behind the ribbon
+                    Box(frame, "RibbonEnd", Top, new Vector2(side * (w * 0.5f + 8), 8), new Vector2(90, 96), Theme.BarnRed, 5f, true);
+                var ribbon = Box(frame, "Ribbon", Top, new Vector2(0, 30), new Vector2(w, 110), Theme.BarnRed);
+                Float(ribbon, true, 6f);
+                SetRibbon(frame, Theme.BarnRed);
                 Label(ribbon, title, 58, Theme.White, Center, Vector2.zero, ribbon.sizeDelta);
             }
             if (onClose != null)
             {
-                var x = Button(frame, "X", ButtonStyle.Danger, new Vector2(1, 1), new Vector2(-10, -10), new Vector2(110, 110), onClose, 64);
+                var x = CloseButton(frame, new Vector2(-10, -10), onClose);
                 x.Root.pivot = new Vector2(0.7f, 0.7f);
             }
             return frame;
@@ -390,6 +475,23 @@ namespace TerritoryIO.V2
         public Image Face, Edge, IconImage;
         public Text Text;
         public ButtonStyle Style;
+        /// <summary>The invisible finger area, when the button looks smaller than MinTap (else null).</summary>
+        public RectTransform Hit;
+
+        /// <summary>For small buttons close to others: how far the finger area goes past each side.</summary>
+        public void HitPad(float left, float right, float bottom, float top)
+        {
+            if (Hit == null) return;
+            Hit.offsetMin = new Vector2(-left, -bottom);
+            Hit.offsetMax = new Vector2(right, top);
+        }
+
+        /// <summary>Only a picture of a button: what is under it takes the taps.</summary>
+        public void Passive()
+        {
+            Root.GetComponent<Image>().raycastTarget = false;
+            if (Hit != null) Hit.GetComponent<Image>().raycastTarget = false;
+        }
 
         public void SetLabel(string s) { if (Text != null) Text.text = s; }
 

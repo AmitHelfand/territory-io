@@ -88,7 +88,8 @@ namespace TerritoryIO.V2
             var sign = Ui.Box(card, "Sign", Ui.Top, new Vector2(0, 34), new Vector2(430, 112), Theme.Wood);
             Plank(sign, 0.5f);
             Ui.Label(sign, "Market", 64, Theme.White, Ui.Center, Vector2.zero, new Vector2(420, 100));
-            var x = Ui.Button(card, "X", ButtonStyle.Danger, new Vector2(1, 1), new Vector2(14, 34), new Vector2(110, 110), Close, 64);
+            Ui.Float(sign, false);
+            var x = Ui.CloseButton(card, new Vector2(14, 34), Close);
             x.Root.name = "Close";
         }
 
@@ -193,7 +194,7 @@ namespace TerritoryIO.V2
             var p = S.TodaysPromo;
             if (p == null) return; // PRD DP-3: hidden, the layout closes the gap
             bool bought = S.PromoBought;
-            var box = Banner("promo", 300, bought ? Theme.Hex("#DDF3C8") : Theme.Hex("#FFE7A8"));
+            var box = Banner("promo", 300, bought ? Theme.PaperGreen : Theme.PaperGold);
             Ui.Ink(box, "Daily deal: " + p.title, 44, Ui.Top, new Vector2(p.tag == "" ? 0 : 60, -20), new Vector2(W - 200, 60), TextAnchor.MiddleCenter, false);
             float step = Mathf.Min(230f, (W - 60) / Mathf.Max(1, p.rewards.Count)), x = -(p.rewards.Count - 1) * step * 0.5f;
             foreach (var r in p.rewards) { Ui.RewardChip(box, r, Ui.Center, new Vector2(x, 14), 76); x += step; }
@@ -223,7 +224,7 @@ namespace TerritoryIO.V2
         private void Pass()
         {
             var S = Svc.Season;
-            var box = Banner("pass", 320, Theme.Hex("#F9D349"));
+            var box = Banner("pass", 320, Theme.Premium);
             Ui.Icon(box, Icons.Get("pass", Theme.Wheat), new Vector2(0, 0.5f), new Vector2(20, 10), 160);
             Ui.Label(box, "GOLD PASS", 54, Theme.White, new Vector2(0, 1), new Vector2(200, -18), new Vector2(W - 220, 64), TextAnchor.MiddleLeft);
             Ui.Ink(box, "• " + string.Join("\n• ", S.GoldBenefits), 30, new Vector2(0, 1), new Vector2(200, -86), new Vector2(W - 220, 124), TextAnchor.UpperLeft);
@@ -296,7 +297,7 @@ namespace TerritoryIO.V2
         {
             Header("fuel", "Fuel");
             var b = Svc.Config.balance;
-            var box = Banner("fuel", 190, Theme.Hex("#FBE3C8"));
+            var box = Banner("fuel", 190, Theme.PaperOrange);
             Ui.Icon(box, Icons.Get("fuel", Theme.CurrencyColor(Currency.Fuel)), new Vector2(0, 0.5f), new Vector2(24, 0), 120);
             bool ad = b.fuelAdAmount > 0;
             float textW = W - 170 - (ad ? 430 : 260);
@@ -304,7 +305,7 @@ namespace TerritoryIO.V2
             var timer = Ui.Ink(box, "", 28, new Vector2(0, 0.5f), new Vector2(166, -30), new Vector2(textW, 50), TextAnchor.MiddleLeft);
             CountdownView.On(amount, () => TimeSpan.Zero, _ => $"Fuel {Svc.Currency.Get(Currency.Fuel)}/{Svc.Currency.FuelMax}");
             CountdownView.On(timer, () => Svc.Currency.UntilNextFuel(), l => l <= TimeSpan.Zero ? "Tank full" : "+1 in " + TimeService.Format(l));
-            var fill = Ui.Button(box, $"Fill  {b.fuelRefillGems}", ButtonStyle.Premium, new Vector2(1, 0.5f), new Vector2(ad ? -204 : -24, 0), new Vector2(220, 110), () =>
+            var fill = Ui.Button(box, $"Fill  {b.fuelRefillGems}", ButtonStyle.Premium, new Vector2(1, 0.5f), new Vector2(ad ? -210 : -24, 0), new Vector2(220, 110), () =>
             {
                 Clicked("fuel", "fuel_refill");
                 string why = Svc.Store.RefillFuel();
@@ -312,7 +313,7 @@ namespace TerritoryIO.V2
                 else if (why == "not_enough_gems") { Toast.Show("Not enough gems. Get more here:"); StartCoroutine(ScrollTo("gems")); }
                 else Sfx.Play(Sfx.Kind.Claim);
             }, 40, "gem");
-            fill.IconImage.sprite = Icons.Get("gem", Theme.CurrencyColor(Currency.Gems));
+            fill.HitPad(8, 8, 11, 11);
             shelf.Add(("fuel", "fuel_refill", box, null));
             if (!ad) return;
             var watch = Ui.Button(box, $"+{b.fuelAdAmount}", ButtonStyle.Ad, new Vector2(1, 0.5f), new Vector2(-24, 0), new Vector2(170, 110), () =>
@@ -327,7 +328,7 @@ namespace TerritoryIO.V2
         private void FreeGems()
         {
             var S = Svc.Store;
-            var box = Banner("freegems", 200, Theme.Hex("#F4D9F0"));
+            var box = Banner("freegems", 200, Theme.PaperPink);
             Ui.Icon(box, Icons.Get("gem", S.FreeGemsAvailable ? Theme.CurrencyColor(Currency.Gems) : Theme.Disabled), new Vector2(0, 0.5f), new Vector2(24, 0), 130);
             float textW = W - 180 - 280;
             if (!S.FreeGemsAvailable)
@@ -360,7 +361,7 @@ namespace TerritoryIO.V2
         private void Gift()
         {
             var S = Svc.Store;
-            var box = Banner("gift", 280, Theme.Hex("#DDF3C8"));
+            var box = Banner("gift", 280, Theme.PaperGreen);
             GiftView.Create(box, W, TimerEnded);
             if (S.GiftsDone) return;
             string item = S.FreeGiftReady ? "gift_free" : "gift_ad";
@@ -379,11 +380,12 @@ namespace TerritoryIO.V2
             var holder = new GameObject("Reveal", typeof(RectTransform)).GetComponent<RectTransform>();
             holder.SetParent(canvas.transform, false);
             Ui.Stretch(holder);
-            Ui.Dim(holder, null);
+            bool skip = false;
+            Ui.Dim(holder, () => skip = true); // a tap hurries it along (style guide 7: never block tapping through rewards)
             if (closed != null)
             {
                 var box = Ui.Icon(holder, Icons.Get(closed, Theme.BarnRed), Ui.Center, Vector2.zero, 360);
-                for (float t = 0; t < 0.6f; t += Time.unscaledDeltaTime)
+                for (float t = 0; t < 0.6f && !skip; t += Time.unscaledDeltaTime)
                 {
                     box.rectTransform.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t * 50f) * 12f);
                     yield return null;
@@ -403,7 +405,8 @@ namespace TerritoryIO.V2
                 x += step;
             }
             Ui.Label(holder, "You got\n" + string.Join(" + ", texts), 60, Theme.White, Ui.Center, new Vector2(0, -290), new Vector2(900, 220));
-            yield return new WaitForSecondsRealtime(1.3f);
+            skip = false;
+            for (float t = 0; t < 1.3f && !skip; t += Time.unscaledDeltaTime) yield return null;
             for (int i = 0; i < rewards.Count; i++) FlyToLobby(rewards[i], icons[i].rectTransform.position);
             Destroy(holder.gameObject);
         }

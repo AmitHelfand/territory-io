@@ -16,24 +16,32 @@ namespace TerritoryIO.V2
 
         public static CurrencyView Create(Transform parent, Currency c, Vector2 pos, Action<Currency> onTap)
         {
-            var pill = Ui.Box(parent, "Pill_" + c, Ui.Top, pos, new Vector2(270, 96), Theme.Cream, 5f);
+            var pill = Ui.Box(parent, "Pill_" + c, Ui.Top, pos, new Vector2(262, 96), Theme.Cream, 5f);
+            Ui.Float(pill);
             var v = pill.gameObject.AddComponent<CurrencyView>();
             v.Currency = c;
             v.Pill = pill;
             Ui.Icon(pill, Icons.Get(Icons.ForCurrency(c), Theme.CurrencyColor(c)), new Vector2(0, 0.5f), Vector2.zero, 110);
-            var t = Ui.Ink(pill, "0", 48, Ui.Center, new Vector2(30, 0), new Vector2(124, 90), TextAnchor.MiddleCenter, false); // between the icon and the +
-            t.resizeTextForBestFit = true; t.resizeTextMinSize = 28; t.resizeTextMaxSize = 48;
+            var t = Ui.Ink(pill, "0", 42, Ui.Center, new Vector2(25, 0), new Vector2(94, 90), TextAnchor.MiddleCenter, false); // between the icon and the +
+            t.resizeTextForBestFit = true; t.resizeTextMinSize = Ui.MinText; t.resizeTextMaxSize = 42;
             v.count = t.gameObject.AddComponent<CountUpText>();
             v.count.Target = t;
-            if (c == Currency.Fuel) v.timer = Ui.Label(pill, "", 26, Theme.White, Ui.Bottom, new Vector2(0, -22), new Vector2(240, 40));
+            if (c == Currency.Fuel) v.timer = Ui.Label(pill, "", Ui.MinText, Theme.White, Ui.Bottom, new Vector2(0, -26), new Vector2(240, 40));
             v.Suffix();
             v.count.Set(Svc.Currency.Get(c), true);
-            Ui.Button(pill, "+", ButtonStyle.Primary, new Vector2(1, 0.5f), new Vector2(-6, 0), new Vector2(76, 76), () => onTap(c), 50).Root.pivot = Ui.Center;
+            // blue, like everything that only opens a screen: PLAY is the one green button here (style guide 6)
+            var plus = Ui.Button(pill, "", ButtonStyle.Secondary, new Vector2(1, 0.5f), new Vector2(-20, 0), new Vector2(76, 76), null);
+            plus.Root.name = "Button_+";
+            plus.Root.pivot = Ui.Center;
+            plus.Passive();
+            Ui.Icon(plus.Face.rectTransform, Icons.Get("plus", Theme.White), Ui.Center, Vector2.zero, 48);
+            Ui.GrowTap(pill);
             // the whole pill is tappable (PRD TB-4)
             var b = pill.gameObject.AddComponent<Button>();
             b.targetGraphic = pill.GetComponent<Image>();
             b.targetGraphic.raycastTarget = true;
-            b.onClick.AddListener(() => onTap(c));
+            b.onClick.AddListener(() => { Sfx.Play(Sfx.Kind.Tap); onTap(c); });
+            pill.gameObject.AddComponent<PressPunch>();
             return v;
         }
 
@@ -63,10 +71,17 @@ namespace TerritoryIO.V2
             b.Root.name = "Widget_" + it.Id;
             var v = b.Root.gameObject.AddComponent<WidgetSlotView>();
             v.Button = b;
-            b.Face.color = it.Color;
-            Ui.Icon(b.Face.rectTransform, Icons.Get(it.Icon, Theme.White), Ui.Center, new Vector2(0, 18), 96);
-            var lbl = Ui.Label(b.Root, it.Label, 28, Theme.White, Ui.Bottom, new Vector2(0, 36), new Vector2(190, 40));
-            lbl.resizeTextForBestFit = true; lbl.resizeTextMinSize = 18; lbl.resizeTextMaxSize = 28;
+            // a wooden sign on two ropes, with the picture on a plate in the widget's own colour (style guide 5 and 10)
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var rope = Ui.Image(b.Root, "Rope", Theme.WoodDark, Icons.White);
+                Ui.Rect(rope.gameObject, b.Root, Ui.Top, new Vector2(side * 48, 26), new Vector2(8, 28));
+            }
+            var plate = Ui.Box(b.Face.rectTransform, "Plate", Ui.Top, new Vector2(0, -10), new Vector2(140, 100), it.Color, 4f, true);
+            Ui.Icon(plate, Icons.Get(it.Icon, Theme.IconColor(it.Icon)), Ui.Center, Vector2.zero, 88);
+            var lbl = Ui.Label(b.Root, it.Label, 30, Theme.White, Ui.Bottom, new Vector2(0, it.Ends.HasValue ? 30 : 20), new Vector2(196, 40));
+            lbl.horizontalOverflow = HorizontalWrapMode.Overflow;
+            if (it.Label.Length > 9) lbl.fontSize = Ui.MinText;
             if (!string.IsNullOrEmpty(it.Note))
             {
                 var note = Ui.Box(b.Root, "Note", Ui.Top, new Vector2(-22, 10), new Vector2(120, 46), Theme.Cream, 3f, true);
@@ -95,18 +110,20 @@ namespace TerritoryIO.V2
 
         public static NavButtonView Create(RectTransform bar, string label, string icon, Vector2 pos, Action onClick)
         {
-            var b = Ui.Button(bar, "", ButtonStyle.Secondary, Ui.Bottom, pos, new Vector2(160, 190), onClick, 30);
+            var b = Ui.Button(bar, "", ButtonStyle.Secondary, Ui.Bottom, pos, new Vector2(150, 190), onClick, 30);
             b.Root.name = "Nav_" + label;
             var v = b.Root.gameObject.AddComponent<NavButtonView>();
             v.Root = b.Root;
             Ui.Icon(b.Face.rectTransform, Icons.Get(icon, Theme.White), Ui.Center, new Vector2(0, 22), 100);
             Ui.Label(b.Face.rectTransform, label, 32, Theme.White, Ui.Bottom, new Vector2(0, 26), new Vector2(170, 44));
             v.dot = Ui.Dot(b.Root);
-            v.note = Ui.Label(b.Root, "", 24, Theme.White, Ui.Top, new Vector2(0, 26), new Vector2(200, 40));
+            v.note = Ui.Label(b.Root, "", Ui.MinText, Theme.White, Ui.Top, new Vector2(0, 30), new Vector2(200, 40));
             return v;
         }
 
-        public bool Dot { set => dot.gameObject.SetActive(value); }
+        public bool Dot { set => Ui.SetDot(dot, value ? -1 : 0); }
+        /// <summary>The dot with the number of things waiting; 0 hides it.</summary>
+        public int Count { set => Ui.SetDot(dot, value); }
         public string Note { set => note.text = value; }
     }
 }

@@ -88,7 +88,7 @@ namespace TerritoryIO.V2
             for (int i = 0; i < names.Count; i++)
             {
                 string n = names[i];
-                tabs[n] = Ui.Button(board, labels[i], ButtonStyle.Wood, Ui.Top, new Vector2((i + 0.5f) * tw - W * 0.5f, ty), new Vector2(tw - 10, TabH), () => Show(n), 38);
+                tabs[n] = Ui.Button(board, labels[i], ButtonStyle.Wood, Ui.Top, new Vector2((i + 0.5f) * tw - W * 0.5f, ty), new Vector2(tw - 16, TabH), () => Show(n), 38);
                 tabs[n].Root.name = "Tab_" + n;
             }
             ordersDot = Ui.Dot(tabs["orders"].Root);
@@ -107,7 +107,7 @@ namespace TerritoryIO.V2
         {
             bool same = t == tab && content.childCount > 0;
             tab = t;
-            foreach (var kv in tabs) kv.Value.SetStyle(kv.Key == t ? ButtonStyle.Primary : ButtonStyle.Wood);
+            foreach (var kv in tabs) kv.Value.SetStyle(kv.Key == t ? ButtonStyle.Secondary : ButtonStyle.Wood); // green is only for the main action
             Draw(same);
         }
 
@@ -140,7 +140,7 @@ namespace TerritoryIO.V2
         private RectTransform Card(string name, float height)
         {
             var row = Ui.Row(content, W, height, name);
-            return Ui.Box(row, "Box", Ui.Center, Vector2.zero, new Vector2(W, height), Theme.Hex("#FFFBEF"), 4f);
+            return Ui.Box(row, "Box", Ui.Center, Vector2.zero, new Vector2(W, height), Theme.Paper, 4f);
         }
 
         private void Note(string text, float height = 200)
@@ -178,7 +178,7 @@ namespace TerritoryIO.V2
                 Ui.Icon(goods, Icons.Crop(c.crop), Ui.Bottom, new Vector2(x, 54), icon).name = "Good_" + c.crop;
                 var tag = Ui.Box(goods, "Tag", Ui.Bottom, new Vector2(x, 0), new Vector2(Mathf.Min(140, step - 8), 54), Theme.Cream, 4f, true);
                 var t = Ui.Ink(tag, cap > 0 ? $"{Fmt.Num(c.amount)}/{Fmt.Num(cap)}" : Fmt.Num(c.amount), 34, Ui.Center, Vector2.zero, new Vector2(tag.sizeDelta.x - 12, 50), TextAnchor.MiddleCenter, false);
-                t.resizeTextForBestFit = true; t.resizeTextMinSize = 16; t.resizeTextMaxSize = 34;
+                t.resizeTextForBestFit = true; t.resizeTextMinSize = Ui.MinText; t.resizeTextMaxSize = 34;
                 x += step;
             }
         }
@@ -194,7 +194,7 @@ namespace TerritoryIO.V2
                 string crop = c.crop;
                 int max = T.MaxSell(crop);
                 int n = Mathf.Clamp(sellAmount.TryGetValue(crop, out int chosen) ? chosen : max, 0, max);
-                var box = Card("Sell_" + crop, 200);
+                var box = Card("Sell_" + crop, 216);
                 Ui.Icon(box, Icons.Crop(crop), new Vector2(0, 0.5f), new Vector2(18, 0), 116);
                 var def = Svc.Config.crops.Get(crop);
                 Ui.Ink(box, $"{def.name}  ·  {T.Price(crop)} coins each", 36, new Vector2(0, 1), new Vector2(150, -16), new Vector2(W - 450, 50), TextAnchor.MiddleLeft, false);
@@ -204,10 +204,10 @@ namespace TerritoryIO.V2
                 else if (capped) info.text = $"{T.SellLeftToday(crop)} more today";
 
                 void Pick(int v) { sellAmount[crop] = Mathf.Clamp(v, 0, T.MaxSell(crop)); Redraw(); }
-                Stepper(box, "Less", "-", 150, n > 0, () => Pick((n - 1) / SellStep * SellStep));
-                Ui.Ink(box, n.ToString(), 44, new Vector2(0, 0), new Vector2(236, 16), new Vector2(100, 76), TextAnchor.MiddleCenter, false).name = "Amount";
-                Stepper(box, "More", "+", 340, n < max, () => Pick((n / SellStep + 1) * SellStep));
-                Stepper(box, "Max", "MAX", 430, n < max, () => Pick(max), 110, 32);
+                Stepper(box, "Less", "minus", 150, 90, n > 0, () => Pick((n - 1) / SellStep * SellStep), 21, 21);
+                Ui.Ink(box, n.ToString(), 44, new Vector2(0, 0), new Vector2(240, 14), new Vector2(90, 96), TextAnchor.MiddleCenter, false).name = "Amount";
+                Stepper(box, "More", "plus", 330, 90, n < max, () => Pick((n / SellStep + 1) * SellStep), 34, 8);
+                Stepper(box, "Max", "", 436, 104, n < max, () => Pick(max), 8, 8);
 
                 var b = Ui.Button(box, $"Sell for {Fmt.Num(n * T.Price(crop))}", ButtonStyle.Primary, new Vector2(1, 0.5f), new Vector2(-18, 0), new Vector2(264, 120), () =>
                 {
@@ -217,14 +217,15 @@ namespace TerritoryIO.V2
                     sellAmount.Remove(crop);
                 }, 38, "coin");
                 b.Root.name = "Confirm";
-                b.IconImage.sprite = Icons.Get("coin", Theme.CurrencyColor(Currency.Coins));
                 b.SetEnabled(n > 0, ButtonStyle.Primary);
             }
         }
 
-        private static void Stepper(RectTransform box, string name, string label, float x, bool on, Action act, float width = 80, int font = 50)
+        private static void Stepper(RectTransform box, string name, string icon, float x, float width, bool on, Action act, float padLeft, float padRight)
         {
-            var b = Ui.Button(box, label, ButtonStyle.Wood, new Vector2(0, 0), new Vector2(x, 16), new Vector2(width, 78), act, font);
+            var b = Ui.Button(box, icon == "" ? "MAX" : "", ButtonStyle.Wood, new Vector2(0, 0), new Vector2(x, 14), new Vector2(width, 96), act, 34);
+            if (icon != "") Ui.Icon(b.Face.rectTransform, Icons.Get(icon, Theme.White), Ui.Center, Vector2.zero, 56);
+            b.HitPad(padLeft, padRight, 14, 22);
             b.Root.name = name;
             b.SetEnabled(on, ButtonStyle.Wood);
         }
@@ -240,7 +241,7 @@ namespace TerritoryIO.V2
             {
                 var order = T.Orders[i];
                 if (i % 2 == 0) row = Ui.Row(content, W, h, "OrderRow");
-                var slot = Ui.Box(row, "Order" + (i + 1), new Vector2(i % 2, 0.5f), Vector2.zero, new Vector2(w, h), order.empty ? Theme.Hex("#EADFC4") : Theme.Hex("#FFFBEF"), 4f);
+                var slot = Ui.Box(row, "Order" + (i + 1), new Vector2(i % 2, 0.5f), Vector2.zero, new Vector2(w, h), order.empty ? Theme.PaperShade : Theme.Paper, 4f);
                 var t = T.Template(order.template);
                 if (order.empty || t == null) { EmptyOrder(slot, order, w); continue; }
 
@@ -260,7 +261,7 @@ namespace TerritoryIO.V2
                 Ui.Ink(slot, "Pays", 34, Ui.Bottom, new Vector2(-w * 0.25f, 132), new Vector2(140, 60), TextAnchor.MiddleCenter);
                 Ui.RewardChip(slot, T.RewardOf(order), Ui.Bottom, new Vector2(60, 130), 64);
                 bool skip = T.Config.allowSkip;
-                var deliver = Ui.Button(slot, "Deliver", ButtonStyle.Primary, new Vector2(0, 0), new Vector2(18, 16), new Vector2(skip ? w - 172 : w - 36, 104), () =>
+                var deliver = Ui.Button(slot, "Deliver", ButtonStyle.Primary, new Vector2(0, 0), new Vector2(18, 16), new Vector2(skip ? w - 178 : w - 36, 104), () =>
                 {
                     var pay = T.RewardOf(order);
                     if (T.Fulfill(order)) { Sfx.Play(Sfx.Kind.Claim); Toast.Show("Order delivered! You got " + pay); }
@@ -275,7 +276,7 @@ namespace TerritoryIO.V2
         private void EmptyOrder(RectTransform slot, OrderState order, float w)
         {
             var T = Svc.Trading;
-            Ui.Icon(slot, Icons.Get("timer", Theme.Hex("#4DA6F5")), Ui.Center, new Vector2(0, 90), 110);
+            Ui.Icon(slot, Icons.Get("timer", Theme.Info), Ui.Center, new Vector2(0, 90), 110);
             var text = Ui.Ink(slot, "", 36, Ui.Center, new Vector2(0, -50), new Vector2(w - 50, 200), TextAnchor.MiddleCenter, false);
             Timer(text, () => T.WaitsForNewCrop(order)
                 ? "More orders come when you find new crops: take a rival's land in a round"
