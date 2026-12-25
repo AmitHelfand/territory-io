@@ -565,7 +565,7 @@ Background, not a list of requirements. What it says, next to our game:
 | Land adds up over tries, bonus level after 100% in one try | The same |
 | Revive for an ad, once per game | No limit, one ad each (Amit, 2026-12-25) |
 | Touching the border kills | Does not kill in main levels (Amit, 2026-12-25) |
-| Losing gives no coins (assumed) | The same: `balance.coinsOnLoss` = 0. **Not confirmed yet** |
+| Losing gives no coins (assumed) | The same: `balance.coinsOnLoss` = 0 (confirmed by Amit, 2026-12-25) |
 | Banner always on, ads in the middle of a game | None, on purpose: the teardown calls this "a gap to design around". Interstitial after a round exists and is off |
 | "Start x5 Bigger" for an ad, skins, leagues | Not built, no PRD chapter asks for them. In the Ideas tab with a score |
 | No Ads purchase | Not built. The setting `store.noAdsOffer` is there for later, no screen shows it yet |
