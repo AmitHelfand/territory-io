@@ -92,6 +92,7 @@ namespace TerritoryIO.V2
 
         private readonly CaptureSolver solver = new CaptureSolver();
         private int[] areaBefore;
+        private Moment beforeDeath;
         private float nextLeaderCheck;
         private const float SubStep = 0.45f;
 
@@ -288,13 +289,14 @@ namespace TerritoryIO.V2
                 Vector2 want = p.IsHuman ? HumanInput : p.Bot.Think(dt);
                 Steer(p, want, dt);
                 Move(p, dt);
-                if (State == Phase.Ended) return;
+                if (State == Phase.Ended || State == Phase.WaitingRevive) return;
             }
 
             // moving obstacles (race, maze)
             for (int h = 0; h < Hazards.Count; h++)
                 foreach (var p in Players)
                     if (p.Alive && Hazards[h].Hits(p.Pos, 0.5f)) Die(p, "obstacle", null);
+            if (State == Phase.WaitingRevive) return;
 
             if (Time >= nextLeaderCheck)
             {
@@ -321,7 +323,7 @@ namespace TerritoryIO.V2
         private void Move(SimPlayer p, float dt)
         {
             float dist = p.Speed * dt;
-            while (dist > 0f && p.Alive && State != Phase.Ended)
+            while (dist > 0f && p.Alive && State != Phase.Ended && State != Phase.WaitingRevive)
             {
                 float s = Mathf.Min(SubStep, dist);
                 dist -= s;
@@ -359,13 +361,13 @@ namespace TerritoryIO.V2
                     if (t == p.Id)
                     {
                         int idx = p.Trail.LastIndexOf(c);
-                        if (idx >= 0 && idx < p.Trail.Count - NeckCells) { Die(p, "own_trail", null); return; }
+                        if (idx >= 0 && idx < p.Trail.Count - NeckCells) { Die(p, "own_trail", null); if (!p.Alive) return; }
                     }
                     else
                     {
                         var q = ById(t);
                         if (q != null && q.Alive && !SameTeam(p, q) && Time >= q.ProtectedUntil) Kill(q, p);
-                        if (!p.Alive) return;
+                        if (!p.Alive || State == Phase.WaitingRevive) return;
                     }
                 }
             }
@@ -374,13 +376,14 @@ namespace TerritoryIO.V2
             foreach (var o in Players)
             {
                 if (o == p || !o.Alive || o.Cell != c || SameTeam(o, p)) continue;
+                if (Time < o.ProtectedUntil || Time < p.ProtectedUntil) continue; // safe seconds: they pass each other
                 bool pHome = Grid.GetOwner(c.x, c.y) == p.LandId, oHome = Grid.GetOwner(c.x, c.y) == o.LandId;
                 if (pHome && !oHome) Kill(o, p);
                 else if (oHome && !pHome) { Kill(p, o); return; }
                 else if (Grid.Area(p.LandId) >= Grid.Area(o.LandId)) Kill(o, p, Grid.Area(p.LandId) == Grid.Area(o.LandId));
                 else { Kill(p, o); return; }
             }
-            if (!p.Alive || !Rules.UsesTrails) return;
+            if (!p.Alive || State == Phase.WaitingRevive || !Rules.UsesTrails) return;
 
             if (Grid.GetOwner(c.x, c.y) == p.LandId)
             {
@@ -426,6 +429,7 @@ namespace TerritoryIO.V2
         public void Kill(SimPlayer victim, SimPlayer killer, bool tie = false)
         {
             if (!victim.Alive) return;
+            if (CanRevive(victim)) beforeDeath = new Moment(this);
             float victimTrail = victim.Trail.Count / (float)Res;
             killer.Kills++;
             killer.KillsThisLoop++;
@@ -456,6 +460,7 @@ namespace TerritoryIO.V2
         {
             if (!p.Alive) return;
             if (killer == null && Time < p.ProtectedUntil && cause != "fell" && cause != "frame") return;
+            if (CanRevive(p) && beforeDeath == null) beforeDeath = new Moment(this);
             p.Alive = false;
             p.Deaths++;
             foreach (var c in p.Trail) if (Grid.GetTrail(c.x, c.y) == p.Id) Grid.SetTrail(c.x, c.y, 0);
@@ -467,7 +472,7 @@ namespace TerritoryIO.V2
 
             if (p.IsSubject)
             {
-                if (RevivesLeft > 0 && !Setup.Simulation)
+                if (CanRevive(p))
                 {
                     State = Phase.WaitingRevive;
                     Metrics?.ReviveOffered(this);
@@ -478,7 +483,13 @@ namespace TerritoryIO.V2
             }
         }
 
-        /// <summary>Revive after the rewarded ad: same game, a fresh start land, produce kept (PRD HB-5).</summary>
+        private bool CanRevive(SimPlayer p) => p.IsSubject && RevivesLeft > 0 && !Setup.Simulation;
+
+        /// <summary>
+        /// Revive after the rewarded ad: the same game goes on from the moment before the death, with all the land,
+        /// the open trail, the place and the produce (Amit, 2026-12-25). A few safe seconds follow. Race and Maze
+        /// have no land: their rules put the player back.
+        /// </summary>
         public void Revive()
         {
             if (State != Phase.WaitingRevive) return;
@@ -486,14 +497,57 @@ namespace TerritoryIO.V2
             Revived = true;
             State = Phase.Playing;
             Metrics?.ReviveTaken(this, true);
-            // a small or crowded map may have no free spot: then the middle
-            if (!Rules.Respawn(this, Me) && !Spawn(Me, null, true, Units(4f))) Spawn(Me, new Vector2(Grid.Width * 0.5f, Grid.Height * 0.5f));
-            if (Setup.Event != null) Me.ProtectedUntil = Time + Setup.Event.reviveProtectSeconds;
+            if (!Rules.Respawn(this, Me))
+            {
+                beforeDeath.Restore(this);
+                Me.Alive = true;
+                FullRedraw();
+            }
+            beforeDeath = null;
+            Me.ProtectedUntil = Time + (Setup.Event != null ? Setup.Event.reviveProtectSeconds : Cfg.balance.reviveProtectSeconds);
+        }
+
+        /// <summary>The whole map (land and open trails) just before the player died, so a revive can bring it back.</summary>
+        private class Moment
+        {
+            private readonly int[] owner, trail;
+            private readonly List<Vector2Int>[] trails;
+
+            public Moment(RoundSim s)
+            {
+                var g = s.Grid;
+                owner = new int[g.CellCount]; trail = new int[g.CellCount];
+                for (int y = 0; y < g.Height; y++)
+                for (int x = 0; x < g.Width; x++)
+                {
+                    owner[g.Index(x, y)] = g.GetOwner(x, y);
+                    trail[g.Index(x, y)] = g.GetTrail(x, y);
+                }
+                trails = new List<Vector2Int>[s.Players.Count];
+                for (int i = 0; i < trails.Length; i++) trails[i] = new List<Vector2Int>(s.Players[i].Trail);
+            }
+
+            public void Restore(RoundSim s)
+            {
+                var g = s.Grid;
+                for (int y = 0; y < g.Height; y++)
+                for (int x = 0; x < g.Width; x++)
+                {
+                    g.SetOwner(x, y, owner[g.Index(x, y)]);
+                    g.SetTrail(x, y, trail[g.Index(x, y)]);
+                }
+                for (int i = 0; i < trails.Length; i++)
+                {
+                    s.Players[i].Trail.Clear();
+                    s.Players[i].Trail.AddRange(trails[i]);
+                }
+            }
         }
 
         public void DeclineRevive()
         {
             if (State != Phase.WaitingRevive) return;
+            beforeDeath = null;
             Metrics?.ReviveTaken(this, false);
             if (Rules.CanSpectate(this)) { State = Phase.Spectating; return; }
             End(false, Revived ? "revive_death" : "death");
