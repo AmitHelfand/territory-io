@@ -370,7 +370,7 @@ namespace TerritoryIO.V2
         [Tooltip("Seconds between density samples.")]
         public float sampleSeconds = 5f;
         [Tooltip("Show the debug overlay in development builds.")]
-        public bool debugOverlay = true;
+        public bool debugOverlay = false;
         public int simulationGames = 20;
         [Tooltip("A simulated game with no timer is stopped after this many game seconds.")]
         public float simulationMaxSeconds = 180f;

@@ -321,7 +321,7 @@ Preview: `Docs/v2-events-preview.png` (drawn from the real code outside Unity).
 | LC-1 | Type, start, end, repeat rule, rewards in a schedule | Fixed: `startDate` and `endDate` added, for one-time events; days, hour and length were there |
 | LC-2, LC-3 | Several events at once, left rail from the top | Done |
 | LC-4 | Icon, name, countdown, dot when new or claimable | Fixed: the dot stayed until a game was played; now it goes when the event is opened |
-| LC-5 | Info screen: rules, rewards, entry cost, Play | Fixed: texts covered each other, and the leaderboard was under the button. Entry cost and revive are now written |
+| LC-5 | Info screen: rules, rewards, entry cost, Play | Fixed: texts covered each other, and the leaderboard was under the button. Since 2026-12-26 (Amit): one short line with the goal instead of the long rules, and the entry cost is only on the Play button |
 | LC-6 | Priority decides who gets a slot | Fixed: events with the same priority could swap places. Results to collect come first |
 | LC-7 | Unclaimed rewards: auto-claim or grace period | Fixed: "grace" had no end. The tournament now waits 24 hours for the player (`graceHours`), then the prize is given automatically |
 | LC-8 | Server time, mockable clock | Done |
@@ -411,7 +411,7 @@ Preview: `Docs/v2-metrics-preview.png` (drawn from the real code outside Unity, 
 | 8.1 One record per game | Done, plus the new fields. A new CSV is started when the columns change |
 | 8.2 Event log | Fixed: kept per game (`keepGameLogs` = 50), not only for the last one |
 | TU-1 to TU-5 | Done. Every record also has the difficulty **numbers** it used, so games from before and after a change in the Excel are not mixed |
-| 10 Debug overlay | Done |
+| 10 Debug overlay | Done. Off since 2026-12-26: turn it on in the debug panel, or `metrics.debugOverlay` in the Excel |
 | 10 Log viewer | Added: pick a game, read its log with times |
 | 10 Bot simulation on a chosen profile | Fixed: only the current level could be simulated, and the bot in the player's place changed with the step. Now any step or all, with the same stand-in |
 | 10 Dashboard | Added: a card per step with charts. Settings > Debug panel > Metrics. "Copy as table" pastes into Excel |

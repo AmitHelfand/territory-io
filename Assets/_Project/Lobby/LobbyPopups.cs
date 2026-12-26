@@ -81,7 +81,7 @@ namespace TerritoryIO.V2
             }, 40);
             if (Debug.isDebugBuild)
                 Ui.Button(inside, "Debug panel", ButtonStyle.Danger, Ui.Top, new Vector2(0, -850), new Vector2(560, 110), () => { Close(); DebugPanel.Show(); }, 40);
-            Ui.Ink(inside, $"Version 2  ·  {Application.version}  ·  group {Svc.AbGroup}\n{Svc.Online.LastStatus}", Ui.MinText, Ui.Bottom, new Vector2(0, 60), new Vector2(760, 90));
+            Ui.Ink(inside, "Version " + Application.version, Ui.MinText, Ui.Bottom, new Vector2(0, 60), new Vector2(760, 50));
             Open();
         }
 
@@ -127,7 +127,7 @@ namespace TerritoryIO.V2
         }
     }
 
-    /// <summary>A live ops event's info screen (PRD LC-5): rules, rewards, entry cost, time left, Play; the tournament leaderboard.</summary>
+    /// <summary>A live ops event's info screen (PRD LC-5): the goal in one line, rewards, time left, Play; the tournament leaderboard.</summary>
     public class EventInfoPopup : Screen2
     {
         private ActiveEvent ev;
@@ -143,13 +143,12 @@ namespace TerritoryIO.V2
             Ui.Dim(safe, Close);
             var d = ev.Def;
             bool tournament = d.type == "Tournament";
-            card = Ui.Panel(safe, d.name, new Vector2(940, tournament ? 1700 : 1200), Close, out var inside);
+            card = Ui.Panel(safe, d.name, new Vector2(940, tournament ? 1700 : 1070), Close, out var inside);
             Ui.SetRibbon(card, Theme.EventAccent(d.type));
             Ui.Icon(inside, Icons.Get(Icons.ForEvent(d.type), Theme.EventAccent(d.type)), Ui.Top, new Vector2(0, -60), 170);
             left = Ui.Ink(inside, "", 36, Ui.Top, new Vector2(0, -245), new Vector2(800, 50), TextAnchor.MiddleCenter, false);
-            Ui.Ink(inside, Rules(d), 34, Ui.Top, new Vector2(0, -305), new Vector2(800, 190));
-            if (!ev.Finished) Ui.Ink(inside, Entry(d), 30, Ui.Top, new Vector2(0, -500), new Vector2(800, 44));
-            float y = -570;
+            Ui.Ink(inside, Goal(d), 38, Ui.Top, new Vector2(0, -310), new Vector2(800, 110));
+            float y = -440;
             if (!tournament)
             {
                 Ui.Ink(inside, "Rewards", 38, Ui.Top, new Vector2(0, y), new Vector2(800, 50), TextAnchor.MiddleCenter, false);
@@ -197,18 +196,16 @@ namespace TerritoryIO.V2
             play.SetEnabled(why == "", ButtonStyle.Primary);
         }
 
-        private static string Entry(LiveEventDef d) =>
-            (d.entryFuel > 0 ? $"Entry: {d.entryFuel} fuel a game" : "Free entry") + (d.allowRevive ? "   ·   1 revive for a short ad" : "   ·   no revive");
-
-        private static string Rules(LiveEventDef d)
+        /// <summary>One short line with the goal. The details are learned by playing; the fuel is on the Play button.</summary>
+        private static string Goal(LiveEventDef d)
         {
             switch (d.type)
             {
-                case "Survivor": return "Everyone starts at once on a round land. After a few seconds the frame starts closing in. Stay inside: the last one alive wins.";
-                case "TeamBattle": return $"You're in a team of {d.teamSize} sharing one colour and one land. You can't hurt teammates. Knock out the other team, or own more when the map is full.";
-                case "Race": return $"Race up a long strip. The screen scrolls up: stay ahead of the bottom edge. The sides and the moving bars knock you out. Reach {(d.finishDistance > 0 ? d.finishDistance : d.winDistance):0} m to win.";
-                case "Maze": return "Find the way out of the maze. Don't touch the walls or the moving bars. Reach the golden exit before the time runs out.";
-                case "Tournament": return "Get as many kills as you can before the tournament ends. Every kill in every game counts. The best ranks win prizes.";
+                case "Survivor": return "Stay inside the ring and be the last one alive!";
+                case "TeamBattle": return "Work together and beat the other team!";
+                case "Race": return "Dodge the bars and race to the finish!";
+                case "Maze": return "Find the golden exit before time runs out!";
+                case "Tournament": return "Get the most kills and win the top prizes!";
                 default: return "";
             }
         }

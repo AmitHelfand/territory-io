@@ -53,8 +53,6 @@ namespace TerritoryIO.View
                 new Vector2(0.5f, 0.5f), new Vector2(0f, 90f), new Vector2(1060, 130));
             UiKit.Text(adBox, "Sub", what, 44, TextAnchor.MiddleCenter,
                 new Vector2(0.5f, 0.5f), new Vector2(0f, -20f), new Vector2(1060, 70));
-            UiKit.Text(adBox, "Note", "Placeholder: a real ad network will show a video here.", 28, TextAnchor.MiddleCenter,
-                new Vector2(0.5f, 0.5f), new Vector2(0f, -190f), new Vector2(1060, 50)).color = new Color(1f, 1f, 1f, 0.7f);
 
             // Countdown at the bottom: text + progress bar.
             timerText = UiKit.Text(transform, "Timer", "", 46, TextAnchor.MiddleCenter, new Vector2(0.5f, 0f),

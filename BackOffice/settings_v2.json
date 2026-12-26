@@ -123,7 +123,7 @@
     "comebackGap": 2,
     "quietGapSeconds": 30,
     "sampleSeconds": 5,
-    "debugOverlay": true,
+    "debugOverlay": false,
     "simulationGames": 20,
     "simulationMaxSeconds": 180,
     "keepGameLogs": 50,
