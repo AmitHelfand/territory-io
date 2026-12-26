@@ -20,7 +20,6 @@ namespace TerritoryIO.V2
             var bg = Ui.Image(canvas.transform, "Sky", Theme.Sky);
             Ui.Stretch(bg.rectTransform);
             Ui.Label(canvas.transform, "TERRITORY.IO", 120, Theme.White, new Vector2(0.5f, 0.6f), Vector2.zero, new Vector2(1000, 200));
-            Ui.Label(canvas.transform, "Version 2", 54, Theme.Cream, new Vector2(0.5f, 0.6f), new Vector2(0, -130), new Vector2(800, 80));
             var trough = Ui.Box(canvas.transform, "Bar", new Vector2(0.5f, 0.35f), Vector2.zero, new Vector2(700, 60), Theme.WoodDark);
             bar = Ui.Box(trough, "Fill", new Vector2(0f, 0.5f), new Vector2(0, 0), new Vector2(0, 44), Theme.Grass);
             bar.pivot = new Vector2(0, 0.5f);

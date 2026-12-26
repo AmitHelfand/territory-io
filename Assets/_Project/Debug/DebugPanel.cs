@@ -120,7 +120,7 @@ namespace TerritoryIO.V2
 
             Section("Save");
             Add("RESET SAVE (start over)", Svc.ResetSave);
-            Say($"Save file: {Svc.Save.FilePath}\nBack office: {Svc.Online.LastStatus}");
+            Say($"Save file: {Svc.Save.FilePath}\nBack office: {Svc.Online.LastStatus}\nVersion 2, {Application.version}, test group {Svc.AbGroup}");
             Open();
         }
 
