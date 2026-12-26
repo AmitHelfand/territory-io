@@ -30,7 +30,7 @@ namespace TerritoryIO.V2
             Svc.Init();
             Screen.orientation = ScreenOrientation.Portrait;
             var setup = RoundSetup.Next ?? Svc.Progress.MainSetup();
-            if (setup.Profile == null) setup.Profile = Svc.Config.difficulty.For(setup.Level, Svc.AbGroup);
+            if (setup.Profile == null) setup.Profile = Svc.Config.difficulty.ForLevel(setup.Level, Svc.AbGroup);
             Sim = new RoundSim(setup, Svc.Config);
             Sim.Metrics = new MetricsRecorder(Sim);
 

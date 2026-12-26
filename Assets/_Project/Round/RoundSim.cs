@@ -616,7 +616,7 @@ namespace TerritoryIO.V2
         {
             if (!Setup.GivesProduce || cells == 0 || string.IsNullOrEmpty(crop)) return;
             var def = Cfg.crops.Get(crop);
-            float amount = cells / (float)(Res * Res) * def.producePerCell;
+            float amount = cells / (float)(Res * Res) * def.producePerCell * (Setup.Profile?.produceScale ?? 1f);
             float total = 0; foreach (var v in Produce.Values) total += v;
             int cap = Cfg.balance.produceCapPerLevel;
             if (amount > 0 && cap > 0) amount = Mathf.Min(amount, Mathf.Max(0, cap - total));

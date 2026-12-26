@@ -249,7 +249,7 @@ Preview: `Docs/v2-trading-preview.png` (drawn from the real code outside Unity).
 | ID | Requirement | Status |
 |---|---|---|
 | CP-1, CP-2 | Each territory grows a crop, set in config | Done (`crops.playerCrop`, `crops.botCrops`) |
-| CP-3 | Readable pattern on the land besides the colour | Done, a pattern per crop |
+| CP-3 | Readable pattern on the land besides the colour | Done: pictures of the land's crop, as in version 1 (Amit, 2026-12-26) |
 | CP-4 | Every crop has its own id, name, icon, colour, silhouette | Fixed: pumpkin shared the shape of another crop, and crops were shown as plain shapes. Now each has a drawn picture, and `icon` in sheet Crops can point to your own PNG |
 
 ### 6.2 Capturing produce
@@ -341,7 +341,7 @@ Preview: `Docs/v2-events-preview.png` (drawn from the real code outside Unity).
 |---|---|---|
 | SV-1..7 | Survivor | Done. New: the zone that closes next is marked on the ground. Fixed: most bots died in the first 5 seconds; they now wait 8 seconds before hunting, move in before the frame and avoid their own trail. In simulations the last one is found in 45 seconds or less |
 | TB-1..6 | Team Battle | Done. The HUD has a panel per team: land and players alive |
-| TB-7 | Icon or pattern per team | Fixed: a star or a gem on every player and on the team panel, besides the stripes on the land |
+| TB-7 | Icon or pattern per team | Fixed: a star or a gem on every player and on the team panel, besides the crop pictures on the land |
 | RC-1..4, 7 | Race | Done: win at 300 m, then it goes on for distance |
 | RC-5 | Obstacle types, speeds and patterns in config | Fixed: there was one type. Now `slide`, `spin` and `gate`, in the order written in `obstacleTypes` |
 | RC-6 | Distance and best | Fixed: the best was forgotten when the event ended. The goal is shown too |

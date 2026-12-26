@@ -1,62 +1,67 @@
+using System;
 using System.Collections.Generic;
+using TerritoryIO.View;
 using UnityEngine;
 
 namespace TerritoryIO.V2
 {
     /// <summary>
-    /// Draws a round (style guide 9): a soft pastel field, a clearly framed play area, flat player colours with
-    /// a darker edge, a subtle crop pattern on each land (so the crop is readable without colour, guide 11),
-    /// lighter-tint trails, heads, names, the leader's crown, obstacles, the maze exit and the race's bottom edge.
-    /// One texture pixel per grid cell, updated only where cells change.
+    /// Draws a round. The land is drawn by version 1's TerritoryRenderer (Amit, 2026-12-26): every land is a field
+    /// of its crop's pictures with smooth borders, on version 2's pastel grass. The player drives version 1's tractor.
+    /// On top: lighter-tint trails, heads, names, the leader's crown, obstacles, the maze exit, the survivor frame
+    /// and the race's bottom edge.
     /// </summary>
     public class RoundRenderer : MonoBehaviour
     {
         private RoundSim sim;
-        private Texture2D tex;
-        private Color32[] px;
-        private readonly HashSet<int> dirty = new HashSet<int>();
-        private bool full = true;
-        private readonly List<int> lit = new List<int>();
-        private float litLeft, litStrength;
+        private TerritoryRenderer land;
+        private Overlay shade;                 // maze exit, survivor frame (only in those modes)
+        private Overlay glow;                  // the land just captured (PRD FB-2)
+        private bool shadeDirty;
+        private readonly HashSet<int> dirty = new HashSet<int>(); // cells that changed in this frame
+        private float glowLeft, glowStrength;
         private const float FillSeconds = 0.45f;
+        private const float TractorSize = 2.24f; // units, as in version 1 (head size 1.4 x 1.6)
+        private const int NoPicture = 255;       // TerritoryLand.shader: a land without crop pictures
         private readonly Dictionary<SimPlayer, (SpriteRenderer head, TextMesh name)> heads = new Dictionary<SimPlayer, (SpriteRenderer, TextMesh)>();
         private readonly List<SpriteRenderer> hazardViews = new List<SpriteRenderer>();
         private SpriteRenderer crown, bottomEdge;
-        private Color32 grassA, grassB, wall, outside, dark;
-        private Color32[] landColor, landPattern;
         private readonly Dictionary<SimPlayer, LineRenderer> trails = new Dictionary<SimPlayer, LineRenderer>();
         private Vector3[] points = new Vector3[64];
         private Material trailMaterial;
-        private string[] silhouette;
-        private int[] teamOf;
+        private Transform teamMark; // the team icon on the player's tractor
 
         public void Init(RoundSim s)
         {
             sim = s;
             var g = sim.Grid;
-            grassA = (Color32)Theme.FieldLight;
-            grassB = (Color32)Theme.FieldDark;
-            wall = (Color32)Theme.WoodDark;
-            outside = (Color32)Theme.Sky;
-            dark = (Color32)Color.Lerp(Theme.GrassDark, Theme.Outline, 0.75f);
             int ids = g.MaxPlayers + 1;
-            landColor = new Color32[ids]; landPattern = new Color32[ids]; silhouette = new string[ids]; teamOf = new int[ids];
+            var color = new Color32[ids];
+            var crop = new int[ids];
+            for (int i = 0; i < ids; i++) crop[i] = NoPicture;
             foreach (var p in sim.Players)
             {
-                Color c = p.Color;
-                landColor[p.LandId] = c;
-                landPattern[p.LandId] = Color.Lerp(c, Color.black, 0.18f);
-                silhouette[p.LandId] = sim.Cfg.crops.Get(p.Crop).silhouette;
-                teamOf[p.LandId] = p.Team;
+                color[p.LandId] = p.Color;
+                crop[p.LandId] = CropPicture(p.Crop);
             }
-            tex = new Texture2D(g.Width, g.Height, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
-            px = new Color32[g.Width * g.Height];
-            var sr = new GameObject("Map").AddComponent<SpriteRenderer>();
-            sr.transform.SetParent(transform, false);
-            sr.sprite = Sprite.Create(tex, new Rect(0, 0, g.Width, g.Height), Vector2.zero, 1f);
-            sr.sortingOrder = 0;
+            bool maze = sim.Setup.Mode == RoundMode.Maze;
+            Palette.Current = new ArenaTheme
+            {
+                FloorA = Theme.FieldLight, FloorB = Theme.FieldDark, Wall = Theme.WoodDark,
+                Outside = maze ? Theme.GrassDark : Theme.Sky,
+            };
+            land = new GameObject("Map").AddComponent<TerritoryRenderer>();
+            land.transform.SetParent(transform, false);
+            land.Init(g, id => color[id], true, false, false, sim.Res * 2, 4, true, 3f * sim.Res, id => crop[id]);
+
+            if (maze || sim.Rules is SurvivorRules)
+            {
+                shade = new Overlay(transform, "Shade", g.Width, g.Height, 1);
+                shadeDirty = true;
+                sim.OnFullRedraw += () => shadeDirty = true;
+            }
+            glow = new Overlay(transform, "Glow", g.Width, g.Height, 2);
             g.CellChanged += (x, y) => dirty.Add(y * g.Width + x);
-            sim.OnFullRedraw += () => full = true;
 
             foreach (var p in sim.Players) { MakeHead(p); if (sim.Rules.UsesTrails) MakeTrail(p); }
             crown = MakeSprite("Crown", Icons.Get("crown", Theme.Wheat), 30);
@@ -70,6 +75,13 @@ namespace TerritoryIO.V2
             }
         }
 
+        /// <summary>Version 1's picture of this crop (Crops.cs), found by its id. A new crop without a picture: plain land.</summary>
+        private static int CropPicture(string id)
+        {
+            int i = Array.FindIndex(Crops.Names, n => string.Equals(n, id, StringComparison.OrdinalIgnoreCase));
+            return i >= 0 ? i : NoPicture;
+        }
+
         private SpriteRenderer MakeSprite(string name, Sprite s, int order)
         {
             var sr = new GameObject(name).AddComponent<SpriteRenderer>();
@@ -81,8 +93,9 @@ namespace TerritoryIO.V2
 
         private void MakeHead(SimPlayer p)
         {
-            var head = MakeSprite("Head_" + p.Name, Icons.Get("circle", p.Color), 20);
-            head.transform.localScale = Vector3.one * sim.Units(1.7f) / 0.96f;
+            bool tractor = p == sim.Me;
+            var head = MakeSprite("Head_" + p.Name, tractor ? SpriteFactory.Tractor(p.Color) : Icons.Get("circle", p.Color), 20);
+            head.transform.localScale = Vector3.one * (tractor ? sim.Units(TractorSize) : sim.Units(1.7f) / 0.96f);
             var label = NameText(transform, p.Name, Theme.White, 40);
             // white text always has the dark outline (style guide 4 and 11)
             for (int i = 0; i < 4; i++)
@@ -91,7 +104,8 @@ namespace TerritoryIO.V2
             if (p.Team == 0) return;
             var mark = MakeSprite("TeamIcon", Icons.Get(TeamRules.TeamIcon(p.Team), Theme.White), 21); // PRD TB-7
             mark.transform.SetParent(head.transform, false);
-            mark.transform.localScale = Vector3.one * 0.6f;
+            mark.transform.localScale = Vector3.one * (tractor ? 0.4f : 0.6f);
+            if (tractor) teamMark = mark.transform;
         }
 
         private TextMesh NameText(Transform parent, string text, Color color, int order)
@@ -153,109 +167,94 @@ namespace TerritoryIO.V2
         private void OnDestroy()
         {
             if (trailMaterial != null) Destroy(trailMaterial);
+            shade?.Destroy();
+            glow?.Destroy();
         }
 
-        private Color32 CellColor(int x, int y)
+        /// <summary>A see-through picture over the map, one pixel per grid cell.</summary>
+        private class Overlay
         {
+            public readonly Color32[] Pixels;
+            private readonly Texture2D tex;
+            private readonly Sprite sprite;
+            private readonly SpriteRenderer view;
+
+            public Overlay(Transform parent, string name, int w, int h, int order)
+            {
+                Pixels = new Color32[w * h];
+                tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+                sprite = Sprite.Create(tex, new Rect(0, 0, w, h), Vector2.zero, 1f, 0, SpriteMeshType.FullRect);
+                view = new GameObject(name).AddComponent<SpriteRenderer>();
+                view.transform.SetParent(parent, false);
+                view.sprite = sprite;
+                view.sortingOrder = order;
+                Upload();
+            }
+
+            public void Upload() { tex.SetPixels32(Pixels); tex.Apply(); }
+
+            public void Show(float strength)
+            {
+                view.enabled = strength > 0f;
+                if (view.enabled) view.color = new Color(1f, 1f, 1f, strength);
+            }
+
+            public void Destroy()
+            {
+                UnityEngine.Object.Destroy(sprite);
+                UnityEngine.Object.Destroy(tex);
+            }
+        }
+
+        /// <summary>The maze exit; in survivor what is outside the frame (dark) and what closes next (red).</summary>
+        private void DrawShade()
+        {
+            shadeDirty = false;
             var g = sim.Grid;
-            if (!g.IsPlayable(x, y))
+            var maze = sim.Rules as MazeRules;
+            var survivor = sim.Rules as SurvivorRules;
+            Color32 exit = Theme.Wheat;
+            Color32 closed = WithAlpha(Color.Lerp(Theme.GrassDark, Theme.Outline, 0.75f), 0.65f);
+            Color32 next = WithAlpha(Theme.BarnRed, 0.28f);
+            for (int y = 0; y < g.Height; y++)
+            for (int x = 0; x < g.Width; x++)
             {
-                bool edge = g.IsPlayable(x + 1, y) || g.IsPlayable(x - 1, y) || g.IsPlayable(x, y + 1) || g.IsPlayable(x, y - 1);
-                return edge ? wall : (sim.Setup.Mode == RoundMode.Maze ? (Color32)Theme.GrassDark : outside);
+                Color32 c = default;
+                if (g.IsPlayable(x, y))
+                {
+                    if (maze != null) { if (maze.Exit.Contains(new Vector2Int(x, y))) c = exit; }
+                    else if (!survivor.Inside(sim, x, y)) c = closed;
+                    else if (!survivor.InNext(x, y)) c = next;
+                }
+                shade.Pixels[y * g.Width + x] = c;
             }
-            int o = g.GetOwner(x, y);
-            bool inside = sim.Rules.Inside(sim, x, y);
-            Color32 c;
-            if (o > 0 && o < landColor.Length)
-            {
-                c = Pattern(x, y, o) ? landPattern[o] : landColor[o];
-                // darker edge line where the land meets something else (style guide 9)
-                if (g.GetOwner(x + 1, y) != o || g.GetOwner(x - 1, y) != o || g.GetOwner(x, y + 1) != o || g.GetOwner(x, y - 1) != o)
-                    c = Color32.Lerp(c, new Color32(0, 0, 0, 255), 0.3f);
-            }
-            else
-            {
-                int bx = x / (sim.Res * 2), by = y / (sim.Res * 2);
-                c = ((bx + by) & 1) == 0 ? grassA : grassB;
-                if (sim.Rules is MazeRules m && m.Exit.Contains(new Vector2Int(x, y))) c = (Color32)Theme.Wheat;
-            }
-            if (!inside) c = Color32.Lerp(c, dark, 0.65f);
-            else if (sim.Rules is SurvivorRules s && !s.InNext(x, y)) c = Color32.Lerp(c, (Color32)Theme.BarnRed, 0.28f); // closes next
-            return c;
+            shade.Upload();
         }
 
-        /// <summary>Crop pattern on a land (and a stripe pattern per team for colour-blind players, PRD TB-7).</summary>
-        private bool Pattern(int x, int y, int owner)
-        {
-            int r = sim.Res;
-            float u = (x + 0.5f) / r, v = (y + 0.5f) / r;
-            if (teamOf[owner] == 2 && Mathf.Repeat(u + v, 3f) < 0.6f) return true;
-            float bu = Mathf.Repeat(u, 3f) - 1.5f, bv = Mathf.Repeat(v, 3f) - 1.5f;
-            switch (silhouette[owner])
-            {
-                case "stripe": return Mathf.Abs(bu) < 0.25f;
-                case "cross": return Mathf.Abs(bu) < 0.22f && Mathf.Abs(bv) < 0.8f || Mathf.Abs(bv) < 0.22f && Mathf.Abs(bu) < 0.8f;
-                case "diamond": return Mathf.Abs(bu) + Mathf.Abs(bv) < 0.6f;
-                case "square": return Mathf.Abs(bu) < 0.55f && Mathf.Abs(bv) < 0.55f;
-                case "ring": float d = bu * bu + bv * bv; return d < 0.5f && d > 0.15f;
-                default: return bu * bu + bv * bv < 0.3f;
-            }
-        }
+        private static Color WithAlpha(Color c, float a) { c.a = a; return c; }
 
         /// <summary>PRD FB-2, fill effect: the land just captured lights up and fades to the player's colour.</summary>
         public void FillEffect(float strength)
         {
             if (strength <= 0f) return;
-            lit.Clear();
             var g = sim.Grid;
+            Array.Clear(glow.Pixels, 0, glow.Pixels.Length);
             foreach (int i in dirty)
-                if (g.GetOwner(i % g.Width, i / g.Width) == sim.Me.LandId) lit.Add(i);
-            litStrength = strength;
-            litLeft = FillSeconds;
-        }
-
-        private void DrawFill()
-        {
-            litLeft = Mathf.Max(0f, litLeft - Time.deltaTime);
-            float k = litStrength * litLeft / FillSeconds;
-            var g = sim.Grid;
-            foreach (int i in lit) px[i] = Color32.Lerp(CellColor(i % g.Width, i / g.Width), new Color32(255, 255, 255, 255), k);
-            if (litLeft <= 0f) lit.Clear();
-            tex.SetPixels32(px);
-            tex.Apply();
+                if (g.GetOwner(i % g.Width, i / g.Width) == sim.Me.LandId) glow.Pixels[i] = new Color32(255, 255, 255, 255);
+            glow.Upload();
+            glowStrength = strength;
+            glowLeft = FillSeconds;
         }
 
         private void LateUpdate()
         {
             if (sim == null) return;
             var g = sim.Grid;
-            if (full)
-            {
-                full = false;
-                dirty.Clear();
-                for (int y = 0; y < g.Height; y++) for (int x = 0; x < g.Width; x++) px[y * g.Width + x] = CellColor(x, y);
-                tex.SetPixels32(px);
-                tex.Apply();
-            }
-            else if (dirty.Count > 0)
-            {
-                // a changed cell also changes its neighbours' edge line
-                foreach (int i in dirty)
-                {
-                    int x = i % g.Width, y = i / g.Width;
-                    for (int dy = -1; dy <= 1; dy++)
-                    for (int dx = -1; dx <= 1; dx++)
-                    {
-                        int nx = x + dx, ny = y + dy;
-                        if (g.InBounds(nx, ny)) px[ny * g.Width + nx] = CellColor(nx, ny);
-                    }
-                }
-                dirty.Clear();
-                tex.SetPixels32(px);
-                tex.Apply();
-            }
-
-            if (lit.Count > 0) DrawFill();
+            dirty.Clear();
+            if (shadeDirty) DrawShade();
+            // the picture is uploaded once per capture; only its strength changes while it fades
+            glowLeft = Mathf.Max(0f, glowLeft - Time.deltaTime);
+            glow.Show(glowStrength * glowLeft / FillSeconds);
 
             foreach (var kv in heads)
             {
@@ -265,7 +264,13 @@ namespace TerritoryIO.V2
                 kv.Value.name.gameObject.SetActive(show);
                 if (!show) continue;
                 kv.Value.head.transform.localPosition = new Vector3(p.Pos.x, p.Pos.y, 0);
-                kv.Value.name.transform.localPosition = new Vector3(p.Pos.x, p.Pos.y + sim.Units(1.1f), 0);
+                kv.Value.name.transform.localPosition = new Vector3(p.Pos.x, p.Pos.y + sim.Units(p == sim.Me ? 1.3f : 1.1f), 0);
+                if (p == sim.Me) // the tractor drives where it is heading; a team icon on it stays upright
+                {
+                    var turn = Quaternion.Euler(0, 0, Mathf.Atan2(p.Heading.y, p.Heading.x) * Mathf.Rad2Deg);
+                    kv.Value.head.transform.localRotation = turn;
+                    if (teamMark != null) teamMark.localRotation = Quaternion.Inverse(turn);
+                }
                 bool blink = sim.Time < p.ProtectedUntil && Mathf.Repeat(sim.Time * 6f, 1f) < 0.5f;
                 kv.Value.head.color = blink ? new Color(1, 1, 1, 0.4f) : Color.white;
             }

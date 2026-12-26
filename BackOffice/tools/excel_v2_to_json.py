@@ -15,6 +15,7 @@ JSON = os.path.join(HERE, "..", "settings_v2.json")
 TABLES = {
     "Crops": ("crops", "list"),
     "Difficulty": ("difficulty", "profiles"),
+    "Level sizes": ("difficulty", "levelSizes"),
     "Feedback tiers": ("feedback", "tiers"),
     "Feedback variants": ("feedback", "variants"),
     "Season levels": ("season", "levels"),
@@ -37,7 +38,7 @@ REWARD_LIST_COLS = {"rewards"}                                           # sever
 YES_NO_COLS = {"allowRevive", "countsForMissions", "givesProduce", "doubleRewardAd", "outsideKills"}
 TEXT_COLS = {"id", "obstacleTypes", "startDate", "endDate", "name", "type", "category", "text", "color", "silhouette", "group", "mapShape", "npc", "crops",
              "amounts", "giveCrop", "days", "unclaimedAtEnd", "mazeSeeds", "icon", "station", "title", "tag", "priceCurrency"}
-SKIP_COLS = {"level"}  # Season levels: row number shown only for people
+SKIP_COLS = {"level"}  # Season levels, Level sizes: row number shown only for people
 TEXT_COLS_PER_SHEET = {"Daily promos": {"price"}}  # promo price is text ("$0.99"); offer price is a number
 NUMBER_COLS_PER_SHEET = {"Missions": {"reward"}}  # mission reward = season points, a plain number
 CURRENCIES = {"coins": "Coins", "gems": "Gems", "fuel": "Fuel", "stars": "Stars", "star": "Stars",

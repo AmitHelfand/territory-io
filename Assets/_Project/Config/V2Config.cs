@@ -52,6 +52,7 @@ namespace TerritoryIO.V2
         {
             if (crops.list == null || crops.list.Count == 0) crops.list = CropConfig.Defaults();
             if (difficulty.profiles == null || difficulty.profiles.Count == 0) difficulty.profiles = DifficultyConfig.Defaults();
+            if (difficulty.levelSizes == null || difficulty.levelSizes.Count == 0) difficulty.levelSizes = DifficultyConfig.DefaultSizes();
             if (feedback.tiers == null || feedback.tiers.Count != 3) feedback.tiers = FeedbackConfig.DefaultTiers();
             if (feedback.variants == null || feedback.variants.Count == 0) feedback.variants = FeedbackConfig.DefaultVariants();
             if (season.levels == null || season.levels.Count == 0) season.levels = SeasonConfig.Defaults();
@@ -152,7 +153,8 @@ namespace TerritoryIO.V2
         public float reviveOfferSeconds = 8f;
 
         [Header("Moving")]
-        public float humanSpeed = 9f;
+        [Tooltip("Your speed, units per second (12 = version 1). Events multiply it with playerSpeedMultiplier.")]
+        public float humanSpeed = 12f;
         public float turnRate = 380f;
         [Tooltip("Grid cells per unit. Higher = smoother borders, more work for the phone.")]
         public int cellsPerUnit = 3;
@@ -241,13 +243,13 @@ namespace TerritoryIO.V2
         [Tooltip("A/B test group: empty = everyone, A or B = only players in that group (PRD TU-4).")]
         public string group = "";
         public int botCount = 5;
-        [Tooltip("Map side in units.")]
+        [Tooltip("Map side in units. Main levels take their size from levelSizes instead; this one is for the bonus level (80% of it) and for how much produce a whole map gives.")]
         public int mapSize = 60;
         [Tooltip("Map shape: square, circle, wide, tall, cross.")]
         public string mapShape = "square";
         [Range(0, 1)] public float aggression = 0.3f;
         [Tooltip("Bot speed compared with yours (1 = same).")]
-        public float speedMultiplier = 0.85f;
+        public float speedMultiplier = 0.875f;
         [Tooltip("Seconds a bot takes to react to something new.")]
         public float reactionDelay = 0.6f;
         [Tooltip("Units a bot can see open trails from.")]
@@ -265,19 +267,68 @@ namespace TerritoryIO.V2
         public float calmSeconds = 0f;
         /// <summary>Bots check every cell ahead (events without respawn). Set by the live events, not in the Excel.</summary>
         [NonSerialized] public bool careful;
+        /// <summary>Produce per cell on this map compared with a map of the profile's own mapSize. Set by WithMapSize.</summary>
+        [NonSerialized] public float produceScale = 1f;
+
+        /// <summary>
+        /// The same step on a map of another size. A whole map still gives the same produce,
+        /// so a bigger map does not make the player richer.
+        /// </summary>
+        public DifficultyProfile WithMapSize(int size)
+        {
+            if (size <= 0 || size == mapSize) return this;
+            var p = (DifficultyProfile)MemberwiseClone();
+            p.mapSize = size;
+            p.produceScale = produceScale * mapSize * mapSize / (size * (float)size);
+            return p;
+        }
+    }
+
+    /// <summary>The map size of one main level (Excel sheet "Level sizes", row 1 = level 1).</summary>
+    [Serializable]
+    public class LevelSize
+    {
+        [Tooltip("Longest side of the map in units.")]
+        public int mapSize = 143;
     }
 
     [Serializable]
     public class DifficultyConfig
     {
         public List<DifficultyProfile> profiles = new List<DifficultyProfile>();
+        [Tooltip("Map size of every main level, in order. After the last one the sizes repeat from level 4.")]
+        public List<LevelSize> levelSizes = new List<LevelSize>();
+
+        private const int StarterLevels = 3; // the first maps are not repeated
+
+        /// <summary>The map sizes of version 1's 75 levels: 3 starter maps, then the same 8 sizes again and again.</summary>
+        public static List<LevelSize> DefaultSizes()
+        {
+            var list = new List<LevelSize>();
+            foreach (int s in new[] { 143, 156, 169 }) list.Add(new LevelSize { mapSize = s });
+            for (int i = 0; i < 9; i++)
+                foreach (int s in new[] { 169, 156, 143, 169, 169, 195, 208, 221 }) list.Add(new LevelSize { mapSize = s });
+            return list;
+        }
+
+        /// <summary>Map size (units) of a main level.</summary>
+        public int SizeOf(int level)
+        {
+            int n = levelSizes.Count, i = Mathf.Max(0, level - 1);
+            if (n == 0) return 0;
+            if (i >= n) i = n > StarterLevels ? StarterLevels + (i - StarterLevels) % (n - StarterLevels) : i % n;
+            return Mathf.Clamp(levelSizes[i].mapSize, 20, 250);
+        }
+
+        /// <summary>The numbers of a main level: its difficulty step on the level's own map size.</summary>
+        public DifficultyProfile ForLevel(int level, string group) => For(level, group).WithMapSize(SizeOf(level));
 
         public static List<DifficultyProfile> Defaults() => new List<DifficultyProfile>
         {
-            new DifficultyProfile { id = "step1", fromLevel = 1, toLevel = 3, botCount = 4, mapSize = 50, aggression = 0.15f, speedMultiplier = 0.8f, reactionDelay = 0.9f, visionRadius = 7f, botGreed = 5f, minSpawnDistance = 14f, protectedSeconds = 3f },
-            new DifficultyProfile { id = "step2", fromLevel = 4, toLevel = 10, botCount = 5, mapSize = 60, mapShape = "circle", aggression = 0.3f, speedMultiplier = 0.85f, reactionDelay = 0.6f, visionRadius = 10f, botGreed = 6f, calmSeconds = 8f },
-            new DifficultyProfile { id = "step3", fromLevel = 11, toLevel = 25, botCount = 6, mapSize = 70, mapShape = "cross", aggression = 0.45f, speedMultiplier = 0.92f, reactionDelay = 0.45f, visionRadius = 12f, botGreed = 8f, calmSeconds = 8f },
-            new DifficultyProfile { id = "step4", fromLevel = 26, toLevel = 9999, botCount = 7, mapSize = 80, mapShape = "wide", aggression = 0.6f, speedMultiplier = 1f, reactionDelay = 0.3f, visionRadius = 14f, botGreed = 10f, calmSeconds = 8f },
+            new DifficultyProfile { id = "step1", fromLevel = 1, toLevel = 3, botCount = 4, mapSize = 50, aggression = 0.15f, speedMultiplier = 0.875f, reactionDelay = 0.9f, visionRadius = 7f, botGreed = 5f, minSpawnDistance = 14f, protectedSeconds = 3f },
+            new DifficultyProfile { id = "step2", fromLevel = 4, toLevel = 10, botCount = 5, mapSize = 60, mapShape = "circle", aggression = 0.3f, speedMultiplier = 0.875f, reactionDelay = 0.6f, visionRadius = 10f, botGreed = 6f, calmSeconds = 8f },
+            new DifficultyProfile { id = "step3", fromLevel = 11, toLevel = 25, botCount = 6, mapSize = 70, mapShape = "cross", aggression = 0.45f, speedMultiplier = 0.875f, reactionDelay = 0.45f, visionRadius = 12f, botGreed = 8f, calmSeconds = 8f },
+            new DifficultyProfile { id = "step4", fromLevel = 26, toLevel = 9999, botCount = 7, mapSize = 80, mapShape = "wide", aggression = 0.6f, speedMultiplier = 0.875f, reactionDelay = 0.3f, visionRadius = 14f, botGreed = 10f, calmSeconds = 8f },
         };
 
         public DifficultyProfile For(int level, string group)
@@ -724,14 +775,14 @@ namespace TerritoryIO.V2
         [Header("Map and rules")]
         public int mapSize = 60;
         public int botCount = 7;
-        public float botSpeedMultiplier = 0.9f;
+        public float botSpeedMultiplier = 0.675f;
         public float botAggression = 0.4f;
         [Tooltip("How far bots see (units), seconds between their decisions, and seconds at the start when they don't hunt.")]
         public float botVision = 11f;
         public float botReaction = 0.5f;
         public float botCalmSeconds = 0f;
         [Tooltip("The player's speed in this event (1 = as in the main game).")]
-        public float playerSpeedMultiplier = 1f;
+        public float playerSpeedMultiplier = 0.75f;
         [Tooltip("Seconds nothing can hurt the player after a revive.")]
         public float reviveProtectSeconds = 3f;
         [Tooltip("Game time limit (0 = none).")]
@@ -789,7 +840,7 @@ namespace TerritoryIO.V2
             new LiveEventDef { id = "survivor", type = "Survivor", name = "Survivor", days = "Mon,Wed,Fri,Sun", priority = 3, entryFuel = 1, mapSize = 56, botCount = 9, botAggression = 0.2f, botCalmSeconds = 8, win = new Reward("Coins", 80) },
             new LiveEventDef { id = "team", type = "TeamBattle", name = "Team Battle", days = "Tue,Thu,Sat", priority = 3, entryFuel = 1, mapSize = 70, teamSize = 5, roundSeconds = 150, win = new Reward("Coins", 80) },
             new LiveEventDef { id = "race", type = "Race", name = "Race", days = "Sat,Sun", priority = 2, entryFuel = 1, allowRevive = true, botCount = 0, win = new Reward("Gems", 3), obstacles = 6 },
-            new LiveEventDef { id = "maze", type = "Maze", name = "Maze", days = "Wed,Sun", priority = 2, entryFuel = 1, allowRevive = true, playerSpeedMultiplier = 0.8f, obstacleTypes = "spin,slide", botCount = 0, roundSeconds = 120, obstacles = 5, win = new Reward("Coins", 70) },
+            new LiveEventDef { id = "maze", type = "Maze", name = "Maze", days = "Wed,Sun", priority = 2, entryFuel = 1, allowRevive = true, playerSpeedMultiplier = 0.6f, obstacleTypes = "spin,slide", botCount = 0, roundSeconds = 120, obstacles = 5, win = new Reward("Coins", 70) },
             new LiveEventDef { id = "tournament", type = "Tournament", name = "Tournament", days = "all", priority = 4, entryFuel = 1, allowRevive = true, unclaimedAtEnd = "grace", durationHours = 24f, mapSize = 64, botCount = 7, botAggression = 0.5f, roundSeconds = 120, participation = new Reward("Coins", 5), win = new Reward("Coins", 0) },
         };
 

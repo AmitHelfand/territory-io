@@ -70,7 +70,7 @@ Same idea as version 1, separate file: `BackOffice/Territory_V2_BackOffice.xlsx`
 push to main. GitHub makes `BackOffice/settings_v2.json` (tab **Actions**, 1-2 minutes) and players get it the next
 time the game opens. The sheet **Read me** explains the rules. Sheet **Main** has the single values (fuel, coins,
 bonus level, ads, speeds, season, missions, store, trading, colours); the other sheets are tables (crops,
-difficulty steps, season levels, missions, offers, gifts, orders, exchange, recipes, live events, tournament prizes, tiers).
+difficulty steps, level sizes, season levels, missions, offers, gifts, orders, exchange, recipes, live events, tournament prizes, tiers).
 
 To try values in the Editor only: **Territory.io → Version 2 → Create config asset**, select
 `Assets/_Project/Resources/V2Config` and change values in the Inspector. The back office still wins when it is online.
@@ -89,6 +89,10 @@ All are values in the version 2 Excel, so you can change them without code:
 | Question | My default | Excel (sheet Main unless named) |
 |---|---|---|
 | Fuel | 5 max, 1 back every 20 minutes, 1 per round, refill 10 gems, ad = 1 fuel | `balance.fuelMax`, `fuelRegenMinutes`, `fuelPerRound`, `fuelRefillGems`, `fuelAdAmount` |
+| Speed in rounds (Amit, 2026-12-26: as in version 1) | you 12 units a second, enemies 10.5 | `balance.humanSpeed`, sheet **Difficulty** `speedMultiplier` (0.875 x 12 = 10.5) |
+| Speed in live events | not changed: you 9 (Maze 7.2), enemies 8.1 | sheet **Live events** `playerSpeedMultiplier`, `botSpeedMultiplier` (times `humanSpeed`) |
+| Map size of the main levels (as in version 1) | 143 to 221 units, one row per level; after level 75 the sizes repeat from level 4 | sheet **Level sizes** |
+| Bonus level map, produce of a whole map | not changed: they still follow the old step size (50 to 80) | sheet **Difficulty** `mapSize` |
 | How the farm grows | 1 tile per level passed, 4 open at start | `balance.landUnlockRule`, `tilesPerLevelPassed`, `landStartUnlocked` |
 | Stars per level | 1 | `balance.starsPerLevelPassed` |
 | Land in one game that ends the round as a full win | 97% | `balance.winSharePercent` |
@@ -126,5 +130,5 @@ All are values in the version 2 Excel, so you can change them without code:
 - **Tournament and season** are on the phone only (no server): the leaderboard is bots.
 - **Text** uses Unity's built-in Text with an outline and two free fonts (Lilita One, Nunito), not TextMeshPro,
   so no extra package import is needed.
-- Art: icons and land patterns are drawn by code. To use a picture, put a PNG with the icon's name in
+- Art: icons are drawn by code; the fields and the player's tractor are version 1's (`TerritoryRenderer`, `SpriteFactory.Farm.cs`). To use a picture, put a PNG with the icon's name in
   `Assets/_Project/Resources/Icons/` (for example `coin.png`).
