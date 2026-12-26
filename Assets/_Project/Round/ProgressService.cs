@@ -32,7 +32,7 @@ namespace TerritoryIO.V2
             return new RoundSetup
             {
                 Mode = RoundMode.Main, Level = lvl, Try = NextTry, LevelProgress = D.levelProgress,
-                Profile = Svc.Config.difficulty.For(lvl, Svc.AbGroup),
+                Profile = Svc.Config.difficulty.ForLevel(lvl, Svc.AbGroup),
                 Seed = lvl * 7919 + D.levelTries * 31 + D.gamesPlayed,
                 AllowRevive = true, GivesProduce = true, MissionsCount = true,
             };

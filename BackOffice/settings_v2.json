@@ -36,7 +36,7 @@
     "adSeconds": 15,
     "interstitialAfterGameOver": false,
     "interstitialSeconds": 5,
-    "humanSpeed": 9,
+    "humanSpeed": 12,
     "turnRate": 380,
     "cellsPerUnit": 3,
     "bordersKill": false,
@@ -1100,7 +1100,7 @@
         "unclaimedAtEnd": "autoclaim",
         "mapSize": 56,
         "botCount": 9,
-        "botSpeedMultiplier": 0.9,
+        "botSpeedMultiplier": 0.675,
         "botAggression": 0.2,
         "roundSeconds": 0,
         "startDelay": 8,
@@ -1125,7 +1125,7 @@
         "botVision": 11,
         "botReaction": 0.5,
         "botCalmSeconds": 8,
-        "playerSpeedMultiplier": 1,
+        "playerSpeedMultiplier": 0.75,
         "reviveProtectSeconds": 3,
         "frameMinRadius": 4
       },
@@ -1155,7 +1155,7 @@
         "unclaimedAtEnd": "autoclaim",
         "mapSize": 70,
         "botCount": 7,
-        "botSpeedMultiplier": 0.9,
+        "botSpeedMultiplier": 0.675,
         "botAggression": 0.4,
         "roundSeconds": 150,
         "startDelay": 8,
@@ -1180,7 +1180,7 @@
         "botVision": 11,
         "botReaction": 0.5,
         "botCalmSeconds": 0,
-        "playerSpeedMultiplier": 1,
+        "playerSpeedMultiplier": 0.75,
         "reviveProtectSeconds": 3,
         "frameMinRadius": 4
       },
@@ -1210,7 +1210,7 @@
         "unclaimedAtEnd": "autoclaim",
         "mapSize": 60,
         "botCount": 0,
-        "botSpeedMultiplier": 0.9,
+        "botSpeedMultiplier": 0.675,
         "botAggression": 0.4,
         "roundSeconds": 0,
         "startDelay": 8,
@@ -1235,7 +1235,7 @@
         "botVision": 11,
         "botReaction": 0.5,
         "botCalmSeconds": 0,
-        "playerSpeedMultiplier": 1,
+        "playerSpeedMultiplier": 0.75,
         "reviveProtectSeconds": 3,
         "frameMinRadius": 4
       },
@@ -1265,7 +1265,7 @@
         "unclaimedAtEnd": "autoclaim",
         "mapSize": 60,
         "botCount": 0,
-        "botSpeedMultiplier": 0.9,
+        "botSpeedMultiplier": 0.675,
         "botAggression": 0.4,
         "roundSeconds": 120,
         "startDelay": 8,
@@ -1290,7 +1290,7 @@
         "botVision": 11,
         "botReaction": 0.5,
         "botCalmSeconds": 0,
-        "playerSpeedMultiplier": 0.8,
+        "playerSpeedMultiplier": 0.6,
         "reviveProtectSeconds": 3,
         "frameMinRadius": 4
       },
@@ -1320,7 +1320,7 @@
         "unclaimedAtEnd": "grace",
         "mapSize": 64,
         "botCount": 7,
-        "botSpeedMultiplier": 0.9,
+        "botSpeedMultiplier": 0.675,
         "botAggression": 0.5,
         "roundSeconds": 120,
         "startDelay": 8,
@@ -1345,7 +1345,7 @@
         "botVision": 11,
         "botReaction": 0.5,
         "botCalmSeconds": 0,
-        "playerSpeedMultiplier": 1,
+        "playerSpeedMultiplier": 0.75,
         "reviveProtectSeconds": 3,
         "frameMinRadius": 4
       }
@@ -1452,7 +1452,7 @@
         "mapSize": 50,
         "mapShape": "square",
         "aggression": 0.15,
-        "speedMultiplier": 0.8,
+        "speedMultiplier": 0.875,
         "reactionDelay": 0.9,
         "visionRadius": 7,
         "botGreed": 5,
@@ -1471,7 +1471,7 @@
         "mapSize": 60,
         "mapShape": "circle",
         "aggression": 0.3,
-        "speedMultiplier": 0.85,
+        "speedMultiplier": 0.875,
         "reactionDelay": 0.6,
         "visionRadius": 10,
         "botGreed": 6,
@@ -1490,7 +1490,7 @@
         "mapSize": 70,
         "mapShape": "cross",
         "aggression": 0.45,
-        "speedMultiplier": 0.92,
+        "speedMultiplier": 0.875,
         "reactionDelay": 0.45,
         "visionRadius": 12,
         "botGreed": 8,
@@ -1509,7 +1509,7 @@
         "mapSize": 80,
         "mapShape": "wide",
         "aggression": 0.6,
-        "speedMultiplier": 1,
+        "speedMultiplier": 0.875,
         "reactionDelay": 0.3,
         "visionRadius": 14,
         "botGreed": 10,
@@ -1518,6 +1518,233 @@
         "roundSeconds": 0,
         "revivesPerGame": 999,
         "calmSeconds": 8
+      }
+    ],
+    "levelSizes": [
+      {
+        "mapSize": 143
+      },
+      {
+        "mapSize": 156
+      },
+      {
+        "mapSize": 169
+      },
+      {
+        "mapSize": 169
+      },
+      {
+        "mapSize": 156
+      },
+      {
+        "mapSize": 143
+      },
+      {
+        "mapSize": 169
+      },
+      {
+        "mapSize": 169
+      },
+      {
+        "mapSize": 195
+      },
+      {
+        "mapSize": 208
+      },
+      {
+        "mapSize": 221
+      },
+      {
+        "mapSize": 169
+      },
+      {
+        "mapSize": 156
+      },
+      {
+        "mapSize": 143
+      },
+      {
+        "mapSize": 169
+      },
+      {
+        "mapSize": 169
+      },
+      {
+        "mapSize": 195
+      },
+      {
+        "mapSize": 208
+      },
+      {
+        "mapSize": 221
+      },
+      {
+        "mapSize": 169
+      },
+      {
+        "mapSize": 156
+      },
+      {
+        "mapSize": 143
+      },
+      {
+        "mapSize": 169
+      },
+      {
+        "mapSize": 169
+      },
+      {
+        "mapSize": 195
+      },
+      {
+        "mapSize": 208
+      },
+      {
+        "mapSize": 221
+      },
+      {
+        "mapSize": 169
+      },
+      {
+        "mapSize": 156
+      },
+      {
+        "mapSize": 143
+      },
+      {
+        "mapSize": 169
+      },
+      {
+        "mapSize": 169
+      },
+      {
+        "mapSize": 195
+      },
+      {
+        "mapSize": 208
+      },
+      {
+        "mapSize": 221
+      },
+      {
+        "mapSize": 169
+      },
+      {
+        "mapSize": 156
+      },
+      {
+        "mapSize": 143
+      },
+      {
+        "mapSize": 169
+      },
+      {
+        "mapSize": 169
+      },
+      {
+        "mapSize": 195
+      },
+      {
+        "mapSize": 208
+      },
+      {
+        "mapSize": 221
+      },
+      {
+        "mapSize": 169
+      },
+      {
+        "mapSize": 156
+      },
+      {
+        "mapSize": 143
+      },
+      {
+        "mapSize": 169
+      },
+      {
+        "mapSize": 169
+      },
+      {
+        "mapSize": 195
+      },
+      {
+        "mapSize": 208
+      },
+      {
+        "mapSize": 221
+      },
+      {
+        "mapSize": 169
+      },
+      {
+        "mapSize": 156
+      },
+      {
+        "mapSize": 143
+      },
+      {
+        "mapSize": 169
+      },
+      {
+        "mapSize": 169
+      },
+      {
+        "mapSize": 195
+      },
+      {
+        "mapSize": 208
+      },
+      {
+        "mapSize": 221
+      },
+      {
+        "mapSize": 169
+      },
+      {
+        "mapSize": 156
+      },
+      {
+        "mapSize": 143
+      },
+      {
+        "mapSize": 169
+      },
+      {
+        "mapSize": 169
+      },
+      {
+        "mapSize": 195
+      },
+      {
+        "mapSize": 208
+      },
+      {
+        "mapSize": 221
+      },
+      {
+        "mapSize": 169
+      },
+      {
+        "mapSize": 156
+      },
+      {
+        "mapSize": 143
+      },
+      {
+        "mapSize": 169
+      },
+      {
+        "mapSize": 169
+      },
+      {
+        "mapSize": 195
+      },
+      {
+        "mapSize": 208
+      },
+      {
+        "mapSize": 221
       }
     ]
   },
