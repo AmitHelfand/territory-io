@@ -94,7 +94,7 @@ namespace TerritoryIO.V2
                 SimPlayer best = null; Vector2 bestCell = Vector2.zero; float bestD = vision * vision;
                 foreach (var o in sim.Players)
                 {
-                    if (!o.Alive || o == p || sim.SameTeam(o, p) || o.Trail.Count == 0) continue;
+                    if (!o.Alive || o == p || sim.SameTeam(o, p) || o.Trail.Count == 0 || o.HasGhost) continue;
                     for (int i = 0; i < o.Trail.Count; i += 3)
                     {
                         var c = new Vector2(o.Trail[i].x + 0.5f, o.Trail[i].y + 0.5f);
@@ -113,7 +113,7 @@ namespace TerritoryIO.V2
             if (mode == Mode.Chase)
             {
                 chaseThinks++;
-                if (chased == null || !chased.Alive || chased.Trail.Count == 0 || chaseThinks > 6) { chased = null; if (p.Outside) GoHome(); else mode = Mode.Home; }
+                if (chased == null || !chased.Alive || chased.Trail.Count == 0 || chased.HasGhost || chaseThinks > 6) { chased = null; if (p.Outside) GoHome(); else mode = Mode.Home; }
                 else
                 {
                     // re-aim at the nearest trail cell of the chased player

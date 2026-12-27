@@ -29,6 +29,8 @@
     "bonusCoinsPerPercent": 1,
     "bonusSeconds": 40,
     "bonusBots": 3,
+    "bonusRevives": 999,
+    "bonusReviveAdSeconds": 45,
     "bonusOnlyOnFirstTry": false,
     "revivesPerGame": 999,
     "reviveOfferSeconds": 8,
@@ -112,6 +114,53 @@
         "producePerCell": 0.03,
         "sellPrice": 4,
         "icon": "pumpkin"
+      }
+    ]
+  },
+  "prizes": {
+    "minGapSeconds": 10,
+    "maxDistance": 14,
+    "pickupRadius": 1.5,
+    "blinkSeconds": 3,
+    "list": [
+      {
+        "id": "sword",
+        "on": true,
+        "fromLevel": 1,
+        "firstSeconds": 60,
+        "everySeconds": 45,
+        "staysSeconds": 12,
+        "size": 2.3,
+        "coins": 2,
+        "effectSeconds": 0,
+        "speedMultiplier": 1,
+        "adSeconds": 0
+      },
+      {
+        "id": "ghost",
+        "on": true,
+        "fromLevel": 1,
+        "firstSeconds": 50,
+        "everySeconds": 50,
+        "staysSeconds": 12,
+        "size": 2.5,
+        "coins": 0,
+        "effectSeconds": 8,
+        "speedMultiplier": 1,
+        "adSeconds": 0
+      },
+      {
+        "id": "nitro",
+        "on": true,
+        "fromLevel": 1,
+        "firstSeconds": 60,
+        "everySeconds": 60,
+        "staysSeconds": 12,
+        "size": 2.6,
+        "coins": 0,
+        "effectSeconds": 12,
+        "speedMultiplier": 2.2,
+        "adSeconds": 15
       }
     ]
   },

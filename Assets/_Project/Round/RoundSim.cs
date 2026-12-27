@@ -33,6 +33,13 @@ namespace TerritoryIO.V2
         public BotAI Bot;
         public Vector2 Desired;
         public int Deaths;
+        /// <summary>Seconds of ghost left: nobody can cut the trail and heads pass through (version 1's ghost prize).</summary>
+        public float GhostLeft;
+        /// <summary>Seconds of nitro left: very fast, and the first rival touched loses everything (version 1's rocket).</summary>
+        public float NitroLeft;
+        public float NitroSpeed = 1f;
+        public bool HasGhost => GhostLeft > 0f;
+        public bool HasNitro => NitroLeft > 0f;
         public bool Outside => Trail.Count > 0;
     }
 
@@ -67,6 +74,8 @@ namespace TerritoryIO.V2
         /// <summary>Direction the human wants to go (from the touch joystick or keys); zero = straight on.</summary>
         public Vector2 HumanInput;
         public readonly List<Hazard> Hazards = new List<Hazard>();
+        /// <summary>Sword, ghost and nitro on the map (main levels).</summary>
+        public readonly RoundPrizes Prizes;
         /// <summary>Race: the bottom edge of the screen in cells (fall below it and you die).</summary>
         public float ScrollY;
         public float ViewHalfHeight = 40f;
@@ -107,6 +116,7 @@ namespace TerritoryIO.V2
             Rules = RoundRules.For(setup.Mode);
             Rules.Setup(this);
             areaBefore = new int[Grid.MaxPlayers + 1];
+            Prizes = new RoundPrizes(this);
             UpdateLeader(); // everyone starts with the same land: nobody wears the crown until someone is ahead
         }
 
@@ -292,6 +302,8 @@ namespace TerritoryIO.V2
                 if (State == Phase.Ended || State == Phase.WaitingRevive) return;
             }
 
+            Prizes.Tick(dt);
+
             // moving obstacles (race, maze)
             for (int h = 0; h < Hazards.Count; h++)
                 foreach (var p in Players)
@@ -322,7 +334,7 @@ namespace TerritoryIO.V2
 
         private void Move(SimPlayer p, float dt)
         {
-            float dist = p.Speed * dt;
+            float dist = p.Speed * (p.HasNitro ? p.NitroSpeed : 1f) * dt;
             while (dist > 0f && p.Alive && State != Phase.Ended && State != Phase.WaitingRevive)
             {
                 float s = Mathf.Min(SubStep, dist);
@@ -353,6 +365,12 @@ namespace TerritoryIO.V2
             if (!Rules.Inside(this, c.x, c.y) && Rules.OutsideKills(this)) { Die(p, "frame", null); return; }
             p.Bot?.OnCell();
 
+            if (p.HasNitro)
+            {
+                var hit = NitroTarget(p, c);
+                if (hit != null) { p.NitroLeft = 0f; Kill(hit, p); }
+            }
+
             if (Rules.UsesTrails)
             {
                 int t = Grid.GetTrail(c.x, c.y);
@@ -366,7 +384,7 @@ namespace TerritoryIO.V2
                     else
                     {
                         var q = ById(t);
-                        if (q != null && q.Alive && !SameTeam(p, q) && Time >= q.ProtectedUntil) Kill(q, p);
+                        if (q != null && q.Alive && !SameTeam(p, q) && Time >= q.ProtectedUntil && !q.HasGhost) Kill(q, p);
                         if (!p.Alive || State == Phase.WaitingRevive) return;
                     }
                 }
@@ -377,6 +395,7 @@ namespace TerritoryIO.V2
             {
                 if (o == p || !o.Alive || o.Cell != c || SameTeam(o, p)) continue;
                 if (Time < o.ProtectedUntil || Time < p.ProtectedUntil) continue; // safe seconds: they pass each other
+                if (o.HasGhost || p.HasGhost) continue; // heads pass through a ghost
                 bool pHome = Grid.GetOwner(c.x, c.y) == p.LandId, oHome = Grid.GetOwner(c.x, c.y) == o.LandId;
                 if (pHome && !oHome) Kill(o, p);
                 else if (oHome && !pHome) { Kill(p, o); return; }
@@ -394,6 +413,18 @@ namespace TerritoryIO.V2
                 Grid.SetTrail(c.x, c.y, p.Id);
                 p.Trail.Add(c);
             }
+        }
+
+        /// <summary>The rival whose land, trail or head is at this cell, or null (nitro).</summary>
+        private SimPlayer NitroTarget(SimPlayer p, Vector2Int c)
+        {
+            float touch = Units(0.5f);
+            foreach (var o in Players)
+            {
+                if (!o.Alive || SameTeam(o, p)) continue;
+                if (Grid.GetOwner(c.x, c.y) == o.LandId || Grid.GetTrail(c.x, c.y) == o.Id || (o.Pos - p.Pos).sqrMagnitude <= touch * touch) return o;
+            }
+            return null;
         }
 
         private void SnapshotAreas()

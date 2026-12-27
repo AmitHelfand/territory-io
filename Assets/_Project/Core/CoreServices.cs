@@ -259,7 +259,8 @@ namespace TerritoryIO.V2
     public interface IAdService
     {
         bool IsAvailable(string placement);
-        void ShowRewarded(string placement, Action<bool> onComplete);
+        /// <param name="seconds">Length of the placeholder ad; 0 = the usual balance.adSeconds. A real ad's length is set per placement in LevelPlay.</param>
+        void ShowRewarded(string placement, Action<bool> onComplete, float seconds = 0f);
         void ShowInterstitial(string placement, Action onClosed);
     }
 
@@ -276,7 +277,9 @@ namespace TerritoryIO.V2
 
         public bool IsAvailable(string placement) => Svc.Online.IsOnline;
 
-        public void ShowRewarded(string placement, Action<bool> onComplete)
+        public SharedAdService() => Showing = false;
+
+        public void ShowRewarded(string placement, Action<bool> onComplete, float seconds = 0f)
         {
             Svc.Analytics.Log("ad_rewarded_requested", "placement", placement);
             if (FailNext || !Svc.Online.IsOnline)
@@ -286,7 +289,7 @@ namespace TerritoryIO.V2
                 return;
             }
             Showing = true;
-            TerritoryIO.Gameplay.Ads.Service.ShowRewarded(placement, Seconds, true, ok =>
+            TerritoryIO.Gameplay.Ads.Service.ShowRewarded(placement, seconds > 0f ? seconds : Seconds, true, ok =>
             {
                 Showing = false;
                 Svc.Analytics.Log(ok ? "ad_rewarded_completed" : "ad_rewarded_failed", "placement", placement);
