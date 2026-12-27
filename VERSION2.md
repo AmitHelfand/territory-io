@@ -49,6 +49,8 @@ Then build as always (File → Build Profiles → Android → Build).
   out); a **nitro** rocket plays a 15 second ad, then you drive 2.2 times faster for 12 seconds and the first enemy you
   touch loses all its land to you. An arrow at the edge of the screen points to a prize that is out of view. Only you
   can take prizes. Without internet the rocket does not appear, because it needs an ad.
+- **Small map** (as in version 1; Amit, 2026-12-27): under the top 3, live: everyone's land and trails, a dot for each
+  player (yours has a white ring), the leader's crown and the prizes. In every mode with land, so not in Race and Maze.
 - **Feedback tiers** (small / medium / large capture): new land lights up, screen pulse, particles, sound, vibration; A/B strength.
 - **Difficulty steps** by level range with A/B groups, and **metrics** of every game (close calls, largest gain, lead
   changes, early deaths, quiet gaps...). Settings → Debug panel → **Metrics** shows them: a dashboard per step, the event
@@ -105,12 +107,13 @@ All are values in the version 2 Excel, so you can change them without code:
 | After a revive | the game goes on from the same point: all the land, the open trail and the place, with 3 safe seconds | `balance.reviveProtectSeconds` |
 | Bonus level | 40 s, 3 bots, coins 30 + 1 per land % | `balance.bonusSeconds`, `bonusBots`, `bonusCoinsMin`, `bonusCoinsPerPercent` |
 | Revive in the bonus level (Amit, 2026-12-27) | yes, no limit; the bonus clock waits during the ad | `balance.bonusRevives` |
-| Ad for a revive outside the regular levels: bonus, Maze, Race, Tournament (Amit, 2026-12-27) | 45 seconds each | `balance.specialReviveAdSeconds` |
+| Ad for a revive outside the regular levels: the bonus level and every event (Amit, 2026-12-27) | 45 seconds each | `balance.specialReviveAdSeconds` |
 | Ad for free gems (Amit, 2026-12-27) | 45 seconds each | `store.freeGemsAdSeconds` |
 | Sword | first at 60 s, then every 45 s, stays 12 s, 2 coins | sheet **Prizes** |
 | Ghost | first at 50 s, then every 50 s, stays 12 s, protects 8 s | sheet **Prizes** |
 | Nitro | first at 60 s, then every 60 s, stays 12 s, 15 s ad, 12 s at 2.2 x speed | sheet **Prizes** |
 | All prizes | from level 1, at least 10 s apart, up to 14 units from you | sheet **Prizes** `fromLevel`, `prizes.minGapSeconds`, `maxDistance` |
+| Small map | on, 260 of 1080 wide, 85% solid, land redrawn 5 times a second | `balance.showMinimap`, `minimapSize`, `minimapOpacity`, `minimapUpdatesPerSecond` |
 | Produce when you die | kept 100%, max 400 per level | `balance.produceKeptOnDeathPercent`, `produceCapPerLevel` |
 | Order size | +20% every 10 levels, up to 300%; the pay grows the same | `trading.orderGrowthPer10Levels`, `orderMaxPercent`, `orderRewardPercent` |
 | Swaps into fuel or gems | 5 a day each | sheet **Exchange**, `dailyLimit` |
@@ -124,7 +127,7 @@ All are values in the version 2 Excel, so you can change them without code:
 | Missions | 3 a day, autoclaim at reset, no reroll | `missions.*`, sheet **Missions** |
 | Ads | revive, nitro, free gems, ad gift, fuel; placeholder ad 15 s (45 s for free gems and for a revive outside the regular levels), no interstitial (5 s when it is on), no "x2 for an ad" in events | `balance.adSeconds`, `interstitialAfterGameOver`, `interstitialSeconds`, sheet **Live events** `doubleRewardAd` |
 | Tournament players | bots fill a 30 place leaderboard | `liveOps.leaderboardSize`, `leaderboardTopKills` |
-| Revive for an ad in events | yes in Race, Maze, Tournament; no in Survivor, Team Battle | sheet **Live events**, `allowRevive`, `reviveProtectSeconds` |
+| Revive for an ad in events | yes in every event, once per game (Survivor and Team Battle since 2026-12-27). Out by the frame in Survivor: back inside it, on own land, and the frame waits 3 seconds | sheet **Live events**, `allowRevive`, `reviveProtectSeconds` |
 | Tournament prize not collected | waits 24 hours, then given automatically | sheet **Live events**, `unclaimedAtEnd`, `graceHours` |
 | Events while offline | off until the server time is known; the tournament always needs the internet | `liveOps.eventsNeedServerTime` |
 | Obstacles in Race and Maze | slide, spin, gate, in turn | sheet **Live events**, `obstacleTypes` |

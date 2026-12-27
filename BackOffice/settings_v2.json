@@ -45,6 +45,10 @@
     "startLandRadius": 3,
     "botRespawnSeconds": 3,
     "cameraSize": 22,
+    "showMinimap": true,
+    "minimapSize": 260,
+    "minimapOpacity": 0.85,
+    "minimapUpdatesPerSecond": 5,
     "produceCapPerLevel": 400,
     "produceKeptOnDeathPercent": 100,
     "loseProduceWithLand": false,
@@ -1133,7 +1137,7 @@
         "durationHours": 24,
         "priority": 3,
         "entryFuel": 1,
-        "allowRevive": false,
+        "allowRevive": true,
         "countsForMissions": true,
         "givesProduce": false,
         "participation": {
@@ -1188,7 +1192,7 @@
         "durationHours": 24,
         "priority": 3,
         "entryFuel": 1,
-        "allowRevive": false,
+        "allowRevive": true,
         "countsForMissions": true,
         "givesProduce": false,
         "participation": {

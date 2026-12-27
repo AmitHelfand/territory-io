@@ -532,10 +532,21 @@ namespace TerritoryIO.V2
             {
                 beforeDeath.Restore(this);
                 Me.Alive = true;
-                FullRedraw();
             }
             beforeDeath = null;
-            Me.ProtectedUntil = Time + (Setup.Event != null ? Setup.Event.reviveProtectSeconds : Cfg.balance.reviveProtectSeconds);
+            float safe = Setup.Event != null ? Setup.Event.reviveProtectSeconds : Cfg.balance.reviveProtectSeconds;
+            Rules.AfterRevive(this, Me, safe);
+            Me.ProtectedUntil = Time + safe;
+            FullRedraw();
+        }
+
+        /// <summary>Moves a player to this point, looking at 'lookAt'.</summary>
+        public void Place(SimPlayer p, Vector2 pos, Vector2 lookAt)
+        {
+            p.Pos = pos;
+            p.Cell = new Vector2Int(Mathf.FloorToInt(pos.x), Mathf.FloorToInt(pos.y));
+            var dir = lookAt - pos;
+            if (dir.sqrMagnitude > 0.01f) p.Heading = dir.normalized;
         }
 
         /// <summary>The whole map (land and open trails) just before the player died, so a revive can bring it back.</summary>
@@ -569,8 +580,14 @@ namespace TerritoryIO.V2
                 }
                 for (int i = 0; i < trails.Length; i++)
                 {
-                    s.Players[i].Trail.Clear();
-                    s.Players[i].Trail.AddRange(trails[i]);
+                    var p = s.Players[i];
+                    p.Trail.Clear();
+                    p.Trail.AddRange(trails[i].FindAll(c => s.Rules.Inside(s, c.x, c.y)));
+                    if (p.Alive || p == s.Me) continue;
+                    // this player died at the same moment (a head-on, the frame) and gets no revive
+                    foreach (var c in p.Trail) if (g.GetTrail(c.x, c.y) == p.Id) g.SetTrail(c.x, c.y, 0);
+                    p.Trail.Clear();
+                    if (p.Team == 0) g.ClearOwner(p.LandId);
                 }
             }
         }

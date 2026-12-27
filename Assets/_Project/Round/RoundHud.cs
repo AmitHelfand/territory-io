@@ -21,6 +21,7 @@ namespace TerritoryIO.V2
         private RectTransform killsPill, eventPill, topBox;
         private readonly List<(RectTransform row, Image dot, Text name, Text share)> topRows = new List<(RectTransform, Image, Text, Text)>();
         private float nextTop;
+        private RoundMinimap minimap;
         private RectTransform timerPill, producePills, levelBar, reviveCard, pauseCard, resultCard, spectateBar;
         private Image flash;
         private Text teamA, teamB;
@@ -76,6 +77,10 @@ namespace TerritoryIO.V2
             eventLine = Ui.Label(eventPill, "", 38, Theme.White, new Vector2(0, 0.5f), new Vector2(88, 0), new Vector2(710, 70));
             eventPill.gameObject.SetActive(false);
             if (ranking) TopThree();
+
+            // under the top 3, and under the event's line when there is one; not in Race and Maze (they have no land)
+            if (sim.Rules.UsesTrails && Svc.Config.balance.showMinimap)
+                minimap = new RoundMinimap(sim, safe, sim.Setup.Mode == RoundMode.Main ? 350f : sim.Setup.Mode == RoundMode.TeamBattle ? 354f : 446f);
 
             if (sim.Setup.Mode == RoundMode.TeamBattle) { teamA = TeamPanel(1, -230); teamB = TeamPanel(2, 230); }
 
@@ -214,6 +219,8 @@ namespace TerritoryIO.V2
 
             ShowPower(nitroPill, me.NitroLeft, ShowPower(ghostPill, me.GhostLeft, -256f));
 
+            minimap?.Tick();
+
             if (levelBar != null) Ui.SetBar(levelBar, (Svc.Progress.LevelProgress + me.BestShare) / 100f);
 
             if (debug != null && sim.Metrics != null)
@@ -232,6 +239,8 @@ namespace TerritoryIO.V2
             bool watching = sim.State == RoundSim.Phase.Spectating;
             if (watching && spectateBar == null) ShowSpectate();
         }
+
+        private void OnDestroy() => minimap?.Destroy();
 
         public void Flash(float a) { var c = flash.color; c.a = Mathf.Max(c.a, a * 0.35f); flash.color = c; }
 
@@ -335,7 +344,10 @@ namespace TerritoryIO.V2
             holder.SetParent(safe, false); Ui.Stretch(holder);
             Ui.Dim(holder, null);
             reviveCard = Ui.Panel(holder, "Revive?", new Vector2(820, 860), null, out var inside);
-            Ui.Ink(inside, "Watch " + (sim.Setup.Mode == RoundMode.Main ? "a short ad" : "an ad") + " to come back and keep playing this game." + (sim.Rules.UsesTrails ? "\nYou go on from the same point, with all your land." : ""), 40, Ui.Top, new Vector2(0, -130), new Vector2(680, 200));
+            string back = !sim.Rules.UsesTrails ? ""
+                : sim.Rules.Inside(sim, sim.Me.Cell.x, sim.Me.Cell.y) ? "\nYou go on from the same point, with all your land."
+                : "\nYou come back inside the frame."; // survivor
+            Ui.Ink(inside, "Watch " + (sim.Setup.Mode == RoundMode.Main ? "a short ad" : "an ad") + " to come back and keep playing this game." + back, 40, Ui.Top, new Vector2(0, -130), new Vector2(680, 200));
             var bar = Ui.Bar(inside, Ui.Center, new Vector2(0, 20), new Vector2(560, 46), Theme.AdPurple);
             Ui.Button(inside, "REVIVE", ButtonStyle.Ad, Ui.Center, new Vector2(0, -130), new Vector2(560, 150), yes, 64, "ad");
             Ui.Button(inside, "No thanks", ButtonStyle.Wood, Ui.Bottom, new Vector2(0, 48), new Vector2(420, 110), () => { HideRevive(); no(); }, 44);

@@ -181,6 +181,9 @@ namespace TerritoryIO.V2
             return Mathf.Repeat(left, period) <= period * 0.4f;
         }
 
+        public static Sprite PrizePicture(PrizeDef d) =>
+            d.id == PrizeDef.Ghost ? SpriteFactory.Ghost : d.id == PrizeDef.Nitro ? SpriteFactory.Rocket : SpriteFactory.Sword;
+
         /// <summary>The prizes on the map, and the rocket that pushes the player during nitro.</summary>
         private void DrawPrizes()
         {
@@ -195,9 +198,8 @@ namespace TerritoryIO.V2
             {
                 if (prizes.ContainsKey(p) || p.TimeLeft <= 0f) continue;
                 var kind = p.Def.id == PrizeDef.Ghost ? PickupKind.Ghost : p.Def.id == PrizeDef.Nitro ? PickupKind.Nitro : PickupKind.Sword;
-                var sprite = kind == PickupKind.Ghost ? SpriteFactory.Ghost : kind == PickupKind.Nitro ? SpriteFactory.Rocket : SpriteFactory.Sword;
                 var view = new GameObject("Prize_" + p.Def.id).AddComponent<Pickup>();
-                view.Setup(kind, sprite, SpriteFactory.Arrow, p.Pos, sim.Units(p.Def.size), p.TimeLeft, sim.Cfg.prizes.blinkSeconds);
+                view.Setup(kind, PrizePicture(p.Def), SpriteFactory.Arrow, p.Pos, sim.Units(p.Def.size), p.TimeLeft, sim.Cfg.prizes.blinkSeconds);
                 prizes[p] = view;
             }
 
