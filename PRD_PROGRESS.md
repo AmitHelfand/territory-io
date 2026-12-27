@@ -516,6 +516,18 @@ Every screen and rule ran outside Unity with a small stand-in for the engine, on
 
 ---
 
+## Prizes and the bonus level revive (Amit, 2026-12-27)
+Not in the PRD: Amit asked for them after chapter 6.
+
+| Amit asked for | Status |
+|---|---|
+| Bring back nitro | Done, version 1's rules and values, with its 15 s ad (`RoundPrizes`, sheet Prizes) |
+| Bring back the ghost that protects you | Done, 8 s |
+| A sword that gives 2 coins | Done, 2 coins for grabbing it, as in version 1. They stay yours also when you lose the game |
+| Revive in the bonus level with a 45 s ad | Done. Before this the bonus level had no revive |
+
+Prizes appear in the main levels only: not in the bonus level (as in version 1), not in live events, not in bot simulations.
+
 ## Part 3: framework, style guide and paper.io 2 teardown
 
 Asked for on 2026-12-25. Three PRD sections: a way of working (framework), the look of the game (style guide), and

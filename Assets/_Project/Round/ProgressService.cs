@@ -78,9 +78,9 @@ namespace TerritoryIO.V2
             {
                 id = "bonus", botCount = cfg.bonusBots, mapSize = Mathf.RoundToInt(p.mapSize * 0.8f), mapShape = "circle",
                 aggression = 0.1f, speedMultiplier = 0.75f, reactionDelay = 1f, visionRadius = 6f, botGreed = 4f,
-                minSpawnDistance = p.minSpawnDistance, roundSeconds = cfg.bonusSeconds, revivesPerGame = 0,
+                minSpawnDistance = p.minSpawnDistance, roundSeconds = cfg.bonusSeconds, revivesPerGame = cfg.bonusRevives,
             };
-            return new RoundSetup { Mode = RoundMode.Bonus, Level = Level - 1, Try = 1, Profile = bonus, Seed = D.gamesPlayed * 13 + 5, AllowRevive = false, GivesProduce = true };
+            return new RoundSetup { Mode = RoundMode.Bonus, Level = Level - 1, Try = 1, Profile = bonus, Seed = D.gamesPlayed * 13 + 5, AllowRevive = true, GivesProduce = true };
         }
 
         /// <summary>Applies a finished main-mode or bonus game: coins, level progress, produce. Fills result's reward fields.</summary>

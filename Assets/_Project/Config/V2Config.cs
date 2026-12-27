@@ -23,6 +23,7 @@ namespace TerritoryIO.V2
         public BalanceConfig balance = new BalanceConfig();
         public CropConfig crops = new CropConfig();
         public DifficultyConfig difficulty = new DifficultyConfig();
+        public PrizeConfig prizes = new PrizeConfig();
         public FeedbackConfig feedback = new FeedbackConfig();
         public MetricsConfig metrics = new MetricsConfig();
         public SeasonConfig season = new SeasonConfig();
@@ -53,6 +54,7 @@ namespace TerritoryIO.V2
             if (crops.list == null || crops.list.Count == 0) crops.list = CropConfig.Defaults();
             if (difficulty.profiles == null || difficulty.profiles.Count == 0) difficulty.profiles = DifficultyConfig.Defaults();
             if (difficulty.levelSizes == null || difficulty.levelSizes.Count == 0) difficulty.levelSizes = DifficultyConfig.DefaultSizes();
+            if (prizes.list == null || prizes.list.Count == 0) prizes.list = PrizeConfig.Defaults();
             if (feedback.tiers == null || feedback.tiers.Count != 3) feedback.tiers = FeedbackConfig.DefaultTiers();
             if (feedback.variants == null || feedback.variants.Count == 0) feedback.variants = FeedbackConfig.DefaultVariants();
             if (season.levels == null || season.levels.Count == 0) season.levels = SeasonConfig.Defaults();
@@ -135,6 +137,10 @@ namespace TerritoryIO.V2
         public float bonusCoinsPerPercent = 1f;
         public float bonusSeconds = 40f;
         public int bonusBots = 3;
+        [Tooltip("Revives in one bonus level, one ad each. 999 = as many as the player wants, 0 = none.")]
+        public int bonusRevives = 999;
+        [Tooltip("Seconds the placeholder ad for a revive in the bonus level lasts (real ads: LevelPlay placement revive_bonus).")]
+        public float bonusReviveAdSeconds = 45f;
         [Tooltip("true = only the FIRST try of a level can earn the bonus level (PRD EX-14).")]
         public bool bonusOnlyOnFirstTry = false;
 
@@ -230,6 +236,56 @@ namespace TerritoryIO.V2
             foreach (var c in list) if (c.id == id) return c;
             return list.Count > 0 ? list[0] : new CropDef();
         }
+    }
+
+    // ------------------------------------------------------------------------------------------ prizes on the map
+    /// <summary>One prize of the main levels (Excel sheet "Prizes"). The values are version 1's.</summary>
+    [Serializable]
+    public class PrizeDef
+    {
+        public const string Sword = "sword", Ghost = "ghost", Nitro = "nitro";
+
+        [Tooltip("sword, ghost or nitro.")]
+        public string id = Sword;
+        public bool on = true;
+        [Tooltip("The first main level it appears in.")]
+        public int fromLevel = 1;
+        [Tooltip("Seconds from the start of the game until it first appears, and then between one and the next.")]
+        public float firstSeconds = 60f;
+        public float everySeconds = 45f;
+        [Tooltip("Seconds it stays on the map.")]
+        public float staysSeconds = 12f;
+        [Tooltip("Size on the map in units.")]
+        public float size = 2.3f;
+        [Tooltip("Coins for grabbing it, given at once (also when the game is lost later).")]
+        public int coins = 0;
+        [Tooltip("Ghost and nitro: seconds the effect lasts. Nitro also ends at the first rival touched.")]
+        public float effectSeconds = 0f;
+        [Tooltip("Nitro: your speed, times the normal speed.")]
+        public float speedMultiplier = 1f;
+        [Tooltip("Seconds of the placeholder ad before the prize is given (0 = no ad). With an ad it appears only when there is internet.")]
+        public float adSeconds = 0f;
+    }
+
+    [Serializable]
+    public class PrizeConfig
+    {
+        [Tooltip("Seconds between two prizes, so they never appear together.")]
+        public float minGapSeconds = 10f;
+        [Tooltip("Farthest from you a prize appears (units).")]
+        public float maxDistance = 14f;
+        [Tooltip("How close (units) you have to get to grab a prize.")]
+        public float pickupRadius = 1.5f;
+        [Tooltip("A prize blinks in its last this many seconds.")]
+        public float blinkSeconds = 3f;
+        public List<PrizeDef> list = new List<PrizeDef>();
+
+        public static List<PrizeDef> Defaults() => new List<PrizeDef>
+        {
+            new PrizeDef { id = PrizeDef.Sword, firstSeconds = 60, everySeconds = 45, size = 2.3f, coins = 2 },
+            new PrizeDef { id = PrizeDef.Ghost, firstSeconds = 50, everySeconds = 50, size = 2.5f, effectSeconds = 8 },
+            new PrizeDef { id = PrizeDef.Nitro, firstSeconds = 60, everySeconds = 60, size = 2.6f, effectSeconds = 12, speedMultiplier = 2.2f, adSeconds = 15 },
+        };
     }
 
     // ------------------------------------------------------------------------------------------ difficulty

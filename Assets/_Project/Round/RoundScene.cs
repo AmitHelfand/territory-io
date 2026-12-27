@@ -51,6 +51,7 @@ namespace TerritoryIO.V2
             feedback = new FeedbackPlayer(Svc.Config.feedback, this);
             hud = new GameObject("RoundHud").AddComponent<RoundHud>();
             hud.Init(this);
+            if (setup.Mode == RoundMode.Main) Toast.Drop = 350f; // messages about prizes stop under the score and the top 3
 
             Sim.OnCaptured += (p, gain) => { if (p.IsSubject) { feedback.Capture(gain, p.Pos); view.FillEffect(feedback.LastFill); } };
             Sim.OnKill += (k, v, gain) => { if (k.IsSubject) { feedback.Kill(gain, v.Pos); view.FillEffect(feedback.LastFill); } };
@@ -61,23 +62,50 @@ namespace TerritoryIO.V2
             Sim.OnNewCrop += crop => hud.NewCrop(crop);
             Sim.OnProduceChanged += (crop, n) => { hud.ProduceChanged(crop, n); produceChanged = true; };
 
+            Sim.Prizes.CanOffer = d => d.adSeconds <= 0f || Svc.Ads.IsAvailable(PrizeAd);
+            Sim.Prizes.OnGrabbed += Grabbed;
+
             if (setup.Event != null) Svc.LiveOps.GameStarted(setup.EventKey);
             if (setup.Event != null) Svc.Analytics.Log("event_started", "event", setup.Event.type, "entry_cost", setup.Event.entryFuel);
             Svc.Analytics.Log("round_started", "mode", setup.Mode, "level", setup.Level, "try", setup.Try, "profile", setup.Profile.id);
         }
 
+        // ------------------------------------------------------------------ prizes on the map
+        private const string PrizeAd = "Nitro"; // the same ad placement as in version 1
+
+        /// <summary>The player drove over a prize. With an ad, the game waits until it ends (see Update).</summary>
+        private void Grabbed(PrizeDef d)
+        {
+            Svc.Analytics.Log("prize_grabbed", "prize", d.id, "level", Sim.Setup.Level);
+            if (d.adSeconds <= 0f) { Give(d); return; }
+            Svc.Ads.ShowRewarded(PrizeAd, ok => { if (ok) Give(d); }, d.adSeconds);
+        }
+
+        private void Give(PrizeDef d)
+        {
+            Sim.Prizes.Give(d);
+            if (d.coins > 0) Svc.Currency.Add(Currency.Coins, d.coins, "prize_" + d.id);
+            feedback.Prize(Sim.Me.Pos);
+            string line = d.id == PrizeDef.Ghost ? "GHOST! Nobody can cut you" : d.id == PrizeDef.Nitro ? "NITRO! Touch a rival to take all its land" : "";
+            if (d.coins > 0) line += (line == "" ? "+" : "  +") + d.coins + " coins";
+            if (line != "") Toast.Show(line);
+        }
+
+        private void OnDestroy() => Toast.Drop = Toast.NormalDrop;
+
         private void DoRevive()
         {
-            Svc.Ads.ShowRewarded("revive", ok =>
+            bool bonus = Sim.Setup.Mode == RoundMode.Bonus; // its own placement, so LevelPlay can give it a longer ad
+            Svc.Ads.ShowRewarded(bonus ? "revive_bonus" : "revive", ok =>
             {
                 if (ok) { Sim.Revive(); hud.HideRevive(); if (Sim.Setup.Event != null) Svc.Analytics.Log("event_revive_used", "event", Sim.Setup.Event.type); }
                 else Toast.Show("The ad didn't play. Try again or tap No thanks.");
-            });
+            }, bonus ? Svc.Config.balance.bonusReviveAdSeconds : 0f);
         }
 
         private void Update()
         {
-            if (Sim == null) return;
+            if (Sim == null || SharedAdService.Showing) return; // an ad is on screen: the game waits
             Sim.HumanInput = ReadInput();
             if (InputUtil.BackPressed()) hud.TogglePause();
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
@@ -198,7 +226,7 @@ namespace TerritoryIO.V2
             KeepProduce();
             Sim.Metrics?.KeepDraft(Sim);
             Svc.Save.SaveNow();
-            if (Sim.State == RoundSim.Phase.Playing) hud.Pause(true);
+            if (Sim.State == RoundSim.Phase.Playing && !SharedAdService.Showing) hud.Pause(true);
         }
 
         private void OnApplicationQuit()
@@ -246,6 +274,7 @@ namespace TerritoryIO.V2
         public void Capture(float gain, Vector2 at) => Play(TierFor(gain), at, Sfx.Kind.Capture, Theme.Wheat);
         /// <summary>At least the medium tier (PRD FB-3); a kill that brings a lot of land gets the large one.</summary>
         public void Kill(float gain, Vector2 at) => Play(TierFor(Mathf.Max(gain, cfg.tiers[1].minGain)), at, Sfx.Kind.Kill, Theme.BarnRed);
+        public void Prize(Vector2 at) => Play(cfg.tiers[0], at, Sfx.Kind.Coin, Theme.Wheat);
         public void Lead(Vector2 at) => Play(cfg.tiers[1], at, Sfx.Kind.Claim, Theme.Wheat);
         public void Death(Vector2 at) { Sfx.Play(Sfx.Kind.Death, 0.7f); TerritoryIO.Gameplay.Haptics.Vibrate(120, 1f, true); Particles.Burst(at, 20, Theme.Outline, scene.Sim.Res); }
     }

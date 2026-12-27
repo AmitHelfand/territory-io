@@ -16,6 +16,7 @@ TABLES = {
     "Crops": ("crops", "list"),
     "Difficulty": ("difficulty", "profiles"),
     "Level sizes": ("difficulty", "levelSizes"),
+    "Prizes": ("prizes", "list"),
     "Feedback tiers": ("feedback", "tiers"),
     "Feedback variants": ("feedback", "variants"),
     "Season levels": ("season", "levels"),
@@ -35,7 +36,7 @@ TABLES = {
 }
 REWARD_COLS = {"free", "gold", "reward", "get", "participation", "win"}  # one reward: "50 Coins", "30 corn"
 REWARD_LIST_COLS = {"rewards"}                                           # several, joined with +
-YES_NO_COLS = {"allowRevive", "countsForMissions", "givesProduce", "doubleRewardAd", "outsideKills"}
+YES_NO_COLS = {"allowRevive", "countsForMissions", "givesProduce", "doubleRewardAd", "outsideKills", "on"}
 TEXT_COLS = {"id", "obstacleTypes", "startDate", "endDate", "name", "type", "category", "text", "color", "silhouette", "group", "mapShape", "npc", "crops",
              "amounts", "giveCrop", "days", "unclaimedAtEnd", "mazeSeeds", "icon", "station", "title", "tag", "priceCurrency"}
 SKIP_COLS = {"level"}  # Season levels, Level sizes: row number shown only for people

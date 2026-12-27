@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using TerritoryIO.View;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -24,6 +25,7 @@ namespace TerritoryIO.V2
         private Image flash;
         private Text teamA, teamB;
         private RectTransform morePill;
+        private (RectTransform pill, Text text) ghostPill, nitroPill;
         private Text moreText;
         private readonly Dictionary<string, (RectTransform pill, Text text)> pills = new Dictionary<string, (RectTransform, Text)>();
         private float lastWarnSecond = -1;
@@ -59,6 +61,12 @@ namespace TerritoryIO.V2
             Ui.Icon(killsPill, Icons.Get("skull", Theme.BarnRed), new Vector2(0, 0.5f), new Vector2(16, 0), 54);
             kills = Ui.Ink(killsPill, "0", 42, new Vector2(0, 0.5f), new Vector2(74, 0), new Vector2(82, 70), TextAnchor.MiddleCenter, false);
             killsPill.gameObject.SetActive(sim.Rules.UsesTrails);
+
+            if (sim.Setup.Mode == RoundMode.Main)
+            {
+                ghostPill = PowerPill("GhostPill", SpriteFactory.Ghost);
+                nitroPill = PowerPill("NitroPill", SpriteFactory.Rocket);
+            }
 
             // the event's line: its icon and colour; under the top 3 when there is one
             bool ranking = sim.Rules.UsesTrails && sim.Setup.Mode != RoundMode.TeamBattle;
@@ -117,6 +125,26 @@ namespace TerritoryIO.V2
                 var pct = Ui.Ink(row, "", 32, new Vector2(1, 0.5f), new Vector2(-2, 0), new Vector2(116, 44), TextAnchor.MiddleRight, false);
                 topRows.Add((row, dot, name, pct));
             }
+        }
+
+        /// <summary>Seconds left of a prize's effect, under the kills.</summary>
+        private (RectTransform pill, Text text) PowerPill(string name, Sprite icon)
+        {
+            var pill = Ui.HudPill(safe, name, new Vector2(0, 1), new Vector2(30, -256), new Vector2(170, 76), null);
+            Ui.Icon(pill, icon, new Vector2(0, 0.5f), new Vector2(12, 0), 62);
+            var text = Ui.Ink(pill, "", 42, new Vector2(0, 0.5f), new Vector2(74, 0), new Vector2(82, 70), TextAnchor.MiddleCenter, false);
+            pill.gameObject.SetActive(false);
+            return (pill, text);
+        }
+
+        private static float ShowPower((RectTransform pill, Text text) p, float left, float y)
+        {
+            if (p.pill == null) return y;
+            if (p.pill.gameObject.activeSelf != left > 0f) p.pill.gameObject.SetActive(left > 0f);
+            if (left <= 0f) return y;
+            p.pill.anchoredPosition = new Vector2(30, y);
+            p.text.text = Mathf.CeilToInt(left).ToString();
+            return y - 96f;
         }
 
         private void RefreshTop()
@@ -183,6 +211,8 @@ namespace TerritoryIO.V2
                 nextTop = Time.unscaledTime + 0.2f;
                 RefreshTop();
             }
+
+            ShowPower(nitroPill, me.NitroLeft, ShowPower(ghostPill, me.GhostLeft, -256f));
 
             if (levelBar != null) Ui.SetBar(levelBar, (Svc.Progress.LevelProgress + me.BestShare) / 100f);
 
@@ -305,7 +335,7 @@ namespace TerritoryIO.V2
             holder.SetParent(safe, false); Ui.Stretch(holder);
             Ui.Dim(holder, null);
             reviveCard = Ui.Panel(holder, "Revive?", new Vector2(820, 860), null, out var inside);
-            Ui.Ink(inside, "Watch a short ad to come back and keep playing this game." + (sim.Rules.UsesTrails ? "\nYou go on from the same point, with all your land." : ""), 40, Ui.Top, new Vector2(0, -130), new Vector2(680, 200));
+            Ui.Ink(inside, "Watch " + (sim.Setup.Mode == RoundMode.Bonus ? "an ad" : "a short ad") + " to come back and keep playing this game." + (sim.Rules.UsesTrails ? "\nYou go on from the same point, with all your land." : ""), 40, Ui.Top, new Vector2(0, -130), new Vector2(680, 200));
             var bar = Ui.Bar(inside, Ui.Center, new Vector2(0, 20), new Vector2(560, 46), Theme.AdPurple);
             Ui.Button(inside, "REVIVE", ButtonStyle.Ad, Ui.Center, new Vector2(0, -130), new Vector2(560, 150), yes, 64, "ad");
             Ui.Button(inside, "No thanks", ButtonStyle.Wood, Ui.Bottom, new Vector2(0, 48), new Vector2(420, 110), () => { HideRevive(); no(); }, 44);

@@ -44,6 +44,11 @@ Then build as always (File → Build Profiles → Android → Build).
   produce flying into your crate. A level is passed when your best % adds up to 100% over tries; 97% of the map in a
   single game (any try, revives included) ends the round as a full win and opens the **bonus level** (timed round,
   coins by land %). A bonus level that was not finished waits in the lobby: PLAY opens it, with no fuel.
+- **Prizes on the map** (main levels, as in version 1; Amit, 2026-12-27): a **sword** gives 2 coins at once; a **ghost**
+  protects you for 8 seconds (nobody can cut your trail, heads pass through you; crossing your own trail still knocks you
+  out); a **nitro** rocket plays a 15 second ad, then you drive 2.2 times faster for 12 seconds and the first enemy you
+  touch loses all its land to you. An arrow at the edge of the screen points to a prize that is out of view. Only you
+  can take prizes. Without internet the rocket does not appear, because it needs an ad.
 - **Feedback tiers** (small / medium / large capture): new land lights up, screen pulse, particles, sound, vibration; A/B strength.
 - **Difficulty steps** by level range with A/B groups, and **metrics** of every game (close calls, largest gain, lead
   changes, early deaths, quiet gaps...). Settings → Debug panel → **Metrics** shows them: a dashboard per step, the event
@@ -99,6 +104,11 @@ All are values in the version 2 Excel, so you can change them without code:
 | Revives in one game (main levels) | no limit, one ad each (`999`) | sheet **Difficulty** `revivesPerGame` |
 | After a revive | the game goes on from the same point: all the land, the open trail and the place, with 3 safe seconds | `balance.reviveProtectSeconds` |
 | Bonus level | 40 s, 3 bots, coins 30 + 1 per land % | `balance.bonusSeconds`, `bonusBots`, `bonusCoinsMin`, `bonusCoinsPerPercent` |
+| Revive in the bonus level (Amit, 2026-12-27) | yes, no limit, a 45 second ad each; the bonus clock waits during the ad | `balance.bonusRevives`, `bonusReviveAdSeconds` |
+| Sword | first at 60 s, then every 45 s, stays 12 s, 2 coins | sheet **Prizes** |
+| Ghost | first at 50 s, then every 50 s, stays 12 s, protects 8 s | sheet **Prizes** |
+| Nitro | first at 60 s, then every 60 s, stays 12 s, 15 s ad, 12 s at 2.2 x speed | sheet **Prizes** |
+| All prizes | from level 1, at least 10 s apart, up to 14 units from you | sheet **Prizes** `fromLevel`, `prizes.minGapSeconds`, `maxDistance` |
 | Produce when you die | kept 100%, max 400 per level | `balance.produceKeptOnDeathPercent`, `produceCapPerLevel` |
 | Order size | +20% every 10 levels, up to 300%; the pay grows the same | `trading.orderGrowthPer10Levels`, `orderMaxPercent`, `orderRewardPercent` |
 | Swaps into fuel or gems | 5 a day each | sheet **Exchange**, `dailyLimit` |
@@ -110,7 +120,7 @@ All are values in the version 2 Excel, so you can change them without code:
 | Rewards not claimed when the season ends | lost, with a warning 24 hours before (`give` = given automatically, `grace` = can be collected for 2 more days) | `season.unclaimedAtEnd`, `endWarningHours`, `gracePeriodDays` |
 | Seconds to choose a revive, longest wait on the loading screen, first zoom of the farm | 8, 3, 0.85 | `balance.reviveOfferSeconds`, `bootMaxWaitSeconds`, `landStartZoom` |
 | Missions | 3 a day, autoclaim at reset, no reroll | `missions.*`, sheet **Missions** |
-| Ads | revive, free gems, ad gift, fuel; placeholder ad 15 s, no interstitial (5 s when it is on), no "x2 for an ad" in events | `balance.adSeconds`, `interstitialAfterGameOver`, `interstitialSeconds`, sheet **Live events** `doubleRewardAd` |
+| Ads | revive, nitro, free gems, ad gift, fuel; placeholder ad 15 s (45 s for a revive in the bonus level), no interstitial (5 s when it is on), no "x2 for an ad" in events | `balance.adSeconds`, `interstitialAfterGameOver`, `interstitialSeconds`, sheet **Live events** `doubleRewardAd` |
 | Tournament players | bots fill a 30 place leaderboard | `liveOps.leaderboardSize`, `leaderboardTopKills` |
 | Revive for an ad in events | yes in Race, Maze, Tournament; no in Survivor, Team Battle | sheet **Live events**, `allowRevive`, `reviveProtectSeconds` |
 | Tournament prize not collected | waits 24 hours, then given automatically | sheet **Live events**, `unclaimedAtEnd`, `graceHours` |
@@ -127,6 +137,7 @@ All are values in the version 2 Excel, so you can change them without code:
 - **Purchases** are mock: buying gives the items for free after a short wait. Real purchases need
   Unity IAP and Google Play products with the ids in the Excel.
 - **Ads** use the same service as version 1 (LevelPlay on phones when it is set up, otherwise the placeholder).
+  The seconds in the Excel are for the placeholder. A real ad's length is set in LevelPlay, per placement: `revive`, `revive_bonus`, `Nitro`.
 - **Tournament and season** are on the phone only (no server): the leaderboard is bots.
 - **Text** uses Unity's built-in Text with an outline and two free fonts (Lilita One, Nunito), not TextMeshPro,
   so no extra package import is needed.

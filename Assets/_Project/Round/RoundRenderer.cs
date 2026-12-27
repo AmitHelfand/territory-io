@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using TerritoryIO.View;
+using Pickup = TerritoryIO.Gameplay.Pickup;
+using PickupKind = TerritoryIO.Gameplay.PickupKind;
 using UnityEngine;
 
 namespace TerritoryIO.V2
@@ -25,7 +27,9 @@ namespace TerritoryIO.V2
         private const int NoPicture = 255;       // TerritoryLand.shader: a land without crop pictures
         private readonly Dictionary<SimPlayer, (SpriteRenderer head, TextMesh name)> heads = new Dictionary<SimPlayer, (SpriteRenderer, TextMesh)>();
         private readonly List<SpriteRenderer> hazardViews = new List<SpriteRenderer>();
-        private SpriteRenderer crown, bottomEdge;
+        private SpriteRenderer crown, bottomEdge, rocket;
+        private readonly Dictionary<Prize, Pickup> prizes = new Dictionary<Prize, Pickup>(); // version 1's look: bob, blink, edge arrow
+        private float drawnTime;
         private readonly Dictionary<SimPlayer, LineRenderer> trails = new Dictionary<SimPlayer, LineRenderer>();
         private Vector3[] points = new Vector3[64];
         private Material trailMaterial;
@@ -66,6 +70,9 @@ namespace TerritoryIO.V2
             foreach (var p in sim.Players) { MakeHead(p); if (sim.Rules.UsesTrails) MakeTrail(p); }
             crown = MakeSprite("Crown", Icons.Get("crown", Theme.Wheat), 30);
             crown.transform.localScale = Vector3.one * sim.Units(1.8f) / 0.96f;
+            rocket = MakeSprite("NitroRocket", SpriteFactory.Rocket, 19); // behind the tractor
+            rocket.transform.localScale = Vector3.one * sim.Units(1.5f);
+            rocket.gameObject.SetActive(false);
             for (int i = 0; i < sim.Hazards.Count; i++) hazardViews.Add(MakeSprite("Obstacle", Icons.White, 15));
             if (sim.Setup.Mode == RoundMode.Race)
             {
@@ -161,7 +168,47 @@ namespace TerritoryIO.V2
             }
             points[n++] = new Vector3(p.Pos.x, p.Pos.y, 0);
             line.positionCount = n;
+            var tint = line.startColor;
+            tint.a = p.HasGhost ? 0.45f : 1f; // a ghost's trail is see-through: it can't be cut
+            line.startColor = line.endColor = tint;
             line.SetPositions(points);
+        }
+
+        /// <summary>True in the "off" moments of a blink that gets faster in the last 2 seconds.</summary>
+        private static bool Blink(float left, float slow, float fast)
+        {
+            float period = left > 2f ? slow : fast;
+            return Mathf.Repeat(left, period) <= period * 0.4f;
+        }
+
+        /// <summary>The prizes on the map, and the rocket that pushes the player during nitro.</summary>
+        private void DrawPrizes()
+        {
+            float dt = sim.Time - drawnTime; // stands still while the game waits (pause, ad, revive)
+            drawnTime = sim.Time;
+            List<Prize> gone = null;
+            foreach (var kv in prizes)
+                if (!sim.Prizes.OnMap.Contains(kv.Key) || !kv.Value.Tick(dt)) (gone = gone ?? new List<Prize>()).Add(kv.Key);
+            if (gone != null)
+                foreach (var p in gone) { Destroy(prizes[p].gameObject); prizes.Remove(p); }
+            foreach (var p in sim.Prizes.OnMap)
+            {
+                if (prizes.ContainsKey(p) || p.TimeLeft <= 0f) continue;
+                var kind = p.Def.id == PrizeDef.Ghost ? PickupKind.Ghost : p.Def.id == PrizeDef.Nitro ? PickupKind.Nitro : PickupKind.Sword;
+                var sprite = kind == PickupKind.Ghost ? SpriteFactory.Ghost : kind == PickupKind.Nitro ? SpriteFactory.Rocket : SpriteFactory.Sword;
+                var view = new GameObject("Prize_" + p.Def.id).AddComponent<Pickup>();
+                view.Setup(kind, sprite, SpriteFactory.Arrow, p.Pos, sim.Units(p.Def.size), p.TimeLeft, sim.Cfg.prizes.blinkSeconds);
+                prizes[p] = view;
+            }
+
+            var me = sim.Me;
+            bool on = me.Alive && me.HasNitro && (me.NitroLeft > 2f || !Blink(me.NitroLeft, 0.3f, 0.3f));
+            if (rocket.gameObject.activeSelf != on) rocket.gameObject.SetActive(on);
+            if (!on) return;
+            Vector2 at = me.Pos - me.Heading * sim.Units(1.7f);
+            rocket.transform.localPosition = new Vector3(at.x, at.y, 0);
+            // the picture's nose points up and right (45 degrees)
+            rocket.transform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(me.Heading.y, me.Heading.x) * Mathf.Rad2Deg - 45f);
         }
 
         private void OnDestroy()
@@ -272,9 +319,11 @@ namespace TerritoryIO.V2
                     if (teamMark != null) teamMark.localRotation = Quaternion.Inverse(turn);
                 }
                 bool blink = sim.Time < p.ProtectedUntil && Mathf.Repeat(sim.Time * 6f, 1f) < 0.5f;
+                if (p.HasGhost) blink = Blink(p.GhostLeft, 0.4f, 0.16f);
                 kv.Value.head.color = blink ? new Color(1, 1, 1, 0.4f) : Color.white;
             }
             foreach (var kv in trails) DrawTrail(kv.Key, kv.Value);
+            DrawPrizes();
             var lead = sim.Leader;
             bool crownOn = lead != null && lead.Alive && sim.Rules.UsesTrails && sim.Setup.Mode != RoundMode.TeamBattle;
             crown.gameObject.SetActive(crownOn);
