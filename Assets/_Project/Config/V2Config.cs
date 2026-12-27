@@ -139,8 +139,8 @@ namespace TerritoryIO.V2
         public int bonusBots = 3;
         [Tooltip("Revives in one bonus level, one ad each. 999 = as many as the player wants, 0 = none.")]
         public int bonusRevives = 999;
-        [Tooltip("Seconds the placeholder ad for a revive in the bonus level lasts (real ads: LevelPlay placement revive_bonus).")]
-        public float bonusReviveAdSeconds = 45f;
+        [Tooltip("Seconds the placeholder ad for a revive lasts outside the main levels: bonus level and live events (real ads: LevelPlay placement revive_long).")]
+        public float specialReviveAdSeconds = 45f;
         [Tooltip("true = only the FIRST try of a level can earn the bonus level (PRD EX-14).")]
         public bool bonusOnlyOnFirstTry = false;
 
@@ -643,6 +643,8 @@ namespace TerritoryIO.V2
         [Tooltip("Free gems slot: gems per rewarded ad, step by step.")]
         public List<int> freeGemSteps = new List<int>();
         public float freeGemsCooldownHours = 24f;
+        [Tooltip("Seconds the placeholder ad for free gems lasts (real ads: LevelPlay placement store_free_gems).")]
+        public float freeGemsAdSeconds = 45f;
         [Tooltip("Ad gifts per day after the free daily gift.")]
         public int adGiftsPerDay = 1;
         public int giftResetHourUtc = 0;

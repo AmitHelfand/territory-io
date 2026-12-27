@@ -30,7 +30,7 @@
     "bonusSeconds": 40,
     "bonusBots": 3,
     "bonusRevives": 999,
-    "bonusReviveAdSeconds": 45,
+    "specialReviveAdSeconds": 45,
     "bonusOnlyOnFirstTry": false,
     "revivesPerGame": 999,
     "reviveOfferSeconds": 8,
@@ -672,6 +672,7 @@
       3
     ],
     "freeGemsCooldownHours": 24,
+    "freeGemsAdSeconds": 45,
     "adGiftsPerDay": 1,
     "giftResetHourUtc": 0,
     "priceRetrySeconds": 3,

@@ -104,7 +104,9 @@ All are values in the version 2 Excel, so you can change them without code:
 | Revives in one game (main levels) | no limit, one ad each (`999`) | sheet **Difficulty** `revivesPerGame` |
 | After a revive | the game goes on from the same point: all the land, the open trail and the place, with 3 safe seconds | `balance.reviveProtectSeconds` |
 | Bonus level | 40 s, 3 bots, coins 30 + 1 per land % | `balance.bonusSeconds`, `bonusBots`, `bonusCoinsMin`, `bonusCoinsPerPercent` |
-| Revive in the bonus level (Amit, 2026-12-27) | yes, no limit, a 45 second ad each; the bonus clock waits during the ad | `balance.bonusRevives`, `bonusReviveAdSeconds` |
+| Revive in the bonus level (Amit, 2026-12-27) | yes, no limit; the bonus clock waits during the ad | `balance.bonusRevives` |
+| Ad for a revive outside the regular levels: bonus, Maze, Race, Tournament (Amit, 2026-12-27) | 45 seconds each | `balance.specialReviveAdSeconds` |
+| Ad for free gems (Amit, 2026-12-27) | 45 seconds each | `store.freeGemsAdSeconds` |
 | Sword | first at 60 s, then every 45 s, stays 12 s, 2 coins | sheet **Prizes** |
 | Ghost | first at 50 s, then every 50 s, stays 12 s, protects 8 s | sheet **Prizes** |
 | Nitro | first at 60 s, then every 60 s, stays 12 s, 15 s ad, 12 s at 2.2 x speed | sheet **Prizes** |
@@ -120,7 +122,7 @@ All are values in the version 2 Excel, so you can change them without code:
 | Rewards not claimed when the season ends | lost, with a warning 24 hours before (`give` = given automatically, `grace` = can be collected for 2 more days) | `season.unclaimedAtEnd`, `endWarningHours`, `gracePeriodDays` |
 | Seconds to choose a revive, longest wait on the loading screen, first zoom of the farm | 8, 3, 0.85 | `balance.reviveOfferSeconds`, `bootMaxWaitSeconds`, `landStartZoom` |
 | Missions | 3 a day, autoclaim at reset, no reroll | `missions.*`, sheet **Missions** |
-| Ads | revive, nitro, free gems, ad gift, fuel; placeholder ad 15 s (45 s for a revive in the bonus level), no interstitial (5 s when it is on), no "x2 for an ad" in events | `balance.adSeconds`, `interstitialAfterGameOver`, `interstitialSeconds`, sheet **Live events** `doubleRewardAd` |
+| Ads | revive, nitro, free gems, ad gift, fuel; placeholder ad 15 s (45 s for free gems and for a revive outside the regular levels), no interstitial (5 s when it is on), no "x2 for an ad" in events | `balance.adSeconds`, `interstitialAfterGameOver`, `interstitialSeconds`, sheet **Live events** `doubleRewardAd` |
 | Tournament players | bots fill a 30 place leaderboard | `liveOps.leaderboardSize`, `leaderboardTopKills` |
 | Revive for an ad in events | yes in Race, Maze, Tournament; no in Survivor, Team Battle | sheet **Live events**, `allowRevive`, `reviveProtectSeconds` |
 | Tournament prize not collected | waits 24 hours, then given automatically | sheet **Live events**, `unclaimedAtEnd`, `graceHours` |
@@ -137,7 +139,7 @@ All are values in the version 2 Excel, so you can change them without code:
 - **Purchases** are mock: buying gives the items for free after a short wait. Real purchases need
   Unity IAP and Google Play products with the ids in the Excel.
 - **Ads** use the same service as version 1 (LevelPlay on phones when it is set up, otherwise the placeholder).
-  The seconds in the Excel are for the placeholder. A real ad's length is set in LevelPlay, per placement: `revive`, `revive_bonus`, `Nitro`.
+  The seconds in the Excel are for the placeholder. A real ad's length is set in LevelPlay, per placement: `revive`, `revive_long` (outside the regular levels), `store_free_gems`, `Nitro`.
 - **Tournament and season** are on the phone only (no server): the leaderboard is bots.
 - **Text** uses Unity's built-in Text with an outline and two free fonts (Lilita One, Nunito), not TextMeshPro,
   so no extra package import is needed.

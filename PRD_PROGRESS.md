@@ -525,6 +525,7 @@ Not in the PRD: Amit asked for them after chapter 6.
 | Bring back the ghost that protects you | Done, 8 s |
 | A sword that gives 2 coins | Done, 2 coins for grabbing it, as in version 1. They stay yours also when you lose the game |
 | Revive in the bonus level with a 45 s ad | Done. Before this the bonus level had no revive |
+| 45 s ad for free gems, and for a revive in Maze and every other mode that is not a regular level | Done: bonus, Maze, Race, Tournament. Survivor and Team Battle have no revive |
 
 Prizes appear in the main levels only: not in the bonus level (as in version 1), not in live events, not in bot simulations.
 
