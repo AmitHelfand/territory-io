@@ -95,12 +95,12 @@ namespace TerritoryIO.V2
 
         private void DoRevive()
         {
-            bool bonus = Sim.Setup.Mode == RoundMode.Bonus; // its own placement, so LevelPlay can give it a longer ad
-            Svc.Ads.ShowRewarded(bonus ? "revive_bonus" : "revive", ok =>
+            bool special = Sim.Setup.Mode != RoundMode.Main; // bonus and events: a longer ad, with its own LevelPlay placement
+            Svc.Ads.ShowRewarded(special ? "revive_long" : "revive", ok =>
             {
                 if (ok) { Sim.Revive(); hud.HideRevive(); if (Sim.Setup.Event != null) Svc.Analytics.Log("event_revive_used", "event", Sim.Setup.Event.type); }
                 else Toast.Show("The ad didn't play. Try again or tap No thanks.");
-            }, bonus ? Svc.Config.balance.bonusReviveAdSeconds : 0f);
+            }, special ? Svc.Config.balance.specialReviveAdSeconds : 0f);
         }
 
         private void Update()

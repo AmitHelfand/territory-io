@@ -139,8 +139,8 @@ namespace TerritoryIO.V2
         public int bonusBots = 3;
         [Tooltip("Revives in one bonus level, one ad each. 999 = as many as the player wants, 0 = none.")]
         public int bonusRevives = 999;
-        [Tooltip("Seconds the placeholder ad for a revive in the bonus level lasts (real ads: LevelPlay placement revive_bonus).")]
-        public float bonusReviveAdSeconds = 45f;
+        [Tooltip("Seconds the placeholder ad for a revive lasts outside the main levels: bonus level and live events (real ads: LevelPlay placement revive_long).")]
+        public float specialReviveAdSeconds = 45f;
         [Tooltip("true = only the FIRST try of a level can earn the bonus level (PRD EX-14).")]
         public bool bonusOnlyOnFirstTry = false;
 
@@ -169,6 +169,14 @@ namespace TerritoryIO.V2
         public float startLandRadius = 3f;
         public float botRespawnSeconds = 3f;
         public float cameraSize = 22f;
+        [Tooltip("Small live map of the whole arena under the top 3 (every mode with land; not Race and Maze).")]
+        public bool showMinimap = true;
+        [Tooltip("Longest side of the small map, on a screen 1080 wide.")]
+        public float minimapSize = 260f;
+        [Tooltip("0 = invisible, 1 = solid.")]
+        public float minimapOpacity = 0.85f;
+        [Tooltip("How many times a second the land on the small map is redrawn (lower = lighter for weak phones).")]
+        public float minimapUpdatesPerSecond = 5f;
 
         [Header("Produce in rounds")]
         [Tooltip("Most produce (all crops) one level can give. 0 = no cap.")]
@@ -643,6 +651,8 @@ namespace TerritoryIO.V2
         [Tooltip("Free gems slot: gems per rewarded ad, step by step.")]
         public List<int> freeGemSteps = new List<int>();
         public float freeGemsCooldownHours = 24f;
+        [Tooltip("Seconds the placeholder ad for free gems lasts (real ads: LevelPlay placement store_free_gems).")]
+        public float freeGemsAdSeconds = 45f;
         [Tooltip("Ad gifts per day after the free daily gift.")]
         public int adGiftsPerDay = 1;
         public int giftResetHourUtc = 0;
@@ -893,8 +903,8 @@ namespace TerritoryIO.V2
 
         public static List<LiveEventDef> Defaults() => new List<LiveEventDef>
         {
-            new LiveEventDef { id = "survivor", type = "Survivor", name = "Survivor", days = "Mon,Wed,Fri,Sun", priority = 3, entryFuel = 1, mapSize = 56, botCount = 9, botAggression = 0.2f, botCalmSeconds = 8, win = new Reward("Coins", 80) },
-            new LiveEventDef { id = "team", type = "TeamBattle", name = "Team Battle", days = "Tue,Thu,Sat", priority = 3, entryFuel = 1, mapSize = 70, teamSize = 5, roundSeconds = 150, win = new Reward("Coins", 80) },
+            new LiveEventDef { id = "survivor", type = "Survivor", name = "Survivor", days = "Mon,Wed,Fri,Sun", priority = 3, entryFuel = 1, allowRevive = true, mapSize = 56, botCount = 9, botAggression = 0.2f, botCalmSeconds = 8, win = new Reward("Coins", 80) },
+            new LiveEventDef { id = "team", type = "TeamBattle", name = "Team Battle", days = "Tue,Thu,Sat", priority = 3, entryFuel = 1, allowRevive = true, mapSize = 70, teamSize = 5, roundSeconds = 150, win = new Reward("Coins", 80) },
             new LiveEventDef { id = "race", type = "Race", name = "Race", days = "Sat,Sun", priority = 2, entryFuel = 1, allowRevive = true, botCount = 0, win = new Reward("Gems", 3), obstacles = 6 },
             new LiveEventDef { id = "maze", type = "Maze", name = "Maze", days = "Wed,Sun", priority = 2, entryFuel = 1, allowRevive = true, playerSpeedMultiplier = 0.6f, obstacleTypes = "spin,slide", botCount = 0, roundSeconds = 120, obstacles = 5, win = new Reward("Coins", 70) },
             new LiveEventDef { id = "tournament", type = "Tournament", name = "Tournament", days = "all", priority = 4, entryFuel = 1, allowRevive = true, unclaimedAtEnd = "grace", durationHours = 24f, mapSize = 64, botCount = 7, botAggression = 0.5f, roundSeconds = 120, participation = new Reward("Coins", 5), win = new Reward("Coins", 0) },

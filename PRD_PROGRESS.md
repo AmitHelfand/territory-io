@@ -362,7 +362,7 @@ Preview: `Docs/v2-events-preview.png` (drawn from the real code outside Unity).
 ### 11. Open questions (defaults, all in the Excel)
 - Teammates and opponents are bots, also on the leaderboard. No real-time multiplayer.
 - Survivor: outside the frame means death (`outsideKills`).
-- Revive for a short ad: **yes** in Race, Maze and Tournament, **no** in Survivor and Team Battle, where being out is the point (`allowRevive`).
+- Revive for an ad, once per game: **yes** in every event (`allowRevive`). Survivor and Team Battle had none until 2026-12-27, when Amit asked for it.
 - Entry: 1 fuel. Rewards: 10 coins for playing (Tournament 5); win: Survivor and Team Battle 80 coins, Maze 70 coins, Race 3 gems.
 - Events count for missions, and give no produce (`countsForMissions`, `givesProduce`).
 - Calendar: Tournament every day, Survivor Mon Wed Fri Sun, Team Battle Tue Thu Sat, Race Sat Sun, Maze Wed Sun.
@@ -509,7 +509,7 @@ Every screen and rule ran outside Unity with a small stand-in for the engine, on
 | The whole map in one game opens the bonus level, whichever try it is; a revive continues the same game | Already so (`bonusOnlyOnFirstTry` = No) |
 | Land adds up over tries (10 + 10 + 10 = 30), also when the map starts again | Already so (the best % of each game is added) |
 | From 97% in one game (not added up) the round ends as a full win | `balance.winSharePercent` 100 -> 97; also ends the bonus level and a tournament game |
-| As many revives as the player wants, one ad each | `revivesPerGame` 1 -> 999 in sheets Main and Difficulty. Events: unchanged (1 in Race, Maze, Tournament; none in Survivor, Team Battle) |
+| As many revives as the player wants, one ad each | `revivesPerGame` 1 -> 999 in sheets Main and Difficulty. Events: unchanged that day (1 in Race, Maze, Tournament; none in Survivor, Team Battle, which got 1 on 2026-12-27) |
 | A revive goes on from exactly the same point, with all the land (40% stays 40%), in the same try | Fixed: it gave a small new land. Now the map goes back to the moment before the death, with 3 safe seconds (`balance.reviveProtectSeconds`). Also in the Tournament; Race and Maze have no land |
 | Touching the map edge does not kill | Already so in main levels (`balance.bordersKill` = No). Race and Maze edges still kill (RC-4, MZ-2) |
 | Bug: Trading on the results screen, or closing the app, lost the bonus level and its coins | Fixed: the bonus level waits in the save; PLAY opens it, with no fuel |
@@ -525,6 +525,9 @@ Not in the PRD: Amit asked for them after chapter 6.
 | Bring back the ghost that protects you | Done, 8 s |
 | A sword that gives 2 coins | Done, 2 coins for grabbing it, as in version 1. They stay yours also when you lose the game |
 | Revive in the bonus level with a 45 s ad | Done. Before this the bonus level had no revive |
+| 45 s ad for free gems, and for a revive in Maze and every other mode that is not a regular level | Done: the bonus level and every event |
+| A revive in Survivor and Team Battle too | Done: once per game, 45 s ad. Out by the closing frame: back inside it on own land, and the frame waits 3 seconds. "No thanks" in Team Battle: the player watches, as before |
+| Bring back the small map that shows the whole map | Done in every mode with land (`RoundMinimap`). Not in Race and Maze |
 
 Prizes appear in the main levels only: not in the bonus level (as in version 1), not in live events, not in bot simulations.
 

@@ -200,7 +200,7 @@ namespace TerritoryIO.V2
                 Svc.Analytics.Log("ad_gems_claimed", "step", step + 1, "gems", gems);
                 OnChanged?.Invoke();
                 done?.Invoke(true);
-            });
+            }, cfg.freeGemsAdSeconds);
         }
 
         /// <summary>Why a rewarded ad gave nothing (PRD DG-6, FG-6).</summary>

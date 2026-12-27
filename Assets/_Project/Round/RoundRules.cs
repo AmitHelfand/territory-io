@@ -29,6 +29,8 @@ namespace TerritoryIO.V2
         bool CanSpectate(RoundSim sim);
         /// <summary>Puts a revived player back (false = use the normal spawn).</summary>
         bool Respawn(RoundSim sim, SimPlayer p);
+        /// <summary>The map and the player are back after a revive: last fixes, such as a place inside the frame (survivor).</summary>
+        void AfterRevive(RoundSim sim, SimPlayer p, float safeSeconds);
         /// <summary>The event's own HUD line (alive players, frame timer, team shares, distance...).</summary>
         string HudLine(RoundSim sim);
     }
@@ -99,6 +101,7 @@ namespace TerritoryIO.V2
         public virtual void AfterCapture(RoundSim sim, SimPlayer p) { }
         public virtual bool CanSpectate(RoundSim sim) => false;
         public virtual bool Respawn(RoundSim sim, SimPlayer p) => false;
+        public virtual void AfterRevive(RoundSim sim, SimPlayer p, float safeSeconds) { }
 
         public virtual void Setup(RoundSim sim)
         {
@@ -235,6 +238,38 @@ namespace TerritoryIO.V2
             for (int y = 0; y < g.Height; y++)
             for (int x = 0; x < g.Width; x++)
                 if (g.GetOwner(x, y) == p.LandId && !Inside(sim, x, y)) g.SetOwner(x, y, 0);
+        }
+
+        /// <summary>
+        /// A player who was out because of the frame comes back inside it: on the closest own land that also stays
+        /// after the next step, or on a small new land when none is left. The frame waits until the safe seconds end.
+        /// </summary>
+        public override void AfterRevive(RoundSim sim, SimPlayer p, float safeSeconds)
+        {
+            NextStepAt = Mathf.Max(NextStepAt, sim.Time + safeSeconds);
+            if (Inside(sim, p.Cell.x, p.Cell.y)) return;
+
+            var g = sim.Grid;
+            foreach (var c in p.Trail) if (g.GetTrail(c.x, c.y) == p.Id) g.SetTrail(c.x, c.y, 0);
+            p.Trail.Clear();
+
+            bool found = false;
+            float best = float.MaxValue;
+            var cell = Vector2Int.zero;
+            for (int y = 0; y < g.Height; y++)
+            for (int x = 0; x < g.Width; x++)
+            {
+                if (g.GetOwner(x, y) != p.LandId || !InNext(x, y)) continue;
+                float d = (new Vector2(x + 0.5f, y + 0.5f) - p.Pos).sqrMagnitude;
+                if (d < best) { best = d; cell = new Vector2Int(x, y); found = true; }
+            }
+            if (found) sim.Place(p, new Vector2(cell.x + 0.5f, cell.y + 0.5f), center);
+            else
+            {
+                float room = Mathf.Max(0f, NextRadius - sim.Units(sim.Cfg.balance.startLandRadius));
+                sim.Spawn(p, center + (p.Pos - center).normalized * room);
+                sim.Place(p, p.Pos, center);
+            }
         }
 
         public override bool CheckEnd(RoundSim sim, out bool won, out string endedBy)
