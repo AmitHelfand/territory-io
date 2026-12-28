@@ -1630,7 +1630,7 @@
         "fromLevel": 1,
         "toLevel": 7,
         "group": "",
-        "botCount": 12,
+        "botCount": 10,
         "mapSize": 50,
         "mapShape": "square",
         "aggressivePercent": 30,
@@ -1653,7 +1653,7 @@
         "fromLevel": 8,
         "toLevel": 14,
         "group": "",
-        "botCount": 12,
+        "botCount": 11,
         "mapSize": 60,
         "mapShape": "circle",
         "aggressivePercent": 45,
@@ -1676,7 +1676,7 @@
         "fromLevel": 15,
         "toLevel": 21,
         "group": "",
-        "botCount": 13,
+        "botCount": 11,
         "mapSize": 70,
         "mapShape": "cross",
         "aggressivePercent": 50,
@@ -1699,7 +1699,7 @@
         "fromLevel": 22,
         "toLevel": 28,
         "group": "",
-        "botCount": 14,
+        "botCount": 12,
         "mapSize": 70,
         "mapShape": "cross",
         "aggressivePercent": 55,
@@ -1722,7 +1722,7 @@
         "fromLevel": 29,
         "toLevel": 35,
         "group": "",
-        "botCount": 14,
+        "botCount": 12,
         "mapSize": 80,
         "mapShape": "wide",
         "aggressivePercent": 60,
@@ -1745,7 +1745,7 @@
         "fromLevel": 36,
         "toLevel": 42,
         "group": "",
-        "botCount": 15,
+        "botCount": 13,
         "mapSize": 80,
         "mapShape": "wide",
         "aggressivePercent": 65,
@@ -1768,7 +1768,7 @@
         "fromLevel": 43,
         "toLevel": 49,
         "group": "",
-        "botCount": 15,
+        "botCount": 13,
         "mapSize": 80,
         "mapShape": "wide",
         "aggressivePercent": 70,
@@ -1791,7 +1791,7 @@
         "fromLevel": 50,
         "toLevel": 56,
         "group": "",
-        "botCount": 16,
+        "botCount": 14,
         "mapSize": 80,
         "mapShape": "wide",
         "aggressivePercent": 75,
@@ -1814,7 +1814,7 @@
         "fromLevel": 57,
         "toLevel": 63,
         "group": "",
-        "botCount": 16,
+        "botCount": 14,
         "mapSize": 80,
         "mapShape": "wide",
         "aggressivePercent": 80,
@@ -1837,7 +1837,7 @@
         "fromLevel": 64,
         "toLevel": 70,
         "group": "",
-        "botCount": 17,
+        "botCount": 15,
         "mapSize": 80,
         "mapShape": "wide",
         "aggressivePercent": 85,
@@ -1860,7 +1860,7 @@
         "fromLevel": 71,
         "toLevel": 9999,
         "group": "",
-        "botCount": 18,
+        "botCount": 15,
         "mapSize": 80,
         "mapShape": "wide",
         "aggressivePercent": 90,
@@ -1881,312 +1881,389 @@
     ],
     "levelSizes": [
       {
-        "mapSize": 69,
-        "enemies": 12
-      },
-      {
-        "mapSize": 69,
-        "enemies": 12
-      },
-      {
-        "mapSize": 70,
-        "enemies": 12
-      },
-      {
-        "mapSize": 70,
-        "enemies": 12
-      },
-      {
-        "mapSize": 71,
-        "enemies": 12
-      },
-      {
-        "mapSize": 71,
-        "enemies": 13
-      },
-      {
-        "mapSize": 71,
-        "enemies": 13
-      },
-      {
-        "mapSize": 80,
-        "enemies": 12
-      },
-      {
-        "mapSize": 80,
-        "enemies": 13
-      },
-      {
-        "mapSize": 81,
-        "enemies": 13
-      },
-      {
-        "mapSize": 81,
-        "enemies": 13
-      },
-      {
-        "mapSize": 82,
-        "enemies": 13
-      },
-      {
-        "mapSize": 82,
-        "enemies": 13
-      },
-      {
-        "mapSize": 82,
-        "enemies": 13
-      },
-      {
-        "mapSize": 86,
-        "enemies": 13
-      },
-      {
-        "mapSize": 87,
-        "enemies": 13
-      },
-      {
-        "mapSize": 87,
-        "enemies": 13
-      },
-      {
-        "mapSize": 88,
-        "enemies": 13
-      },
-      {
-        "mapSize": 88,
-        "enemies": 14
-      },
-      {
-        "mapSize": 89,
-        "enemies": 14
-      },
-      {
-        "mapSize": 89,
-        "enemies": 14
-      },
-      {
-        "mapSize": 88,
-        "enemies": 14
-      },
-      {
-        "mapSize": 89,
-        "enemies": 14
-      },
-      {
-        "mapSize": 89,
-        "enemies": 14
-      },
-      {
-        "mapSize": 90,
-        "enemies": 14
-      },
-      {
-        "mapSize": 90,
-        "enemies": 14
-      },
-      {
-        "mapSize": 91,
-        "enemies": 14
-      },
-      {
-        "mapSize": 91,
-        "enemies": 14
-      },
-      {
-        "mapSize": 104,
-        "enemies": 14
-      },
-      {
-        "mapSize": 104,
-        "enemies": 14
-      },
-      {
-        "mapSize": 105,
-        "enemies": 14
-      },
-      {
-        "mapSize": 106,
-        "enemies": 15
-      },
-      {
-        "mapSize": 106,
-        "enemies": 15
-      },
-      {
-        "mapSize": 107,
-        "enemies": 15
-      },
-      {
-        "mapSize": 107,
-        "enemies": 15
-      },
-      {
-        "mapSize": 106,
-        "enemies": 15
-      },
-      {
-        "mapSize": 107,
-        "enemies": 15
-      },
-      {
-        "mapSize": 107,
-        "enemies": 15
-      },
-      {
-        "mapSize": 108,
-        "enemies": 15
-      },
-      {
-        "mapSize": 108,
-        "enemies": 15
-      },
-      {
-        "mapSize": 109,
-        "enemies": 16
-      },
-      {
-        "mapSize": 109,
-        "enemies": 16
-      },
-      {
-        "mapSize": 108,
-        "enemies": 15
-      },
-      {
-        "mapSize": 109,
-        "enemies": 15
-      },
-      {
-        "mapSize": 109,
-        "enemies": 16
-      },
-      {
-        "mapSize": 110,
-        "enemies": 16
-      },
-      {
-        "mapSize": 110,
-        "enemies": 16
-      },
-      {
-        "mapSize": 111,
-        "enemies": 16
-      },
-      {
-        "mapSize": 111,
-        "enemies": 16
-      },
-      {
-        "mapSize": 110,
-        "enemies": 16
-      },
-      {
-        "mapSize": 111,
-        "enemies": 16
-      },
-      {
-        "mapSize": 111,
-        "enemies": 16
-      },
-      {
-        "mapSize": 112,
-        "enemies": 16
-      },
-      {
-        "mapSize": 112,
-        "enemies": 16
-      },
-      {
-        "mapSize": 113,
-        "enemies": 17
-      },
-      {
-        "mapSize": 113,
-        "enemies": 17
-      },
-      {
-        "mapSize": 112,
-        "enemies": 16
-      },
-      {
-        "mapSize": 113,
-        "enemies": 17
-      },
-      {
-        "mapSize": 113,
-        "enemies": 17
-      },
-      {
-        "mapSize": 114,
-        "enemies": 17
-      },
-      {
-        "mapSize": 114,
-        "enemies": 17
-      },
-      {
-        "mapSize": 115,
-        "enemies": 17
-      },
-      {
-        "mapSize": 115,
-        "enemies": 17
-      },
-      {
-        "mapSize": 114,
-        "enemies": 17
-      },
-      {
-        "mapSize": 114,
-        "enemies": 17
-      },
-      {
-        "mapSize": 115,
-        "enemies": 17
-      },
-      {
-        "mapSize": 115,
-        "enemies": 18
+        "mapSize": 126,
+        "enemies": 10,
+        "map": "California"
       },
       {
         "mapSize": 116,
-        "enemies": 18
+        "enemies": 10,
+        "map": "Texas"
       },
       {
-        "mapSize": 116,
-        "enemies": 18
+        "mapSize": 113,
+        "enemies": 11,
+        "map": "Australia"
+      },
+      {
+        "mapSize": 138,
+        "enemies": 11,
+        "map": "South America"
+      },
+      {
+        "mapSize": 114,
+        "enemies": 11,
+        "map": "Africa"
+      },
+      {
+        "mapSize": 137,
+        "enemies": 11,
+        "map": "Europe"
+      },
+      {
+        "mapSize": 137,
+        "enemies": 11,
+        "map": "North America"
+      },
+      {
+        "mapSize": 131,
+        "enemies": 11,
+        "map": "Asia"
+      },
+      {
+        "mapSize": 130,
+        "enemies": 11,
+        "map": "California"
+      },
+      {
+        "mapSize": 119,
+        "enemies": 11,
+        "map": "Texas"
       },
       {
         "mapSize": 117,
-        "enemies": 18
+        "enemies": 11,
+        "map": "Australia"
       },
       {
-        "mapSize": 116,
-        "enemies": 18
-      },
-      {
-        "mapSize": 116,
-        "enemies": 18
-      },
-      {
-        "mapSize": 117,
-        "enemies": 18
+        "mapSize": 142,
+        "enemies": 11,
+        "map": "South America"
       },
       {
         "mapSize": 117,
-        "enemies": 18
+        "enemies": 12,
+        "map": "Africa"
       },
       {
-        "mapSize": 118,
-        "enemies": 18
+        "mapSize": 141,
+        "enemies": 12,
+        "map": "Europe"
       },
       {
-        "mapSize": 118,
-        "enemies": 18
+        "mapSize": 139,
+        "enemies": 11,
+        "map": "North America"
       },
       {
-        "mapSize": 118,
-        "enemies": 18
+        "mapSize": 135,
+        "enemies": 12,
+        "map": "Asia"
+      },
+      {
+        "mapSize": 134,
+        "enemies": 12,
+        "map": "California"
+      },
+      {
+        "mapSize": 123,
+        "enemies": 12,
+        "map": "Texas"
+      },
+      {
+        "mapSize": 120,
+        "enemies": 12,
+        "map": "Australia"
+      },
+      {
+        "mapSize": 146,
+        "enemies": 12,
+        "map": "South America"
+      },
+      {
+        "mapSize": 120,
+        "enemies": 12,
+        "map": "Africa"
+      },
+      {
+        "mapSize": 142,
+        "enemies": 12,
+        "map": "Europe"
+      },
+      {
+        "mapSize": 143,
+        "enemies": 12,
+        "map": "North America"
+      },
+      {
+        "mapSize": 138,
+        "enemies": 12,
+        "map": "Asia"
+      },
+      {
+        "mapSize": 137,
+        "enemies": 12,
+        "map": "California"
+      },
+      {
+        "mapSize": 126,
+        "enemies": 12,
+        "map": "Texas"
+      },
+      {
+        "mapSize": 123,
+        "enemies": 13,
+        "map": "Australia"
+      },
+      {
+        "mapSize": 149,
+        "enemies": 13,
+        "map": "South America"
+      },
+      {
+        "mapSize": 121,
+        "enemies": 12,
+        "map": "Africa"
+      },
+      {
+        "mapSize": 146,
+        "enemies": 13,
+        "map": "Europe"
+      },
+      {
+        "mapSize": 146,
+        "enemies": 13,
+        "map": "North America"
+      },
+      {
+        "mapSize": 142,
+        "enemies": 13,
+        "map": "Asia"
+      },
+      {
+        "mapSize": 141,
+        "enemies": 13,
+        "map": "California"
+      },
+      {
+        "mapSize": 129,
+        "enemies": 13,
+        "map": "Texas"
+      },
+      {
+        "mapSize": 126,
+        "enemies": 13,
+        "map": "Australia"
+      },
+      {
+        "mapSize": 151,
+        "enemies": 13,
+        "map": "South America"
+      },
+      {
+        "mapSize": 125,
+        "enemies": 13,
+        "map": "Africa"
+      },
+      {
+        "mapSize": 149,
+        "enemies": 13,
+        "map": "Europe"
+      },
+      {
+        "mapSize": 150,
+        "enemies": 13,
+        "map": "North America"
+      },
+      {
+        "mapSize": 145,
+        "enemies": 13,
+        "map": "Asia"
+      },
+      {
+        "mapSize": 144,
+        "enemies": 14,
+        "map": "California"
+      },
+      {
+        "mapSize": 132,
+        "enemies": 14,
+        "map": "Texas"
+      },
+      {
+        "mapSize": 127,
+        "enemies": 13,
+        "map": "Australia"
+      },
+      {
+        "mapSize": 154,
+        "enemies": 14,
+        "map": "South America"
+      },
+      {
+        "mapSize": 128,
+        "enemies": 14,
+        "map": "Africa"
+      },
+      {
+        "mapSize": 153,
+        "enemies": 14,
+        "map": "Europe"
+      },
+      {
+        "mapSize": 154,
+        "enemies": 14,
+        "map": "North America"
+      },
+      {
+        "mapSize": 149,
+        "enemies": 14,
+        "map": "Asia"
+      },
+      {
+        "mapSize": 148,
+        "enemies": 14,
+        "map": "California"
+      },
+      {
+        "mapSize": 133,
+        "enemies": 14,
+        "map": "Texas"
+      },
+      {
+        "mapSize": 130,
+        "enemies": 14,
+        "map": "Australia"
+      },
+      {
+        "mapSize": 158,
+        "enemies": 14,
+        "map": "South America"
+      },
+      {
+        "mapSize": 130,
+        "enemies": 14,
+        "map": "Africa"
+      },
+      {
+        "mapSize": 157,
+        "enemies": 14,
+        "map": "Europe"
+      },
+      {
+        "mapSize": 157,
+        "enemies": 15,
+        "map": "North America"
+      },
+      {
+        "mapSize": 152,
+        "enemies": 15,
+        "map": "Asia"
+      },
+      {
+        "mapSize": 149,
+        "enemies": 14,
+        "map": "California"
+      },
+      {
+        "mapSize": 136,
+        "enemies": 15,
+        "map": "Texas"
+      },
+      {
+        "mapSize": 133,
+        "enemies": 15,
+        "map": "Australia"
+      },
+      {
+        "mapSize": 162,
+        "enemies": 15,
+        "map": "South America"
+      },
+      {
+        "mapSize": 133,
+        "enemies": 15,
+        "map": "Africa"
+      },
+      {
+        "mapSize": 160,
+        "enemies": 15,
+        "map": "Europe"
+      },
+      {
+        "mapSize": 161,
+        "enemies": 15,
+        "map": "North America"
+      },
+      {
+        "mapSize": 153,
+        "enemies": 15,
+        "map": "Asia"
+      },
+      {
+        "mapSize": 152,
+        "enemies": 15,
+        "map": "California"
+      },
+      {
+        "mapSize": 139,
+        "enemies": 15,
+        "map": "Texas"
+      },
+      {
+        "mapSize": 136,
+        "enemies": 15,
+        "map": "Australia"
+      },
+      {
+        "mapSize": 165,
+        "enemies": 15,
+        "map": "South America"
+      },
+      {
+        "mapSize": 136,
+        "enemies": 16,
+        "map": "Africa"
+      },
+      {
+        "mapSize": 163,
+        "enemies": 16,
+        "map": "Europe"
+      },
+      {
+        "mapSize": 162,
+        "enemies": 15,
+        "map": "North America"
+      },
+      {
+        "mapSize": 157,
+        "enemies": 16,
+        "map": "Asia"
+      },
+      {
+        "mapSize": 155,
+        "enemies": 16,
+        "map": "California"
+      },
+      {
+        "mapSize": 142,
+        "enemies": 16,
+        "map": "Texas"
+      },
+      {
+        "mapSize": 139,
+        "enemies": 16,
+        "map": "Australia"
+      },
+      {
+        "mapSize": 168,
+        "enemies": 16,
+        "map": "South America"
+      },
+      {
+        "mapSize": 138,
+        "enemies": 16,
+        "map": "Africa"
       }
     ]
   },

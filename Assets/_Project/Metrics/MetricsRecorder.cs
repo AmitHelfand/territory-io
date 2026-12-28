@@ -92,7 +92,7 @@ namespace TerritoryIO.V2
 
         /// <summary>The numbers of a difficulty profile in one short line.</summary>
         public static string Tuning(DifficultyProfile p) => p == null ? "" :
-            FormattableString.Invariant($"{p.botCount} bots ({p.aggressivePercent:0}% aggressive) map {p.mapSize} aggr {p.aggression:0.##} speed {p.speedMultiplier:0.##} react {p.reactionDelay:0.##} see {p.visionRadius:0.#} greed {p.botGreed:0.#} spawn {p.minSpawnDistance:0.#} safe {p.protectedSeconds:0.#} calm {p.calmSeconds:0.#} timer {p.roundSeconds:0} revives {p.revivesPerGame}");
+            FormattableString.Invariant($"{p.botCount} bots ({p.aggressivePercent:0}% aggressive) map {p.mapShape} {p.mapSize} aggr {p.aggression:0.##} speed {p.speedMultiplier:0.##} react {p.reactionDelay:0.##} see {p.visionRadius:0.#} greed {p.botGreed:0.#} spawn {p.minSpawnDistance:0.#} safe {p.protectedSeconds:0.#} calm {p.calmSeconds:0.#} timer {p.roundSeconds:0} revives {p.revivesPerGame}");
 
         private void Add(float t, string line)
         {

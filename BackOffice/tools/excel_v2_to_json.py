@@ -38,13 +38,17 @@ TABLES = {
 REWARD_COLS = {"free", "gold", "reward", "get", "participation", "win"}  # one reward: "50 Coins", "30 corn"
 REWARD_LIST_COLS = {"rewards"}                                           # several, joined with +
 YES_NO_COLS = {"allowRevive", "countsForMissions", "givesProduce", "doubleRewardAd", "outsideKills", "on"}
-TEXT_COLS = {"id", "obstacleTypes", "startDate", "endDate", "name", "type", "category", "text", "color", "silhouette", "group", "mapShape", "npc", "crops",
+TEXT_COLS = {"id", "obstacleTypes", "startDate", "endDate", "name", "type", "category", "text", "color", "silhouette", "group", "mapShape", "map", "npc", "crops",
              "amounts", "giveCrop", "days", "unclaimedAtEnd", "mazeSeeds", "icon", "station", "title", "tag", "priceCurrency"}
 SKIP_COLS = {"level"}  # Season levels, Level sizes: row number shown only for people
 TEXT_COLS_PER_SHEET = {"Daily promos": {"price"}}  # promo price is text ("$0.99"); offer price is a number
 NUMBER_COLS_PER_SHEET = {"Missions": {"reward"}}  # mission reward = season points, a plain number
 CURRENCIES = {"coins": "Coins", "gems": "Gems", "fuel": "Fuel", "stars": "Stars", "star": "Stars",
               "seasonpoints": "SeasonPoints", "season points": "SeasonPoints", "points": "SeasonPoints"}
+
+# maps of the main levels: the names in Assets/Scripts/TerritoryIO/Gameplay/Levels.cs
+MAPS = ("California", "Texas", "Australia", "South America", "Africa", "Europe", "North America", "Asia",
+        "Colorado", "Wyoming", "Utah", "Antarctica")
 
 errors = []
 crop_ids = set()
@@ -86,6 +90,10 @@ def reward(v, where):
     return {"type": "Produce", "amount": amount, "crop": what.lower()}
 
 def cell(col, v, sheet, where):
+    if sheet == "Level sizes" and col == "map":
+        name = to_text(v)
+        if name and name not in MAPS: errors.append(f"{where}: '{name}' is not a map. Maps: {', '.join(MAPS)}")
+        return name
     if col in NUMBER_COLS_PER_SHEET.get(sheet, ()): return to_number(v, where, whole=True)
     if col in REWARD_COLS: return reward(v, where)
     if col in REWARD_LIST_COLS: return [reward(p, where) for p in to_text(v).split("+") if p.strip()]
