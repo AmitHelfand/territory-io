@@ -393,7 +393,7 @@ namespace TerritoryIO.V2
     [Serializable]
     public class LevelSize
     {
-        [Tooltip("Map outline: California, Texas, Australia, South America, Africa, Europe, North America, Asia, Colorado, Wyoming, Utah or Antarctica. Empty = the mapShape of the difficulty step.")]
+        [Tooltip("Map outline: a name from the Excel sheet Maps (WorldMaps.cs and Levels.cs). Empty = the mapShape of the difficulty step.")]
         public string map = "";
         [Tooltip("Longest side of the map in units.")]
         public int mapSize = 70;
@@ -405,45 +405,46 @@ namespace TerritoryIO.V2
     public class DifficultyConfig
     {
         public List<DifficultyProfile> profiles = new List<DifficultyProfile>();
-        [Tooltip("Map, its size and the enemies of every main level, in order. After the last one the last 7 repeat.")]
+        [Tooltip("Map, its size and the enemies of every main level, in order. After the last one the maps start again, with the land and enemies of the last level.")]
         public List<LevelSize> levelSizes = new List<LevelSize>();
 
         /// <summary>A stage: every this many levels the enemies get more aggressive (Amit, 2026-12-28).</summary>
         public const int StageLevels = 7;
 
-        /// <summary>The maps of version 1 (Amit, 2026-12-28: back to the countries and states), one after the other.</summary>
-        private static readonly string[] Maps = { "California", "Texas", "Australia", "South America", "Africa", "Europe", "North America", "Asia" };
-
         /// <summary>
         /// One enemy per 570 square units of land: 70% of the density of paper.io, which felt too full to Amit (2026-12-28).
-        /// The land grows from 5,900 to 9,100 square units and the enemies with it. 11 stages of 7 levels.
+        /// The land grows from 5,900 to 9,100 square units and the enemies with it. 75 levels, each with its own map.
         /// </summary>
         public static List<LevelSize> DefaultSizes()
         {
             var list = new List<LevelSize>();
-            for (int level = 1; level <= 11 * StageLevels; level++)
+            for (int level = 1; level <= WorldMaps.Order.Length; level++)
             {
                 int stage = (level - 1) / StageLevels, step = (level - 1) % StageLevels;
                 float area = Mathf.Min(9100f, 5900f + 290f * stage + 75f * step);
-                string map = Maps[(level - 1) % Maps.Length];
+                string map = WorldMaps.Order[level - 1];
                 list.Add(new LevelSize { map = map, mapSize = Mathf.RoundToInt(Mathf.Sqrt(area / MapOutlines.Used(map))), enemies = Mathf.Min(20, Mathf.RoundToInt(area / 570f)) });
             }
             return list;
         }
 
-        /// <summary>The row of a main level; after the last row the last stage repeats.</summary>
+        /// <summary>The row of a main level; after the last row the maps start again, with as much land and as many enemies as the last row.</summary>
         private LevelSize RowOf(int level)
         {
-            int n = levelSizes.Count, i = Mathf.Max(0, level - 1), cycle = Mathf.Min(StageLevels, n);
+            int n = levelSizes.Count, i = Mathf.Max(0, level - 1);
             if (n == 0) return null;
-            return levelSizes[i < n ? i : n - cycle + (i - n) % cycle];
+            if (i < n) return levelSizes[i];
+            LevelSize last = levelSizes[n - 1], row = levelSizes[i % n];
+            if (MapOutlines.Find(last.map) == null || MapOutlines.Find(row.map) == null) return last;
+            float side = last.mapSize * Mathf.Sqrt(MapOutlines.Used(last.map) / MapOutlines.Used(row.map));
+            return new LevelSize { map = row.map, mapSize = Mathf.RoundToInt(side), enemies = last.enemies };
         }
 
         /// <summary>Map size (units) of a main level.</summary>
         public int SizeOf(int level)
         {
             var row = RowOf(level);
-            return row == null ? 0 : Mathf.Clamp(row.mapSize, 20, 250);
+            return row == null ? 0 : Mathf.Clamp(row.mapSize, 20, 300);
         }
 
         /// <summary>Map outline of a main level, or "" for the shape of its difficulty step.</summary>
