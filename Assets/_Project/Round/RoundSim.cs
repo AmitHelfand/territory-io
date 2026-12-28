@@ -296,6 +296,7 @@ namespace TerritoryIO.V2
                     if (p.RespawnAt >= 0 && Time >= p.RespawnAt && !p.IsSubject && !Spawn(p)) p.RespawnAt = Time + 1f;
                     continue;
                 }
+                if (p == Me && Prizes.Blasting) continue; // dancing on the bomb
                 Vector2 want = p.IsHuman ? HumanInput : p.Bot.Think(dt);
                 Steer(p, want, dt);
                 Move(p, dt);
@@ -454,6 +455,49 @@ namespace TerritoryIO.V2
             Metrics?.LoopClosed(this, p, pct, trailLen / (float)Res, near / Res, kills);
             if (p.IsSubject && Setup.MissionsCount && !Setup.Simulation) GameEventBus.LandCaptured(pct, true);
             OnCaptured?.Invoke(p, pct);
+        }
+
+        /// <summary>
+        /// One wave of the bomb prize: everything in the circle becomes the player's land. Rivals whose open trail is
+        /// in it are knocked out, and the player's own open trail counts as closed. Returns the gain in percentage points.
+        /// </summary>
+        public float ClaimCircle(SimPlayer p, Vector2 center, float r)
+        {
+            int x0 = Mathf.Max(0, Mathf.FloorToInt(center.x - r)), x1 = Mathf.Min(Grid.Width - 1, Mathf.CeilToInt(center.x + r));
+            int y0 = Mathf.Max(0, Mathf.FloorToInt(center.y - r)), y1 = Mathf.Min(Grid.Height - 1, Mathf.CeilToInt(center.y + r));
+            bool In(int x, int y) => (new Vector2(x + 0.5f, y + 0.5f) - center).sqrMagnitude <= r * r && Grid.IsPlayable(x, y) && Rules.Inside(this, x, y);
+
+            int before = Grid.Area(p.LandId);
+            for (int y = y0; y <= y1; y++)
+            for (int x = x0; x <= x1; x++)
+            {
+                var q = In(x, y) ? ById(Grid.GetTrail(x, y)) : null;
+                if (q != null && q.Alive && !SameTeam(p, q) && Time >= q.ProtectedUntil && !q.HasGhost) Kill(q, p);
+            }
+
+            SnapshotAreas(); // the kills already gave their produce
+            foreach (var c in p.Trail)
+            {
+                Grid.SetTrail(c.x, c.y, 0);
+                Grid.SetOwner(c.x, c.y, p.LandId);
+            }
+            p.Trail.Clear();
+            for (int y = y0; y <= y1; y++)
+            for (int x = x0; x <= x1; x++)
+                if (In(x, y) && Grid.GetTrail(x, y) == 0) Grid.SetOwner(x, y, p.LandId);
+            solver.FillEnclosed(Grid, p.LandId);
+            Rules.AfterCapture(this, p);
+
+            float whole = Mathf.Max(1, Rules.InsideCount(this));
+            int own = Grid.Area(p.LandId) - areaBefore[p.LandId];
+            if (own > 0)
+            {
+                GiveProduceFromCapture(p, own, null);
+                Metrics?.LoopClosed(this, p, 100f * own / whole, 0f, 9999f, p.KillsThisLoop);
+                if (p.IsSubject && Setup.MissionsCount && !Setup.Simulation) GameEventBus.LandCaptured(100f * own / whole, false);
+            }
+            p.KillsThisLoop = 0;
+            return 100f * (Grid.Area(p.LandId) - before) / whole;
         }
 
         /// <summary>Kill logic (PRD): the victim dies; the killer takes the victim's land and trail.</summary>

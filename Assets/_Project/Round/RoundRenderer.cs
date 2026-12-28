@@ -182,7 +182,7 @@ namespace TerritoryIO.V2
         }
 
         public static Sprite PrizePicture(PrizeDef d) =>
-            d.id == PrizeDef.Ghost ? SpriteFactory.Ghost : d.id == PrizeDef.Nitro ? SpriteFactory.Rocket : SpriteFactory.Sword;
+            d.id == PrizeDef.Bomb ? BombArt.Bomb : d.id == PrizeDef.Ghost ? SpriteFactory.Ghost : d.id == PrizeDef.Nitro ? SpriteFactory.Rocket : SpriteFactory.Sword;
 
         /// <summary>The prizes on the map, and the rocket that pushes the player during nitro.</summary>
         private void DrawPrizes()
@@ -197,7 +197,7 @@ namespace TerritoryIO.V2
             foreach (var p in sim.Prizes.OnMap)
             {
                 if (prizes.ContainsKey(p) || p.TimeLeft <= 0f) continue;
-                var kind = p.Def.id == PrizeDef.Ghost ? PickupKind.Ghost : p.Def.id == PrizeDef.Nitro ? PickupKind.Nitro : PickupKind.Sword;
+                var kind = p.Def.id == PrizeDef.Bomb ? PickupKind.Explosion : p.Def.id == PrizeDef.Ghost ? PickupKind.Ghost : p.Def.id == PrizeDef.Nitro ? PickupKind.Nitro : PickupKind.Sword;
                 var view = new GameObject("Prize_" + p.Def.id).AddComponent<Pickup>();
                 view.Setup(kind, PrizePicture(p.Def), SpriteFactory.Arrow, p.Pos, sim.Units(p.Def.size), p.TimeLeft, sim.Cfg.prizes.blinkSeconds);
                 prizes[p] = view;
@@ -316,11 +316,15 @@ namespace TerritoryIO.V2
                 kv.Value.name.transform.localPosition = new Vector3(p.Pos.x, p.Pos.y + sim.Units(p == sim.Me ? 1.3f : 1.1f), 0);
                 if (p == sim.Me) // the tractor drives where it is heading; a team icon on it stays upright
                 {
-                    var turn = Quaternion.Euler(0, 0, Mathf.Atan2(p.Heading.y, p.Heading.x) * Mathf.Rad2Deg);
+                    // on the bomb it hops up and turns around once per wave
+                    float dance = Mathf.Repeat(sim.Prizes.BlastProgress, 1f), hop = Mathf.Sin(dance * Mathf.PI);
+                    kv.Value.head.transform.localPosition += new Vector3(0, sim.Units(1.4f) * hop, 0);
+                    kv.Value.head.transform.localScale = Vector3.one * (sim.Units(TractorSize) * (1f + 0.35f * hop));
+                    var turn = Quaternion.Euler(0, 0, Mathf.Atan2(p.Heading.y, p.Heading.x) * Mathf.Rad2Deg + 360f * dance);
                     kv.Value.head.transform.localRotation = turn;
                     if (teamMark != null) teamMark.localRotation = Quaternion.Inverse(turn);
                 }
-                bool blink = sim.Time < p.ProtectedUntil && Mathf.Repeat(sim.Time * 6f, 1f) < 0.5f;
+                bool blink = sim.Time < p.ProtectedUntil && !(p == sim.Me && sim.Prizes.Blasting) && Mathf.Repeat(sim.Time * 6f, 1f) < 0.5f;
                 if (p.HasGhost) blink = Blink(p.GhostLeft, 0.4f, 0.16f);
                 kv.Value.head.color = blink ? new Color(1, 1, 1, 0.4f) : Color.white;
             }

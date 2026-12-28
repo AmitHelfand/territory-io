@@ -110,13 +110,76 @@ namespace TerritoryIO.V2
             int w = size, h = size;
             if (prof.mapShape == "wide") h = Mathf.RoundToInt(size * 0.75f);
             if (prof.mapShape == "tall") w = Mathf.RoundToInt(size * 0.75f);
-            int bots = Mathf.Clamp(prof.botCount, 0, 16);
+            int bots = Mathf.Clamp(prof.botCount, 0, RoundRules.BotNames.Length);
             sim.MakeGrid(w, h, bots + 1, RoundRules.Mask(prof.mapShape, w, h));
             var me = sim.AddPlayer(Svc.Save?.Data.playerName ?? "You", Theme.PlayerColor(0), sim.Cfg.crops.playerCrop, true);
             for (int i = 0; i < bots; i++)
                 sim.AddPlayer(RoundRules.BotNames[(i + sim.Setup.Seed) % RoundRules.BotNames.Length], Theme.PlayerColor(i + 1), RoundRules.BotCrop(sim.Cfg, i), false);
+            MixCalmBots(sim, prof, bots);
             sim.Spawn(me, new Vector2(w * 0.5f, h * 0.5f));
             foreach (var p in sim.Players) if (p != me) sim.Spawn(p);
+            GiveStartLand(sim, prof.enemyStartLand);
+        }
+
+        /// <summary>
+        /// The map is already divided when the player comes in (Amit, 2026-12-28: as in paper.io): one strong enemy, a few
+        /// middle ones and some small ones. Each land grows in round patches from its start land over free ground only, and
+        /// stays away from the player's start.
+        /// </summary>
+        private static void GiveStartLand(RoundSim sim, float percent)
+        {
+            if (percent <= 0f) return;
+            var bots = sim.Players.FindAll(p => !p.IsSubject && p.Alive);
+            for (int i = bots.Count - 1; i > 0; i--) { int j = sim.Rng.Next(i + 1); var t = bots[i]; bots[i] = bots[j]; bots[j] = t; }
+            float sum = 0f;
+            for (int i = 0; i < bots.Count; i++) sum += Mathf.Pow(0.6f, i);
+            var g = sim.Grid;
+            var mine = new List<Vector2Int>();
+            float around = sim.Units(sim.Cfg.balance.startLandRadius + 4f);
+            Vector2 me = sim.Me.Pos;
+            for (int b = 0; b < bots.Count; b++)
+            {
+                var p = bots[b];
+                int want = Mathf.RoundToInt(g.PlayableCount * percent / 100f * Mathf.Pow(0.6f, b) / sum);
+                int r = Mathf.RoundToInt(sim.Units(sim.Cfg.balance.startLandRadius));
+                int FromStart(Vector2Int c) => (c.x - p.Cell.x) * (c.x - p.Cell.x) + (c.y - p.Cell.y) * (c.y - p.Cell.y);
+                mine.Clear();
+                for (int y = p.Cell.y - r; y <= p.Cell.y + r; y++)
+                for (int x = p.Cell.x - r; x <= p.Cell.x + r; x++)
+                    if (g.InBounds(x, y) && g.GetOwner(x, y) == p.LandId) mine.Add(new Vector2Int(x, y));
+                for (int tries = 0; tries < 600 && mine.Count > 0 && mine.Count < want; tries++)
+                {
+                    // of a few points of the land the one closest to its start, so it stays one field and not a snake
+                    var at = mine[sim.Rng.Next(mine.Count)];
+                    var other = mine[sim.Rng.Next(mine.Count)];
+                    if (tries < 150 && FromStart(other) < FromStart(at)) at = other;
+                    int size = Mathf.RoundToInt(r * (0.8f + 0.7f * (float)sim.Rng.NextDouble()));
+                    for (int dy = -size; dy <= size; dy++)
+                    for (int dx = -size; dx <= size; dx++)
+                    {
+                        int x = at.x + dx, y = at.y + dy;
+                        if (dx * dx + dy * dy > size * size || !g.IsPlayable(x, y) || g.GetOwner(x, y) != 0) continue;
+                        if ((new Vector2(x + 0.5f, y + 0.5f) - me).sqrMagnitude < around * around) continue;
+                        g.SetOwner(x, y, p.LandId);
+                        mine.Add(new Vector2Int(x, y));
+                    }
+                }
+            }
+        }
+
+        /// <summary>Only some of the enemies are aggressive (the step's aggressivePercent); the others get the calm numbers.</summary>
+        private static void MixCalmBots(RoundSim sim, DifficultyProfile prof, int bots)
+        {
+            int left = bots - prof.AggressiveOf(bots);
+            if (left <= 0) return;
+            var calm = prof.Calm();
+            for (int i = sim.Players.Count - 1; i >= 0 && left > 0; i--)
+            {
+                var p = sim.Players[i];
+                if (p.IsSubject) continue;
+                p.Bot = new BotAI(sim, p, calm);
+                left--;
+            }
         }
 
         public virtual void Tick(RoundSim sim, float dt) { }

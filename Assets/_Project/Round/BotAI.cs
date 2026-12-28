@@ -6,6 +6,7 @@ namespace TerritoryIO.V2
     /// Version 2 bot (PRD DF-5): aggression (0-1), speed multiplier, reaction delay and vision radius from the
     /// difficulty profile. It makes rectangle-shaped trips out of its land (size = botGreed), goes home when
     /// a rival gets close to its trail, and chases open trails it can see (chance = aggression).
+    /// A calm bot (Amit, 2026-12-28) never chases, does not cross trails, and turns away from the player.
     /// </summary>
     public class BotAI
     {
@@ -83,8 +84,8 @@ namespace TerritoryIO.V2
             if (p.Outside)
             {
                 float near = sim.NearestRivalToTrail(p);
-                float fear = Mathf.Max(sim.Units(3f), sim.Units(prof.visionRadius) * 0.35f);
-                if (near < fear || p.Trail.Count > sim.Units(prof.botGreed) * 5f) GoHome();
+                float fear = Mathf.Max(sim.Units(3f), sim.Units(prof.visionRadius) * (prof.calm ? 0.6f : 0.35f));
+                if (near < fear || TooClose || p.Trail.Count > sim.Units(prof.botGreed) * 5f) GoHome();
             }
 
             // 2. chase an open trail I can see
@@ -133,6 +134,9 @@ namespace TerritoryIO.V2
             if (mode == Mode.Return) GoHome();
         }
 
+        /// <summary>A calm bot with the player nearby.</summary>
+        private bool TooClose => prof.calm && sim.Me != null && sim.Me.Alive && (sim.Me.Pos - p.Pos).sqrMagnitude < sim.Units(prof.keepAway) * sim.Units(prof.keepAway);
+
         private void PlanOuting()
         {
             // head away from the middle of my land, a little random
@@ -142,6 +146,7 @@ namespace TerritoryIO.V2
                 Vector2 mid = new Vector2((x0 + x1) * 0.5f, (y0 + y1) * 0.5f);
                 away = (p.Pos - mid).sqrMagnitude > 1f ? (p.Pos - mid).normalized : Random2();
             }
+            if (TooClose) away = (p.Pos - sim.Me.Pos).normalized; // the other way from the player
             float a = R(-70f, 70f);
             dir = (Quaternion.Euler(0, 0, a) * away).normalized;
             hasTarget = false;
@@ -234,7 +239,7 @@ namespace TerritoryIO.V2
         /// <summary>How much of the next 3 units is free in this direction (0-1).</summary>
         private float FreeWay(Vector2 d)
         {
-            float need = sim.Units(3f);
+            float need = sim.Units(prof.calm ? 6f : 3f); // a calm bot sees a trail early enough to turn away
             for (float s = 1f; s <= need; s += 1f) if (!SafeAt(d, s)) return (s - 1f) / need;
             return 1f;
         }
@@ -251,6 +256,14 @@ namespace TerritoryIO.V2
             {
                 int idx = p.Trail.LastIndexOf(new Vector2Int(x, y));
                 if (idx >= 0 && idx < p.Trail.Count - sim.NeckCells - 2) return false;
+            }
+            if (prof.calm && sim.Rules.UsesTrails)
+            {
+                int t = sim.Grid.GetTrail(x, y);
+                if (t != 0 && t != p.Id) return false; // cutting somebody is a risk
+                float room = sim.Units(2.5f);
+                foreach (var o in sim.Players) // and so is a head-on
+                    if (o != p && o.Alive && (o.Pos - q).sqrMagnitude < room * room) return false;
             }
             foreach (var h in sim.Hazards) if (h.Hits(q, 1f)) return false;
             return true;

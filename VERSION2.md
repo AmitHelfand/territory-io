@@ -49,6 +49,9 @@ Then build as always (File → Build Profiles → Android → Build).
   out); a **nitro** rocket plays a 15 second ad, then you drive 2.2 times faster for 12 seconds and the first enemy you
   touch loses all its land to you. An arrow at the edge of the screen points to a prize that is out of view. Only you
   can take prizes. Without internet the rocket does not appear, because it needs an ad.
+- **Bomb** (Amit, 2026-12-28, as in paper.io): a smiling pink bomb. Drive over it and the tractor dances on it while three
+  growing waves turn all the land around into yours, also the enemies' land; an enemy whose open trail is in the circle is
+  knocked out. You can't be hurt until a second after the last wave. It ends with confetti and a big BOOM!
 - **Small map** (as in version 1; Amit, 2026-12-27): under the top 3, live: everyone's land and trails, a dot for each
   player (yours has a white ring), the leader's crown and the prizes. In every mode with land, so not in Race and Maze.
 - **Feedback tiers** (small / medium / large capture): new land lights up, screen pulse, particles, sound, vibration; A/B strength.
@@ -96,9 +99,11 @@ All are values in the version 2 Excel, so you can change them without code:
 | Question | My default | Excel (sheet Main unless named) |
 |---|---|---|
 | Fuel | 5 max, 1 back every 20 minutes, 1 per round, refill 10 gems, ad = 1 fuel | `balance.fuelMax`, `fuelRegenMinutes`, `fuelPerRound`, `fuelRefillGems`, `fuelAdAmount` |
-| Speed in rounds (Amit, 2026-12-26: as in version 1) | you 12 units a second, enemies 10.5 | `balance.humanSpeed`, sheet **Difficulty** `speedMultiplier` (0.875 x 12 = 10.5) |
+| Speed in rounds (Amit, 2026-12-28: faster) | you 13.5 units a second, enemies 11.8 (version 1: 12 and 10.5) | `balance.humanSpeed`, sheet **Difficulty** `speedMultiplier` (0.875 x 13.5) |
 | Speed in live events | not changed: you 9 (Maze 7.2), enemies 8.1 | sheet **Live events** `playerSpeedMultiplier`, `botSpeedMultiplier` (times `humanSpeed`) |
-| Map size of the main levels (as in version 1) | 143 to 221 units, one row per level; after level 75 the sizes repeat from level 4 | sheet **Level sizes** |
+| Map and enemies of the main levels (Amit, 2026-12-28: small and crowded, as in paper.io) | 71 to 141 units with 9 to 20 enemies, about one per 530 square units, one row per level; after level 77 the last 7 repeat | sheet **Level sizes** `mapSize`, `enemies` |
+| Land the enemies hold when a round starts (main levels) | together 40% of the map, the strongest about 16% | sheet **Difficulty** `enemyStartLand` |
+| Aggression (Amit, 2026-12-28) | one step per 7 levels. Levels 1-7: every enemy is calm (never hunts, does not cross trails, keeps away from you). Then 8% more of them turn aggressive at each step, up to 80% from level 71, and those also get sharper | sheet **Difficulty** `aggressivePercent`, `aggression`, `reactionDelay`, `visionRadius`, `botGreed`; the calm ones: `calmGreed`, `keepAway` |
 | Bonus level map, produce of a whole map | not changed: they still follow the old step size (50 to 80) | sheet **Difficulty** `mapSize` |
 | How the farm grows | 1 tile per level passed, 4 open at start | `balance.landUnlockRule`, `tilesPerLevelPassed`, `landStartUnlocked` |
 | Stars per level | 1 | `balance.starsPerLevelPassed` |
@@ -112,7 +117,9 @@ All are values in the version 2 Excel, so you can change them without code:
 | Sword | first at 60 s, then every 45 s, stays 12 s, 2 coins | sheet **Prizes** |
 | Ghost | first at 50 s, then every 50 s, stays 12 s, protects 8 s | sheet **Prizes** |
 | Nitro | first at 60 s, then every 60 s, stays 12 s, 15 s ad, 12 s at 2.2 x speed | sheet **Prizes** |
+| Bomb (Amit, 2026-12-28) | first at 15 s, then every 35 s, stays 12 s, no ad; 3 waves in 2.1 s, up to 10 units around | sheet **Prizes** `radius`, `waves`, `effectSeconds` |
 | All prizes | from level 1, at least 10 s apart, up to 14 units from you | sheet **Prizes** `fromLevel`, `prizes.minGapSeconds`, `maxDistance` |
+| Sound, vibration and shake (Amit, 2026-12-28: more of them) | captures and kills in 3 strengths; also when you leave your land, a beat while a rival is within 5 units of your open trail, when land is taken from you, prizes, bomb waves, death. Captures within 5 s of each other sound higher and higher | sheets **Feedback tiers**, **Feedback events**; `feedback.dangerRadius`, `dangerEverySeconds`, `comboSeconds` |
 | Small map | on, 260 of 1080 wide, 85% solid, land redrawn 5 times a second | `balance.showMinimap`, `minimapSize`, `minimapOpacity`, `minimapUpdatesPerSecond` |
 | Produce when you die | kept 100%, max 400 per level | `balance.produceKeptOnDeathPercent`, `produceCapPerLevel` |
 | Order size | +20% every 10 levels, up to 300%; the pay grows the same | `trading.orderGrowthPer10Levels`, `orderMaxPercent`, `orderRewardPercent` |

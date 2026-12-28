@@ -25,7 +25,7 @@ namespace TerritoryIO.V2
 
         public static RoundSim NewGame(DifficultyProfile profile, int number)
         {
-            profile = profile.WithMapSize(Svc.Config.difficulty.SizeOf(profile.fromLevel)); // the map the player gets
+            profile = Svc.Config.difficulty.OnLevelMap(profile, profile.fromLevel); // the map and the enemies the player gets
             var sim = new RoundSim(new RoundSetup
             {
                 Mode = RoundMode.Main, Level = profile.fromLevel, Try = 1, Profile = profile, Seed = 1000 + number * 7,

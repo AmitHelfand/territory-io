@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace TerritoryIO.V2
 {
-    /// <summary>A prize lying on the map (sword, ghost or nitro rocket).</summary>
+    /// <summary>A prize lying on the map (sword, ghost, nitro rocket or bomb).</summary>
     public class Prize
     {
         public PrizeDef Def;
@@ -24,6 +24,20 @@ namespace TerritoryIO.V2
         public event Action<PrizeDef> OnGrabbed;
         /// <summary>Can this prize be offered now? (A prize with an ad needs the internet.)</summary>
         public Func<PrizeDef, bool> CanOffer = _ => true;
+        public event Action<PrizeDef> OnAppeared;
+
+        // the bomb (Amit, 2026-12-28, as in paper.io): the player stands on it while growing waves take all the land around
+        public event Action<PrizeDef, Vector2> OnBlastStarted;
+        /// <summary>One wave took its land: number (1 = first), radius in cells, gain in percentage points, was it the last.</summary>
+        public event Action<int, float, float, bool> OnBlastWave;
+        public bool Blasting => blast != null;
+        /// <summary>While the bomb works: how many waves have passed, with the part of the next one (0 = just grabbed).</summary>
+        public float BlastProgress => blast == null ? 0f : blastTime / blast.effectSeconds * Mathf.Max(1, blast.waves);
+        private PrizeDef blast;
+        private Vector2 blastAt;
+        private float blastTime;
+        private int blastWave;
+        private const float SafeAfterBlast = 1f;
 
         private readonly RoundSim sim;
         private readonly PrizeConfig cfg;
@@ -48,6 +62,7 @@ namespace TerritoryIO.V2
         {
             var me = sim.Me;
             if (me == null || !me.Alive) return;
+            TickBlast(dt);
             me.GhostLeft = Mathf.Max(0f, me.GhostLeft - dt);
             me.NitroLeft = Mathf.Max(0f, me.NitroLeft - dt);
 
@@ -58,6 +73,7 @@ namespace TerritoryIO.V2
                 if (!CanOffer(d) || !FindSpot(me, out Vector2 at)) continue;
                 OnMap.Add(new Prize { Def = d, Pos = at, TimeLeft = d.staysSeconds });
                 lastShown = sim.Time;
+                OnAppeared?.Invoke(d);
                 nextAt[i] = sim.Time + Mathf.Max(1f, d.everySeconds);
             }
 
@@ -78,8 +94,30 @@ namespace TerritoryIO.V2
         {
             var me = sim.Me;
             if (!me.Alive) return;
+            if (d.id == PrizeDef.Bomb && blast == null)
+            {
+                blast = d; blastAt = me.Pos; blastTime = 0f; blastWave = 0;
+                me.ProtectedUntil = Mathf.Max(me.ProtectedUntil, sim.Time + d.effectSeconds + SafeAfterBlast);
+                OnBlastStarted?.Invoke(d, blastAt);
+            }
             if (d.id == PrizeDef.Ghost) me.GhostLeft = d.effectSeconds;
             if (d.id == PrizeDef.Nitro) { me.NitroLeft = d.effectSeconds; me.NitroSpeed = d.speedMultiplier; }
+        }
+
+        private void TickBlast(float dt)
+        {
+            if (blast == null) return;
+            blastTime += dt;
+            int waves = Mathf.Max(1, blast.waves);
+            while (blast != null && blastTime >= blast.effectSeconds * (blastWave + 1) / waves)
+            {
+                blastWave++;
+                bool last = blastWave >= waves;
+                float r = sim.Units(blast.radius) * blastWave / waves;
+                if (last) blast = null; // the player drives on
+                float gain = sim.ClaimCircle(sim.Me, blastAt, r);
+                OnBlastWave?.Invoke(blastWave, r, gain, last);
+            }
         }
 
         /// <summary>A free spot near the player, not right on top of them: on empty land first, then anywhere without a trail.</summary>

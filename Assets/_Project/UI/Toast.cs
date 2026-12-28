@@ -56,21 +56,28 @@ namespace TerritoryIO.V2
     /// <summary>Warm, plucky sounds made in code (style guide: soft pops and chimes; coin, gem, claim and kill).</summary>
     public static class Sfx
     {
-        public enum Kind { Tap, Coin, Gem, Claim, Kill, Capture, Death, Warning }
+        public enum Kind { Tap, Coin, Gem, Claim, Kill, Capture, Death, Warning, Leave, Danger, Lost, Appear, Power, Boom, Party }
         public static bool Enabled = true;
-        private static AudioSource source;
+        // a few sources, because a new pitch would also change the sounds a source is still playing
+        private static readonly AudioSource[] sources = new AudioSource[6];
+        private static int next;
         private static readonly Dictionary<Kind, AudioClip> clips = new Dictionary<Kind, AudioClip>();
 
         public static void Play(Kind k, float volume = 0.6f, float pitch = 1f)
         {
             if (!Enabled || volume <= 0f) return;
-            if (source == null)
+            if (sources[0] == null)
             {
                 var go = new GameObject("V2 Sfx");
                 Object.DontDestroyOnLoad(go);
-                source = go.AddComponent<AudioSource>();
-                source.playOnAwake = false;
+                for (int i = 0; i < sources.Length; i++)
+                {
+                    sources[i] = go.AddComponent<AudioSource>();
+                    sources[i].playOnAwake = false;
+                }
             }
+            next = (next + 1) % sources.Length;
+            var source = sources[next];
             if (!clips.TryGetValue(k, out var clip)) clips[k] = clip = Make(k);
             source.pitch = pitch;
             source.PlayOneShot(clip, Mathf.Clamp01(volume));
@@ -88,6 +95,13 @@ namespace TerritoryIO.V2
                 case Kind.Claim: len = 0.4f; notes = new[] { 523f, 659f, 784f, 1047f }; break;
                 case Kind.Kill: len = 0.25f; notes = new[] { 330f, 220f }; break;
                 case Kind.Capture: len = 0.18f; notes = new[] { 523f, 784f }; break;
+                case Kind.Leave: len = 0.09f; notes = new[] { 587f, 784f }; break;
+                case Kind.Danger: len = 0.2f; notes = new[] { 294f, 247f }; break;
+                case Kind.Lost: len = 0.28f; notes = new[] { 494f, 392f, 311f }; break;
+                case Kind.Appear: len = 0.3f; notes = new[] { 784f, 1175f, 1568f }; break;
+                case Kind.Power: len = 0.36f; notes = new[] { 523f, 784f, 1047f, 1568f }; break;
+                case Kind.Party: len = 0.9f; notes = new[] { 523f, 659f, 784f, 1047f, 784f, 1047f, 1319f, 1568f }; break;
+                case Kind.Boom: return MakeBoom();
                 case Kind.Death: len = 0.5f; notes = new[] { 392f, 330f, 262f, 196f }; break;
                 default: len = 0.15f; notes = new[] { 880f, 880f }; break;
             }
@@ -100,9 +114,29 @@ namespace TerritoryIO.V2
                 float f = notes[seg];
                 float local = t - seg * len / notes.Length;
                 float env = Mathf.Exp(-local * 18f) * Mathf.Clamp01(local * 400f);
-                data[i] = (Mathf.Sin(2 * Mathf.PI * f * t) * 0.7f + Mathf.Sin(4 * Mathf.PI * f * t) * 0.2f) * env * 0.5f;
+                data[i] = (Mathf.Sin(2 * Mathf.PI * f * t) * 0.7f + Mathf.Sin(4 * Mathf.PI * f * t) * 0.2f) * env * 0.8f;
             }
             var clip = AudioClip.Create("sfx_" + k, n, 1, rate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        /// <summary>The bomb: a soft burst of air over a falling "boing", more toy than war.</summary>
+        private static AudioClip MakeBoom()
+        {
+            const int rate = 44100, n = rate / 2;
+            var data = new float[n];
+            var rng = new System.Random(7);
+            float phase = 0f, air = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / rate;
+                phase += 2f * Mathf.PI * (90f + 330f * Mathf.Exp(-t * 9f)) / rate;
+                air += ((float)rng.NextDouble() * 2f - 1f - air) * 0.12f; // low-passed noise
+                float start = Mathf.Clamp01(t * 500f);
+                data[i] = Mathf.Clamp((Mathf.Sin(phase) * 0.75f * Mathf.Exp(-t * 7f) + air * 1.6f * Mathf.Exp(-t * 12f)) * start, -0.95f, 0.95f);
+            }
+            var clip = AudioClip.Create("sfx_Boom", n, 1, rate, false);
             clip.SetData(data, 0);
             return clip;
         }

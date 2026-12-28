@@ -38,7 +38,7 @@
     "adSeconds": 15,
     "interstitialAfterGameOver": false,
     "interstitialSeconds": 5,
-    "humanSpeed": 12,
+    "humanSpeed": 13.5,
     "turnRate": 380,
     "cellsPerUnit": 3,
     "bordersKill": false,
@@ -138,7 +138,9 @@
         "coins": 2,
         "effectSeconds": 0,
         "speedMultiplier": 1,
-        "adSeconds": 0
+        "adSeconds": 0,
+        "radius": 0,
+        "waves": 0
       },
       {
         "id": "ghost",
@@ -151,7 +153,9 @@
         "coins": 0,
         "effectSeconds": 8,
         "speedMultiplier": 1,
-        "adSeconds": 0
+        "adSeconds": 0,
+        "radius": 0,
+        "waves": 0
       },
       {
         "id": "nitro",
@@ -164,7 +168,24 @@
         "coins": 0,
         "effectSeconds": 12,
         "speedMultiplier": 2.2,
-        "adSeconds": 15
+        "adSeconds": 15,
+        "radius": 0,
+        "waves": 0
+      },
+      {
+        "id": "bomb",
+        "on": true,
+        "fromLevel": 1,
+        "firstSeconds": 15,
+        "everySeconds": 35,
+        "staysSeconds": 12,
+        "size": 3,
+        "coins": 0,
+        "effectSeconds": 2.1,
+        "speedMultiplier": 1,
+        "adSeconds": 0,
+        "radius": 10,
+        "waves": 3
       }
     ]
   },
@@ -1154,7 +1175,7 @@
         "unclaimedAtEnd": "autoclaim",
         "mapSize": 56,
         "botCount": 9,
-        "botSpeedMultiplier": 0.675,
+        "botSpeedMultiplier": 0.6,
         "botAggression": 0.2,
         "roundSeconds": 0,
         "startDelay": 8,
@@ -1179,7 +1200,7 @@
         "botVision": 11,
         "botReaction": 0.5,
         "botCalmSeconds": 8,
-        "playerSpeedMultiplier": 0.75,
+        "playerSpeedMultiplier": 0.6667,
         "reviveProtectSeconds": 3,
         "frameMinRadius": 4
       },
@@ -1209,7 +1230,7 @@
         "unclaimedAtEnd": "autoclaim",
         "mapSize": 70,
         "botCount": 7,
-        "botSpeedMultiplier": 0.675,
+        "botSpeedMultiplier": 0.6,
         "botAggression": 0.4,
         "roundSeconds": 150,
         "startDelay": 8,
@@ -1234,7 +1255,7 @@
         "botVision": 11,
         "botReaction": 0.5,
         "botCalmSeconds": 0,
-        "playerSpeedMultiplier": 0.75,
+        "playerSpeedMultiplier": 0.6667,
         "reviveProtectSeconds": 3,
         "frameMinRadius": 4
       },
@@ -1264,7 +1285,7 @@
         "unclaimedAtEnd": "autoclaim",
         "mapSize": 60,
         "botCount": 0,
-        "botSpeedMultiplier": 0.675,
+        "botSpeedMultiplier": 0.6,
         "botAggression": 0.4,
         "roundSeconds": 0,
         "startDelay": 8,
@@ -1289,7 +1310,7 @@
         "botVision": 11,
         "botReaction": 0.5,
         "botCalmSeconds": 0,
-        "playerSpeedMultiplier": 0.75,
+        "playerSpeedMultiplier": 0.6667,
         "reviveProtectSeconds": 3,
         "frameMinRadius": 4
       },
@@ -1319,7 +1340,7 @@
         "unclaimedAtEnd": "autoclaim",
         "mapSize": 60,
         "botCount": 0,
-        "botSpeedMultiplier": 0.675,
+        "botSpeedMultiplier": 0.6,
         "botAggression": 0.4,
         "roundSeconds": 120,
         "startDelay": 8,
@@ -1344,7 +1365,7 @@
         "botVision": 11,
         "botReaction": 0.5,
         "botCalmSeconds": 0,
-        "playerSpeedMultiplier": 0.6,
+        "playerSpeedMultiplier": 0.5333,
         "reviveProtectSeconds": 3,
         "frameMinRadius": 4
       },
@@ -1374,7 +1395,7 @@
         "unclaimedAtEnd": "grace",
         "mapSize": 64,
         "botCount": 7,
-        "botSpeedMultiplier": 0.675,
+        "botSpeedMultiplier": 0.6,
         "botAggression": 0.5,
         "roundSeconds": 120,
         "startDelay": 8,
@@ -1399,7 +1420,7 @@
         "botVision": 11,
         "botReaction": 0.5,
         "botCalmSeconds": 0,
-        "playerSpeedMultiplier": 0.75,
+        "playerSpeedMultiplier": 0.6667,
         "reviveProtectSeconds": 3,
         "frameMinRadius": 4
       }
@@ -1491,347 +1512,43 @@
     "basketDark": "#C08F47",
     "fieldLight": "#A8DE78",
     "fieldDark": "#9CD46E",
-    "playerColors": "#4285F4,#EA4335,#9B59B6,#1ABC9C,#F39C12,#E91E63,#34495E,#009688,#795548,#8BC34A,#FF5722",
+    "playerColors": "#4285F4,#EA4335,#9B59B6,#1ABC9C,#F39C12,#E91E63,#34495E,#009688,#795548,#8BC34A,#FF5722,#F06292,#5E35B1,#FFCA28,#00ACC1,#C62828,#A1887F,#AD1457,#3949AB,#FF8A65,#607D8B",
     "displayFont": "LilitaOne-Regular",
     "bodyFont": "Nunito-Bold"
   },
-  "difficulty": {
-    "profiles": [
-      {
-        "id": "step1",
-        "fromLevel": 1,
-        "toLevel": 3,
-        "group": "",
-        "botCount": 4,
-        "mapSize": 50,
-        "mapShape": "square",
-        "aggression": 0.15,
-        "speedMultiplier": 0.875,
-        "reactionDelay": 0.9,
-        "visionRadius": 7,
-        "botGreed": 5,
-        "minSpawnDistance": 14,
-        "protectedSeconds": 3,
-        "roundSeconds": 0,
-        "revivesPerGame": 999,
-        "calmSeconds": 0
-      },
-      {
-        "id": "step2",
-        "fromLevel": 4,
-        "toLevel": 10,
-        "group": "",
-        "botCount": 5,
-        "mapSize": 60,
-        "mapShape": "circle",
-        "aggression": 0.3,
-        "speedMultiplier": 0.875,
-        "reactionDelay": 0.6,
-        "visionRadius": 10,
-        "botGreed": 6,
-        "minSpawnDistance": 12,
-        "protectedSeconds": 0,
-        "roundSeconds": 0,
-        "revivesPerGame": 999,
-        "calmSeconds": 8
-      },
-      {
-        "id": "step3",
-        "fromLevel": 11,
-        "toLevel": 25,
-        "group": "",
-        "botCount": 6,
-        "mapSize": 70,
-        "mapShape": "cross",
-        "aggression": 0.45,
-        "speedMultiplier": 0.875,
-        "reactionDelay": 0.45,
-        "visionRadius": 12,
-        "botGreed": 8,
-        "minSpawnDistance": 12,
-        "protectedSeconds": 0,
-        "roundSeconds": 0,
-        "revivesPerGame": 999,
-        "calmSeconds": 8
-      },
-      {
-        "id": "step4",
-        "fromLevel": 26,
-        "toLevel": 9999,
-        "group": "",
-        "botCount": 7,
-        "mapSize": 80,
-        "mapShape": "wide",
-        "aggression": 0.6,
-        "speedMultiplier": 0.875,
-        "reactionDelay": 0.3,
-        "visionRadius": 14,
-        "botGreed": 10,
-        "minSpawnDistance": 12,
-        "protectedSeconds": 0,
-        "roundSeconds": 0,
-        "revivesPerGame": 999,
-        "calmSeconds": 8
-      }
-    ],
-    "levelSizes": [
-      {
-        "mapSize": 143
-      },
-      {
-        "mapSize": 156
-      },
-      {
-        "mapSize": 169
-      },
-      {
-        "mapSize": 169
-      },
-      {
-        "mapSize": 156
-      },
-      {
-        "mapSize": 143
-      },
-      {
-        "mapSize": 169
-      },
-      {
-        "mapSize": 169
-      },
-      {
-        "mapSize": 195
-      },
-      {
-        "mapSize": 208
-      },
-      {
-        "mapSize": 221
-      },
-      {
-        "mapSize": 169
-      },
-      {
-        "mapSize": 156
-      },
-      {
-        "mapSize": 143
-      },
-      {
-        "mapSize": 169
-      },
-      {
-        "mapSize": 169
-      },
-      {
-        "mapSize": 195
-      },
-      {
-        "mapSize": 208
-      },
-      {
-        "mapSize": 221
-      },
-      {
-        "mapSize": 169
-      },
-      {
-        "mapSize": 156
-      },
-      {
-        "mapSize": 143
-      },
-      {
-        "mapSize": 169
-      },
-      {
-        "mapSize": 169
-      },
-      {
-        "mapSize": 195
-      },
-      {
-        "mapSize": 208
-      },
-      {
-        "mapSize": 221
-      },
-      {
-        "mapSize": 169
-      },
-      {
-        "mapSize": 156
-      },
-      {
-        "mapSize": 143
-      },
-      {
-        "mapSize": 169
-      },
-      {
-        "mapSize": 169
-      },
-      {
-        "mapSize": 195
-      },
-      {
-        "mapSize": 208
-      },
-      {
-        "mapSize": 221
-      },
-      {
-        "mapSize": 169
-      },
-      {
-        "mapSize": 156
-      },
-      {
-        "mapSize": 143
-      },
-      {
-        "mapSize": 169
-      },
-      {
-        "mapSize": 169
-      },
-      {
-        "mapSize": 195
-      },
-      {
-        "mapSize": 208
-      },
-      {
-        "mapSize": 221
-      },
-      {
-        "mapSize": 169
-      },
-      {
-        "mapSize": 156
-      },
-      {
-        "mapSize": 143
-      },
-      {
-        "mapSize": 169
-      },
-      {
-        "mapSize": 169
-      },
-      {
-        "mapSize": 195
-      },
-      {
-        "mapSize": 208
-      },
-      {
-        "mapSize": 221
-      },
-      {
-        "mapSize": 169
-      },
-      {
-        "mapSize": 156
-      },
-      {
-        "mapSize": 143
-      },
-      {
-        "mapSize": 169
-      },
-      {
-        "mapSize": 169
-      },
-      {
-        "mapSize": 195
-      },
-      {
-        "mapSize": 208
-      },
-      {
-        "mapSize": 221
-      },
-      {
-        "mapSize": 169
-      },
-      {
-        "mapSize": 156
-      },
-      {
-        "mapSize": 143
-      },
-      {
-        "mapSize": 169
-      },
-      {
-        "mapSize": 169
-      },
-      {
-        "mapSize": 195
-      },
-      {
-        "mapSize": 208
-      },
-      {
-        "mapSize": 221
-      },
-      {
-        "mapSize": 169
-      },
-      {
-        "mapSize": 156
-      },
-      {
-        "mapSize": 143
-      },
-      {
-        "mapSize": 169
-      },
-      {
-        "mapSize": 169
-      },
-      {
-        "mapSize": 195
-      },
-      {
-        "mapSize": 208
-      },
-      {
-        "mapSize": 221
-      }
-    ]
-  },
   "feedback": {
+    "dangerRadius": 5,
+    "dangerEverySeconds": 0.6,
+    "comboSeconds": 5,
     "tiers": [
       {
         "name": "small",
         "minGain": 0,
-        "pulse": 0.08,
-        "particles": 6,
-        "sound": 0.35,
-        "hapticMs": 0,
-        "hapticStrength": 0.2,
+        "pulse": 0.1,
+        "particles": 10,
+        "sound": 0.55,
+        "hapticMs": 18,
+        "hapticStrength": 0.4,
         "fill": 0.35
       },
       {
         "name": "medium",
         "minGain": 3,
-        "pulse": 0.2,
-        "particles": 16,
-        "sound": 0.6,
-        "hapticMs": 25,
-        "hapticStrength": 0.5,
+        "pulse": 0.25,
+        "particles": 22,
+        "sound": 0.8,
+        "hapticMs": 45,
+        "hapticStrength": 0.7,
         "fill": 0.6
       },
       {
         "name": "large",
         "minGain": 8,
-        "pulse": 0.4,
-        "particles": 36,
-        "sound": 0.9,
-        "hapticMs": 60,
-        "hapticStrength": 0.9,
+        "pulse": 0.5,
+        "particles": 44,
+        "sound": 1,
+        "hapticMs": 90,
+        "hapticStrength": 1,
         "fill": 0.9
       }
     ],
@@ -1845,6 +1562,631 @@
         "id": "strong",
         "group": "B",
         "strength": 1.6
+      }
+    ],
+    "events": [
+      {
+        "id": "leave_land",
+        "sound": 0.3,
+        "hapticMs": 10,
+        "hapticStrength": 0.25,
+        "shake": 0
+      },
+      {
+        "id": "danger",
+        "sound": 0.5,
+        "hapticMs": 25,
+        "hapticStrength": 0.45,
+        "shake": 0
+      },
+      {
+        "id": "land_lost",
+        "sound": 0.5,
+        "hapticMs": 30,
+        "hapticStrength": 0.5,
+        "shake": 0
+      },
+      {
+        "id": "prize_appears",
+        "sound": 0.5,
+        "hapticMs": 15,
+        "hapticStrength": 0.35,
+        "shake": 0
+      },
+      {
+        "id": "prize_grabbed",
+        "sound": 0.8,
+        "hapticMs": 40,
+        "hapticStrength": 0.7,
+        "shake": 0
+      },
+      {
+        "id": "bomb_wave",
+        "sound": 0.9,
+        "hapticMs": 70,
+        "hapticStrength": 0.8,
+        "shake": 0.5
+      },
+      {
+        "id": "bomb_end",
+        "sound": 1,
+        "hapticMs": 160,
+        "hapticStrength": 1,
+        "shake": 1
+      },
+      {
+        "id": "death",
+        "sound": 0.9,
+        "hapticMs": 180,
+        "hapticStrength": 1,
+        "shake": 0.8
+      }
+    ]
+  },
+  "difficulty": {
+    "profiles": [
+      {
+        "id": "step1",
+        "fromLevel": 1,
+        "toLevel": 7,
+        "group": "",
+        "botCount": 9,
+        "mapSize": 50,
+        "mapShape": "square",
+        "aggressivePercent": 0,
+        "aggression": 0.2,
+        "speedMultiplier": 0.875,
+        "reactionDelay": 0.8,
+        "visionRadius": 8,
+        "botGreed": 7,
+        "calmGreed": 5,
+        "keepAway": 10,
+        "minSpawnDistance": 12,
+        "protectedSeconds": 3,
+        "roundSeconds": 0,
+        "revivesPerGame": 999,
+        "calmSeconds": 0,
+        "enemyStartLand": 40
+      },
+      {
+        "id": "step2",
+        "fromLevel": 8,
+        "toLevel": 14,
+        "group": "",
+        "botCount": 10,
+        "mapSize": 60,
+        "mapShape": "circle",
+        "aggressivePercent": 8,
+        "aggression": 0.23,
+        "speedMultiplier": 0.875,
+        "reactionDelay": 0.76,
+        "visionRadius": 9,
+        "botGreed": 7,
+        "calmGreed": 5,
+        "keepAway": 10,
+        "minSpawnDistance": 12,
+        "protectedSeconds": 0,
+        "roundSeconds": 0,
+        "revivesPerGame": 999,
+        "calmSeconds": 10,
+        "enemyStartLand": 40
+      },
+      {
+        "id": "step3",
+        "fromLevel": 15,
+        "toLevel": 21,
+        "group": "",
+        "botCount": 11,
+        "mapSize": 70,
+        "mapShape": "cross",
+        "aggressivePercent": 16,
+        "aggression": 0.26,
+        "speedMultiplier": 0.875,
+        "reactionDelay": 0.72,
+        "visionRadius": 9,
+        "botGreed": 8,
+        "calmGreed": 5,
+        "keepAway": 9,
+        "minSpawnDistance": 12,
+        "protectedSeconds": 0,
+        "roundSeconds": 0,
+        "revivesPerGame": 999,
+        "calmSeconds": 10,
+        "enemyStartLand": 40
+      },
+      {
+        "id": "step4",
+        "fromLevel": 22,
+        "toLevel": 28,
+        "group": "",
+        "botCount": 12,
+        "mapSize": 70,
+        "mapShape": "cross",
+        "aggressivePercent": 24,
+        "aggression": 0.29,
+        "speedMultiplier": 0.875,
+        "reactionDelay": 0.68,
+        "visionRadius": 10,
+        "botGreed": 8,
+        "calmGreed": 5,
+        "keepAway": 9,
+        "minSpawnDistance": 12,
+        "protectedSeconds": 0,
+        "roundSeconds": 0,
+        "revivesPerGame": 999,
+        "calmSeconds": 10,
+        "enemyStartLand": 40
+      },
+      {
+        "id": "step5",
+        "fromLevel": 29,
+        "toLevel": 35,
+        "group": "",
+        "botCount": 13,
+        "mapSize": 80,
+        "mapShape": "wide",
+        "aggressivePercent": 32,
+        "aggression": 0.32,
+        "speedMultiplier": 0.875,
+        "reactionDelay": 0.64,
+        "visionRadius": 10,
+        "botGreed": 8,
+        "calmGreed": 5,
+        "keepAway": 8,
+        "minSpawnDistance": 12,
+        "protectedSeconds": 0,
+        "roundSeconds": 0,
+        "revivesPerGame": 999,
+        "calmSeconds": 10,
+        "enemyStartLand": 40
+      },
+      {
+        "id": "step6",
+        "fromLevel": 36,
+        "toLevel": 42,
+        "group": "",
+        "botCount": 14,
+        "mapSize": 80,
+        "mapShape": "wide",
+        "aggressivePercent": 40,
+        "aggression": 0.35,
+        "speedMultiplier": 0.875,
+        "reactionDelay": 0.6,
+        "visionRadius": 11,
+        "botGreed": 9,
+        "calmGreed": 5,
+        "keepAway": 8,
+        "minSpawnDistance": 12,
+        "protectedSeconds": 0,
+        "roundSeconds": 0,
+        "revivesPerGame": 999,
+        "calmSeconds": 10,
+        "enemyStartLand": 40
+      },
+      {
+        "id": "step7",
+        "fromLevel": 43,
+        "toLevel": 49,
+        "group": "",
+        "botCount": 15,
+        "mapSize": 80,
+        "mapShape": "wide",
+        "aggressivePercent": 48,
+        "aggression": 0.38,
+        "speedMultiplier": 0.875,
+        "reactionDelay": 0.56,
+        "visionRadius": 12,
+        "botGreed": 9,
+        "calmGreed": 5,
+        "keepAway": 7,
+        "minSpawnDistance": 12,
+        "protectedSeconds": 0,
+        "roundSeconds": 0,
+        "revivesPerGame": 999,
+        "calmSeconds": 10,
+        "enemyStartLand": 40
+      },
+      {
+        "id": "step8",
+        "fromLevel": 50,
+        "toLevel": 56,
+        "group": "",
+        "botCount": 16,
+        "mapSize": 80,
+        "mapShape": "wide",
+        "aggressivePercent": 56,
+        "aggression": 0.41,
+        "speedMultiplier": 0.875,
+        "reactionDelay": 0.52,
+        "visionRadius": 12,
+        "botGreed": 9,
+        "calmGreed": 5,
+        "keepAway": 7,
+        "minSpawnDistance": 12,
+        "protectedSeconds": 0,
+        "roundSeconds": 0,
+        "revivesPerGame": 999,
+        "calmSeconds": 10,
+        "enemyStartLand": 40
+      },
+      {
+        "id": "step9",
+        "fromLevel": 57,
+        "toLevel": 63,
+        "group": "",
+        "botCount": 17,
+        "mapSize": 80,
+        "mapShape": "wide",
+        "aggressivePercent": 64,
+        "aggression": 0.44,
+        "speedMultiplier": 0.875,
+        "reactionDelay": 0.48,
+        "visionRadius": 13,
+        "botGreed": 9,
+        "calmGreed": 5,
+        "keepAway": 6,
+        "minSpawnDistance": 12,
+        "protectedSeconds": 0,
+        "roundSeconds": 0,
+        "revivesPerGame": 999,
+        "calmSeconds": 10,
+        "enemyStartLand": 40
+      },
+      {
+        "id": "step10",
+        "fromLevel": 64,
+        "toLevel": 70,
+        "group": "",
+        "botCount": 18,
+        "mapSize": 80,
+        "mapShape": "wide",
+        "aggressivePercent": 72,
+        "aggression": 0.47,
+        "speedMultiplier": 0.875,
+        "reactionDelay": 0.44,
+        "visionRadius": 13,
+        "botGreed": 10,
+        "calmGreed": 5,
+        "keepAway": 6,
+        "minSpawnDistance": 12,
+        "protectedSeconds": 0,
+        "roundSeconds": 0,
+        "revivesPerGame": 999,
+        "calmSeconds": 10,
+        "enemyStartLand": 40
+      },
+      {
+        "id": "step11",
+        "fromLevel": 71,
+        "toLevel": 9999,
+        "group": "",
+        "botCount": 19,
+        "mapSize": 80,
+        "mapShape": "wide",
+        "aggressivePercent": 80,
+        "aggression": 0.5,
+        "speedMultiplier": 0.875,
+        "reactionDelay": 0.4,
+        "visionRadius": 14,
+        "botGreed": 10,
+        "calmGreed": 5,
+        "keepAway": 5,
+        "minSpawnDistance": 12,
+        "protectedSeconds": 0,
+        "roundSeconds": 0,
+        "revivesPerGame": 999,
+        "calmSeconds": 10,
+        "enemyStartLand": 40
+      }
+    ],
+    "levelSizes": [
+      {
+        "mapSize": 71,
+        "enemies": 9
+      },
+      {
+        "mapSize": 72,
+        "enemies": 10
+      },
+      {
+        "mapSize": 73,
+        "enemies": 10
+      },
+      {
+        "mapSize": 74,
+        "enemies": 10
+      },
+      {
+        "mapSize": 76,
+        "enemies": 11
+      },
+      {
+        "mapSize": 77,
+        "enemies": 11
+      },
+      {
+        "mapSize": 78,
+        "enemies": 11
+      },
+      {
+        "mapSize": 84,
+        "enemies": 10
+      },
+      {
+        "mapSize": 85,
+        "enemies": 11
+      },
+      {
+        "mapSize": 87,
+        "enemies": 11
+      },
+      {
+        "mapSize": 88,
+        "enemies": 11
+      },
+      {
+        "mapSize": 89,
+        "enemies": 12
+      },
+      {
+        "mapSize": 91,
+        "enemies": 12
+      },
+      {
+        "mapSize": 92,
+        "enemies": 13
+      },
+      {
+        "mapSize": 93,
+        "enemies": 12
+      },
+      {
+        "mapSize": 95,
+        "enemies": 12
+      },
+      {
+        "mapSize": 96,
+        "enemies": 12
+      },
+      {
+        "mapSize": 97,
+        "enemies": 13
+      },
+      {
+        "mapSize": 99,
+        "enemies": 13
+      },
+      {
+        "mapSize": 100,
+        "enemies": 13
+      },
+      {
+        "mapSize": 101,
+        "enemies": 14
+      },
+      {
+        "mapSize": 97,
+        "enemies": 13
+      },
+      {
+        "mapSize": 99,
+        "enemies": 13
+      },
+      {
+        "mapSize": 100,
+        "enemies": 13
+      },
+      {
+        "mapSize": 101,
+        "enemies": 14
+      },
+      {
+        "mapSize": 103,
+        "enemies": 14
+      },
+      {
+        "mapSize": 104,
+        "enemies": 14
+      },
+      {
+        "mapSize": 105,
+        "enemies": 15
+      },
+      {
+        "mapSize": 117,
+        "enemies": 14
+      },
+      {
+        "mapSize": 119,
+        "enemies": 14
+      },
+      {
+        "mapSize": 120,
+        "enemies": 14
+      },
+      {
+        "mapSize": 121,
+        "enemies": 15
+      },
+      {
+        "mapSize": 123,
+        "enemies": 15
+      },
+      {
+        "mapSize": 124,
+        "enemies": 15
+      },
+      {
+        "mapSize": 126,
+        "enemies": 16
+      },
+      {
+        "mapSize": 121,
+        "enemies": 15
+      },
+      {
+        "mapSize": 123,
+        "enemies": 15
+      },
+      {
+        "mapSize": 124,
+        "enemies": 15
+      },
+      {
+        "mapSize": 126,
+        "enemies": 16
+      },
+      {
+        "mapSize": 127,
+        "enemies": 16
+      },
+      {
+        "mapSize": 128,
+        "enemies": 16
+      },
+      {
+        "mapSize": 130,
+        "enemies": 17
+      },
+      {
+        "mapSize": 126,
+        "enemies": 16
+      },
+      {
+        "mapSize": 127,
+        "enemies": 16
+      },
+      {
+        "mapSize": 128,
+        "enemies": 16
+      },
+      {
+        "mapSize": 130,
+        "enemies": 17
+      },
+      {
+        "mapSize": 131,
+        "enemies": 17
+      },
+      {
+        "mapSize": 132,
+        "enemies": 17
+      },
+      {
+        "mapSize": 134,
+        "enemies": 18
+      },
+      {
+        "mapSize": 130,
+        "enemies": 17
+      },
+      {
+        "mapSize": 131,
+        "enemies": 17
+      },
+      {
+        "mapSize": 132,
+        "enemies": 17
+      },
+      {
+        "mapSize": 134,
+        "enemies": 18
+      },
+      {
+        "mapSize": 135,
+        "enemies": 18
+      },
+      {
+        "mapSize": 136,
+        "enemies": 18
+      },
+      {
+        "mapSize": 138,
+        "enemies": 19
+      },
+      {
+        "mapSize": 134,
+        "enemies": 18
+      },
+      {
+        "mapSize": 135,
+        "enemies": 18
+      },
+      {
+        "mapSize": 136,
+        "enemies": 18
+      },
+      {
+        "mapSize": 138,
+        "enemies": 19
+      },
+      {
+        "mapSize": 139,
+        "enemies": 19
+      },
+      {
+        "mapSize": 140,
+        "enemies": 19
+      },
+      {
+        "mapSize": 141,
+        "enemies": 20
+      },
+      {
+        "mapSize": 138,
+        "enemies": 19
+      },
+      {
+        "mapSize": 139,
+        "enemies": 19
+      },
+      {
+        "mapSize": 140,
+        "enemies": 19
+      },
+      {
+        "mapSize": 141,
+        "enemies": 20
+      },
+      {
+        "mapSize": 141,
+        "enemies": 20
+      },
+      {
+        "mapSize": 141,
+        "enemies": 20
+      },
+      {
+        "mapSize": 141,
+        "enemies": 20
+      },
+      {
+        "mapSize": 141,
+        "enemies": 20
+      },
+      {
+        "mapSize": 141,
+        "enemies": 20
+      },
+      {
+        "mapSize": 141,
+        "enemies": 20
+      },
+      {
+        "mapSize": 141,
+        "enemies": 20
+      },
+      {
+        "mapSize": 141,
+        "enemies": 20
+      },
+      {
+        "mapSize": 141,
+        "enemies": 20
+      },
+      {
+        "mapSize": 141,
+        "enemies": 20
       }
     ]
   },

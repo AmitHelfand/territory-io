@@ -19,6 +19,7 @@ TABLES = {
     "Prizes": ("prizes", "list"),
     "Feedback tiers": ("feedback", "tiers"),
     "Feedback variants": ("feedback", "variants"),
+    "Feedback events": ("feedback", "events"),
     "Season levels": ("season", "levels"),
     "Missions": ("missions", "list"),
     "Daily promos": ("store", "promos"),
