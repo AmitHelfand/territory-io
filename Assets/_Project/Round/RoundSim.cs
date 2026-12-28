@@ -152,6 +152,8 @@ namespace TerritoryIO.V2
                 // the minimum distance from the config (PRD DF-11); only a crowded map makes it shorter, step by step
                 bool found = FindSpot(landR + 2f, minDist, out pos);
                 for (float k = 0.8f; !found && k > 0.3f; k -= 0.2f) found = FindSpot(landR + 1f, minDist * k, out pos);
+                // a full map must not keep the enemies away: they may come back in the middle of another enemy's land
+                if (!found && Setup.Mode == RoundMode.Main && !p.IsSubject) found = FindSpot(landR + 1f, minDist, out pos, true);
                 if (!found) return false;
             }
 
@@ -172,6 +174,7 @@ namespace TerritoryIO.V2
                 {
                     int x = p.Cell.x + dx, y = p.Cell.y + dy;
                     if (dx * dx + dy * dy > landR * landR || !Grid.IsPlayable(x, y) || !Rules.Inside(this, x, y)) continue;
+                    if (!p.IsSubject && Me != null && Grid.GetOwner(x, y) == Me.LandId) continue; // never the player's land
                     Grid.SetOwner(x, y, p.LandId);
                     if (Grid.GetTrail(x, y) != 0) Grid.SetTrail(x, y, 0);
                 }
@@ -181,7 +184,8 @@ namespace TerritoryIO.V2
             return true;
         }
 
-        private bool FindSpot(float clearR, float minDist, out Vector2 pos)
+        /// <summary>With onEnemyLand the spot may belong to a bot, never to the player.</summary>
+        private bool FindSpot(float clearR, float minDist, out Vector2 pos, bool onEnemyLand = false)
         {
             int r = Mathf.CeilToInt(clearR);
             for (int attempt = 0; attempt < 300; attempt++)
@@ -195,7 +199,8 @@ namespace TerritoryIO.V2
                 for (int dx = -r; ok && dx <= r; dx += 2)
                 {
                     int cx = x + dx, cy = y + dy;
-                    if (!Grid.IsPlayable(cx, cy) || Grid.GetOwner(cx, cy) != 0 || Grid.GetTrail(cx, cy) != 0 || !Rules.Inside(this, cx, cy)) ok = false;
+                    int owner = Grid.InBounds(cx, cy) ? Grid.GetOwner(cx, cy) : 0;
+                    if (!Grid.IsPlayable(cx, cy) || (onEnemyLand ? owner == Me.LandId : owner != 0) || Grid.GetTrail(cx, cy) != 0 || !Rules.Inside(this, cx, cy)) ok = false;
                 }
                 if (!ok) continue;
                 pos = new Vector2(x + 0.5f, y + 0.5f);
