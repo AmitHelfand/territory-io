@@ -408,8 +408,9 @@ namespace TerritoryIO.V2
         public const int StageLevels = 7;
 
         /// <summary>
-        /// Small, crowded maps (Amit, 2026-12-28: as in paper.io). The free area grows from 5,000 to 10,500 square units and the
-        /// enemies with it, about one per 530. Inside a stage every level is a little bigger. 11 stages of 7 levels.
+        /// Small, crowded maps (Amit, 2026-12-28: as crowded as paper.io, where his recordings have about 10 living
+        /// enemies on about 4,750 square units). The free area grows from there to 7,300 and the enemies with it, one per 400.
+        /// 11 stages of 7 levels.
         /// </summary>
         public static List<LevelSize> DefaultSizes()
         {
@@ -417,9 +418,9 @@ namespace TerritoryIO.V2
             for (int level = 1; level <= 11 * StageLevels; level++)
             {
                 int stage = (level - 1) / StageLevels, step = (level - 1) % StageLevels;
-                float area = Mathf.Min(10500f, 5000f + 550f * stage + 180f * step);
+                float area = Mathf.Min(7300f, 4750f + 230f * stage + 60f * step);
                 float used = stage == 0 ? 1f : stage == 1 ? 0.785f : stage <= 3 ? 0.70f : 0.525f; // square, circle, cross, wide
-                list.Add(new LevelSize { mapSize = Mathf.RoundToInt(Mathf.Sqrt(area / used)), enemies = Mathf.Min(20, Mathf.RoundToInt(area / 530f)) });
+                list.Add(new LevelSize { mapSize = Mathf.RoundToInt(Mathf.Sqrt(area / used)), enemies = Mathf.Min(20, Mathf.RoundToInt(area / 400f)) });
             }
             return list;
         }
@@ -450,23 +451,27 @@ namespace TerritoryIO.V2
             return enemies > 0 && enemies != p.botCount ? p.WithBots(enemies) : p;
         }
 
-        /// <summary>One step per 7 levels: more aggressive enemies each time, and those are sharper and braver.</summary>
+        /// <summary>
+        /// One step per 7 levels: more aggressive enemies each time, and those are sharper and braver (Amit, 2026-12-28: a little
+        /// more aggressive than paper.io, so from the first level some enemies hunt).
+        /// </summary>
         public static List<DifficultyProfile> Defaults()
         {
             var list = new List<DifficultyProfile>();
             const int stages = 11;
+            var sizes = DefaultSizes();
             for (int s = 0; s < stages; s++)
             {
                 float k = s / (stages - 1f);
                 list.Add(new DifficultyProfile
                 {
                     id = "step" + (s + 1), fromLevel = s * StageLevels + 1, toLevel = s == stages - 1 ? 9999 : (s + 1) * StageLevels,
-                    botCount = 9 + s, mapSize = s == 0 ? 50 : s == 1 ? 60 : s <= 3 ? 70 : 80,
+                    botCount = sizes[s * StageLevels].enemies, mapSize = s == 0 ? 50 : s == 1 ? 60 : s <= 3 ? 70 : 80,
                     mapShape = s == 0 ? "square" : s == 1 ? "circle" : s <= 3 ? "cross" : "wide",
-                    aggressivePercent = s * 8, aggression = Mathf.Round((0.2f + 0.3f * k) * 100f) / 100f,
+                    aggressivePercent = s == 0 ? 30 : 40 + 5 * s, aggression = Mathf.Round((0.3f + 0.2f * k) * 100f) / 100f,
                     reactionDelay = Mathf.Round((0.8f - 0.4f * k) * 100f) / 100f, visionRadius = Mathf.Round(8f + 6f * k),
                     botGreed = Mathf.Round(7.01f + 3f * k), calmGreed = 5f, keepAway = Mathf.Round(10.01f - 5f * k),
-                    minSpawnDistance = 12f, enemyStartLand = 40f, protectedSeconds = s == 0 ? 3f : 0f, calmSeconds = s == 0 ? 0f : 10f,
+                    minSpawnDistance = 10f, enemyStartLand = 40f, protectedSeconds = s == 0 ? 3f : 0f, calmSeconds = 10f,
                 });
             }
             return list;

@@ -1630,22 +1630,22 @@
         "fromLevel": 1,
         "toLevel": 7,
         "group": "",
-        "botCount": 9,
+        "botCount": 12,
         "mapSize": 50,
         "mapShape": "square",
-        "aggressivePercent": 0,
-        "aggression": 0.2,
+        "aggressivePercent": 30,
+        "aggression": 0.3,
         "speedMultiplier": 0.875,
         "reactionDelay": 0.8,
         "visionRadius": 8,
         "botGreed": 7,
         "calmGreed": 5,
         "keepAway": 10,
-        "minSpawnDistance": 12,
+        "minSpawnDistance": 10,
         "protectedSeconds": 3,
         "roundSeconds": 0,
         "revivesPerGame": 999,
-        "calmSeconds": 0,
+        "calmSeconds": 10,
         "enemyStartLand": 40
       },
       {
@@ -1653,18 +1653,18 @@
         "fromLevel": 8,
         "toLevel": 14,
         "group": "",
-        "botCount": 10,
+        "botCount": 12,
         "mapSize": 60,
         "mapShape": "circle",
-        "aggressivePercent": 8,
-        "aggression": 0.23,
+        "aggressivePercent": 45,
+        "aggression": 0.32,
         "speedMultiplier": 0.875,
         "reactionDelay": 0.76,
         "visionRadius": 9,
         "botGreed": 7,
         "calmGreed": 5,
         "keepAway": 10,
-        "minSpawnDistance": 12,
+        "minSpawnDistance": 10,
         "protectedSeconds": 0,
         "roundSeconds": 0,
         "revivesPerGame": 999,
@@ -1676,18 +1676,18 @@
         "fromLevel": 15,
         "toLevel": 21,
         "group": "",
-        "botCount": 11,
+        "botCount": 13,
         "mapSize": 70,
         "mapShape": "cross",
-        "aggressivePercent": 16,
-        "aggression": 0.26,
+        "aggressivePercent": 50,
+        "aggression": 0.34,
         "speedMultiplier": 0.875,
         "reactionDelay": 0.72,
         "visionRadius": 9,
         "botGreed": 8,
         "calmGreed": 5,
         "keepAway": 9,
-        "minSpawnDistance": 12,
+        "minSpawnDistance": 10,
         "protectedSeconds": 0,
         "roundSeconds": 0,
         "revivesPerGame": 999,
@@ -1699,18 +1699,18 @@
         "fromLevel": 22,
         "toLevel": 28,
         "group": "",
-        "botCount": 12,
+        "botCount": 14,
         "mapSize": 70,
         "mapShape": "cross",
-        "aggressivePercent": 24,
-        "aggression": 0.29,
+        "aggressivePercent": 55,
+        "aggression": 0.36,
         "speedMultiplier": 0.875,
         "reactionDelay": 0.68,
         "visionRadius": 10,
         "botGreed": 8,
         "calmGreed": 5,
         "keepAway": 9,
-        "minSpawnDistance": 12,
+        "minSpawnDistance": 10,
         "protectedSeconds": 0,
         "roundSeconds": 0,
         "revivesPerGame": 999,
@@ -1722,18 +1722,18 @@
         "fromLevel": 29,
         "toLevel": 35,
         "group": "",
-        "botCount": 13,
+        "botCount": 14,
         "mapSize": 80,
         "mapShape": "wide",
-        "aggressivePercent": 32,
-        "aggression": 0.32,
+        "aggressivePercent": 60,
+        "aggression": 0.38,
         "speedMultiplier": 0.875,
         "reactionDelay": 0.64,
         "visionRadius": 10,
         "botGreed": 8,
         "calmGreed": 5,
         "keepAway": 8,
-        "minSpawnDistance": 12,
+        "minSpawnDistance": 10,
         "protectedSeconds": 0,
         "roundSeconds": 0,
         "revivesPerGame": 999,
@@ -1745,18 +1745,18 @@
         "fromLevel": 36,
         "toLevel": 42,
         "group": "",
-        "botCount": 14,
+        "botCount": 15,
         "mapSize": 80,
         "mapShape": "wide",
-        "aggressivePercent": 40,
-        "aggression": 0.35,
+        "aggressivePercent": 65,
+        "aggression": 0.4,
         "speedMultiplier": 0.875,
         "reactionDelay": 0.6,
         "visionRadius": 11,
         "botGreed": 9,
         "calmGreed": 5,
         "keepAway": 8,
-        "minSpawnDistance": 12,
+        "minSpawnDistance": 10,
         "protectedSeconds": 0,
         "roundSeconds": 0,
         "revivesPerGame": 999,
@@ -1771,15 +1771,15 @@
         "botCount": 15,
         "mapSize": 80,
         "mapShape": "wide",
-        "aggressivePercent": 48,
-        "aggression": 0.38,
+        "aggressivePercent": 70,
+        "aggression": 0.42,
         "speedMultiplier": 0.875,
         "reactionDelay": 0.56,
         "visionRadius": 12,
         "botGreed": 9,
         "calmGreed": 5,
         "keepAway": 7,
-        "minSpawnDistance": 12,
+        "minSpawnDistance": 10,
         "protectedSeconds": 0,
         "roundSeconds": 0,
         "revivesPerGame": 999,
@@ -1794,15 +1794,15 @@
         "botCount": 16,
         "mapSize": 80,
         "mapShape": "wide",
-        "aggressivePercent": 56,
-        "aggression": 0.41,
+        "aggressivePercent": 75,
+        "aggression": 0.44,
         "speedMultiplier": 0.875,
         "reactionDelay": 0.52,
         "visionRadius": 12,
         "botGreed": 9,
         "calmGreed": 5,
         "keepAway": 7,
-        "minSpawnDistance": 12,
+        "minSpawnDistance": 10,
         "protectedSeconds": 0,
         "roundSeconds": 0,
         "revivesPerGame": 999,
@@ -1814,18 +1814,18 @@
         "fromLevel": 57,
         "toLevel": 63,
         "group": "",
-        "botCount": 17,
+        "botCount": 16,
         "mapSize": 80,
         "mapShape": "wide",
-        "aggressivePercent": 64,
-        "aggression": 0.44,
+        "aggressivePercent": 80,
+        "aggression": 0.46,
         "speedMultiplier": 0.875,
         "reactionDelay": 0.48,
         "visionRadius": 13,
         "botGreed": 9,
         "calmGreed": 5,
         "keepAway": 6,
-        "minSpawnDistance": 12,
+        "minSpawnDistance": 10,
         "protectedSeconds": 0,
         "roundSeconds": 0,
         "revivesPerGame": 999,
@@ -1837,18 +1837,18 @@
         "fromLevel": 64,
         "toLevel": 70,
         "group": "",
-        "botCount": 18,
+        "botCount": 17,
         "mapSize": 80,
         "mapShape": "wide",
-        "aggressivePercent": 72,
-        "aggression": 0.47,
+        "aggressivePercent": 85,
+        "aggression": 0.48,
         "speedMultiplier": 0.875,
         "reactionDelay": 0.44,
         "visionRadius": 13,
         "botGreed": 10,
         "calmGreed": 5,
         "keepAway": 6,
-        "minSpawnDistance": 12,
+        "minSpawnDistance": 10,
         "protectedSeconds": 0,
         "roundSeconds": 0,
         "revivesPerGame": 999,
@@ -1860,10 +1860,10 @@
         "fromLevel": 71,
         "toLevel": 9999,
         "group": "",
-        "botCount": 19,
+        "botCount": 18,
         "mapSize": 80,
         "mapShape": "wide",
-        "aggressivePercent": 80,
+        "aggressivePercent": 90,
         "aggression": 0.5,
         "speedMultiplier": 0.875,
         "reactionDelay": 0.4,
@@ -1871,7 +1871,7 @@
         "botGreed": 10,
         "calmGreed": 5,
         "keepAway": 5,
-        "minSpawnDistance": 12,
+        "minSpawnDistance": 10,
         "protectedSeconds": 0,
         "roundSeconds": 0,
         "revivesPerGame": 999,
@@ -1881,107 +1881,119 @@
     ],
     "levelSizes": [
       {
+        "mapSize": 69,
+        "enemies": 12
+      },
+      {
+        "mapSize": 69,
+        "enemies": 12
+      },
+      {
+        "mapSize": 70,
+        "enemies": 12
+      },
+      {
+        "mapSize": 70,
+        "enemies": 12
+      },
+      {
         "mapSize": 71,
-        "enemies": 9
+        "enemies": 12
       },
       {
-        "mapSize": 72,
-        "enemies": 10
+        "mapSize": 71,
+        "enemies": 13
       },
       {
-        "mapSize": 73,
-        "enemies": 10
+        "mapSize": 71,
+        "enemies": 13
       },
       {
-        "mapSize": 74,
-        "enemies": 10
+        "mapSize": 80,
+        "enemies": 12
       },
       {
-        "mapSize": 76,
-        "enemies": 11
+        "mapSize": 80,
+        "enemies": 13
       },
       {
-        "mapSize": 77,
-        "enemies": 11
+        "mapSize": 81,
+        "enemies": 13
       },
       {
-        "mapSize": 78,
-        "enemies": 11
+        "mapSize": 81,
+        "enemies": 13
       },
       {
-        "mapSize": 84,
-        "enemies": 10
+        "mapSize": 82,
+        "enemies": 13
       },
       {
-        "mapSize": 85,
-        "enemies": 11
+        "mapSize": 82,
+        "enemies": 13
+      },
+      {
+        "mapSize": 82,
+        "enemies": 13
+      },
+      {
+        "mapSize": 86,
+        "enemies": 13
       },
       {
         "mapSize": 87,
-        "enemies": 11
+        "enemies": 13
+      },
+      {
+        "mapSize": 87,
+        "enemies": 13
       },
       {
         "mapSize": 88,
-        "enemies": 11
+        "enemies": 13
+      },
+      {
+        "mapSize": 88,
+        "enemies": 14
       },
       {
         "mapSize": 89,
-        "enemies": 12
+        "enemies": 14
+      },
+      {
+        "mapSize": 89,
+        "enemies": 14
+      },
+      {
+        "mapSize": 88,
+        "enemies": 14
+      },
+      {
+        "mapSize": 89,
+        "enemies": 14
+      },
+      {
+        "mapSize": 89,
+        "enemies": 14
+      },
+      {
+        "mapSize": 90,
+        "enemies": 14
+      },
+      {
+        "mapSize": 90,
+        "enemies": 14
       },
       {
         "mapSize": 91,
-        "enemies": 12
-      },
-      {
-        "mapSize": 92,
-        "enemies": 13
-      },
-      {
-        "mapSize": 93,
-        "enemies": 12
-      },
-      {
-        "mapSize": 95,
-        "enemies": 12
-      },
-      {
-        "mapSize": 96,
-        "enemies": 12
-      },
-      {
-        "mapSize": 97,
-        "enemies": 13
-      },
-      {
-        "mapSize": 99,
-        "enemies": 13
-      },
-      {
-        "mapSize": 100,
-        "enemies": 13
-      },
-      {
-        "mapSize": 101,
         "enemies": 14
       },
       {
-        "mapSize": 97,
-        "enemies": 13
-      },
-      {
-        "mapSize": 99,
-        "enemies": 13
-      },
-      {
-        "mapSize": 100,
-        "enemies": 13
-      },
-      {
-        "mapSize": 101,
+        "mapSize": 91,
         "enemies": 14
       },
       {
-        "mapSize": 103,
+        "mapSize": 104,
         "enemies": 14
       },
       {
@@ -1990,203 +2002,191 @@
       },
       {
         "mapSize": 105,
+        "enemies": 14
+      },
+      {
+        "mapSize": 106,
         "enemies": 15
+      },
+      {
+        "mapSize": 106,
+        "enemies": 15
+      },
+      {
+        "mapSize": 107,
+        "enemies": 15
+      },
+      {
+        "mapSize": 107,
+        "enemies": 15
+      },
+      {
+        "mapSize": 106,
+        "enemies": 15
+      },
+      {
+        "mapSize": 107,
+        "enemies": 15
+      },
+      {
+        "mapSize": 107,
+        "enemies": 15
+      },
+      {
+        "mapSize": 108,
+        "enemies": 15
+      },
+      {
+        "mapSize": 108,
+        "enemies": 15
+      },
+      {
+        "mapSize": 109,
+        "enemies": 16
+      },
+      {
+        "mapSize": 109,
+        "enemies": 16
+      },
+      {
+        "mapSize": 108,
+        "enemies": 15
+      },
+      {
+        "mapSize": 109,
+        "enemies": 15
+      },
+      {
+        "mapSize": 109,
+        "enemies": 16
+      },
+      {
+        "mapSize": 110,
+        "enemies": 16
+      },
+      {
+        "mapSize": 110,
+        "enemies": 16
+      },
+      {
+        "mapSize": 111,
+        "enemies": 16
+      },
+      {
+        "mapSize": 111,
+        "enemies": 16
+      },
+      {
+        "mapSize": 110,
+        "enemies": 16
+      },
+      {
+        "mapSize": 111,
+        "enemies": 16
+      },
+      {
+        "mapSize": 111,
+        "enemies": 16
+      },
+      {
+        "mapSize": 112,
+        "enemies": 16
+      },
+      {
+        "mapSize": 112,
+        "enemies": 16
+      },
+      {
+        "mapSize": 113,
+        "enemies": 17
+      },
+      {
+        "mapSize": 113,
+        "enemies": 17
+      },
+      {
+        "mapSize": 112,
+        "enemies": 16
+      },
+      {
+        "mapSize": 113,
+        "enemies": 17
+      },
+      {
+        "mapSize": 113,
+        "enemies": 17
+      },
+      {
+        "mapSize": 114,
+        "enemies": 17
+      },
+      {
+        "mapSize": 114,
+        "enemies": 17
+      },
+      {
+        "mapSize": 115,
+        "enemies": 17
+      },
+      {
+        "mapSize": 115,
+        "enemies": 17
+      },
+      {
+        "mapSize": 114,
+        "enemies": 17
+      },
+      {
+        "mapSize": 114,
+        "enemies": 17
+      },
+      {
+        "mapSize": 115,
+        "enemies": 17
+      },
+      {
+        "mapSize": 115,
+        "enemies": 18
+      },
+      {
+        "mapSize": 116,
+        "enemies": 18
+      },
+      {
+        "mapSize": 116,
+        "enemies": 18
       },
       {
         "mapSize": 117,
-        "enemies": 14
-      },
-      {
-        "mapSize": 119,
-        "enemies": 14
-      },
-      {
-        "mapSize": 120,
-        "enemies": 14
-      },
-      {
-        "mapSize": 121,
-        "enemies": 15
-      },
-      {
-        "mapSize": 123,
-        "enemies": 15
-      },
-      {
-        "mapSize": 124,
-        "enemies": 15
-      },
-      {
-        "mapSize": 126,
-        "enemies": 16
-      },
-      {
-        "mapSize": 121,
-        "enemies": 15
-      },
-      {
-        "mapSize": 123,
-        "enemies": 15
-      },
-      {
-        "mapSize": 124,
-        "enemies": 15
-      },
-      {
-        "mapSize": 126,
-        "enemies": 16
-      },
-      {
-        "mapSize": 127,
-        "enemies": 16
-      },
-      {
-        "mapSize": 128,
-        "enemies": 16
-      },
-      {
-        "mapSize": 130,
-        "enemies": 17
-      },
-      {
-        "mapSize": 126,
-        "enemies": 16
-      },
-      {
-        "mapSize": 127,
-        "enemies": 16
-      },
-      {
-        "mapSize": 128,
-        "enemies": 16
-      },
-      {
-        "mapSize": 130,
-        "enemies": 17
-      },
-      {
-        "mapSize": 131,
-        "enemies": 17
-      },
-      {
-        "mapSize": 132,
-        "enemies": 17
-      },
-      {
-        "mapSize": 134,
         "enemies": 18
       },
       {
-        "mapSize": 130,
-        "enemies": 17
-      },
-      {
-        "mapSize": 131,
-        "enemies": 17
-      },
-      {
-        "mapSize": 132,
-        "enemies": 17
-      },
-      {
-        "mapSize": 134,
+        "mapSize": 116,
         "enemies": 18
       },
       {
-        "mapSize": 135,
+        "mapSize": 116,
         "enemies": 18
       },
       {
-        "mapSize": 136,
+        "mapSize": 117,
         "enemies": 18
       },
       {
-        "mapSize": 138,
-        "enemies": 19
-      },
-      {
-        "mapSize": 134,
+        "mapSize": 117,
         "enemies": 18
       },
       {
-        "mapSize": 135,
+        "mapSize": 118,
         "enemies": 18
       },
       {
-        "mapSize": 136,
+        "mapSize": 118,
         "enemies": 18
       },
       {
-        "mapSize": 138,
-        "enemies": 19
-      },
-      {
-        "mapSize": 139,
-        "enemies": 19
-      },
-      {
-        "mapSize": 140,
-        "enemies": 19
-      },
-      {
-        "mapSize": 141,
-        "enemies": 20
-      },
-      {
-        "mapSize": 138,
-        "enemies": 19
-      },
-      {
-        "mapSize": 139,
-        "enemies": 19
-      },
-      {
-        "mapSize": 140,
-        "enemies": 19
-      },
-      {
-        "mapSize": 141,
-        "enemies": 20
-      },
-      {
-        "mapSize": 141,
-        "enemies": 20
-      },
-      {
-        "mapSize": 141,
-        "enemies": 20
-      },
-      {
-        "mapSize": 141,
-        "enemies": 20
-      },
-      {
-        "mapSize": 141,
-        "enemies": 20
-      },
-      {
-        "mapSize": 141,
-        "enemies": 20
-      },
-      {
-        "mapSize": 141,
-        "enemies": 20
-      },
-      {
-        "mapSize": 141,
-        "enemies": 20
-      },
-      {
-        "mapSize": 141,
-        "enemies": 20
-      },
-      {
-        "mapSize": 141,
-        "enemies": 20
-      },
-      {
-        "mapSize": 141,
-        "enemies": 20
+        "mapSize": 118,
+        "enemies": 18
       }
     ]
   },

@@ -36,6 +36,10 @@ namespace TerritoryIO.V2
 
         private float R(float a, float b) => a + (float)sim.Rng.NextDouble() * (b - a);
 
+        /// <summary>Main levels: nobody hunts or cuts in the first seconds, so a new game never ends before it starts.</summary>
+        private bool Truce => sim.Setup.Mode == RoundMode.Main && sim.Time < prof.calmSeconds;
+        private bool Careful => prof.calm || Truce;
+
         public void OnSpawn()
         {
             mode = Mode.Home; hasTarget = false; chased = null; think = R(0.2f, 1f);
@@ -206,7 +210,7 @@ namespace TerritoryIO.V2
         /// <summary>Looks ahead and turns away from walls, the closing frame, its own trail and obstacles.</summary>
         private Vector2 Avoid(Vector2 want)
         {
-            if (prof.careful) return AvoidCarefully(want);
+            if (prof.careful || Truce) return AvoidCarefully(want);
             if (Safe(want)) return want;
             float[] tries = { 40f, -40f, 80f, -80f, 120f, -120f, 170f };
             foreach (float a in tries)
@@ -239,7 +243,7 @@ namespace TerritoryIO.V2
         /// <summary>How much of the next 3 units is free in this direction (0-1).</summary>
         private float FreeWay(Vector2 d)
         {
-            float need = sim.Units(prof.calm ? 6f : 3f); // a calm bot sees a trail early enough to turn away
+            float need = sim.Units(Careful ? 6f : 3f); // a calm bot sees a trail early enough to turn away
             for (float s = 1f; s <= need; s += 1f) if (!SafeAt(d, s)) return (s - 1f) / need;
             return 1f;
         }
@@ -257,7 +261,7 @@ namespace TerritoryIO.V2
                 int idx = p.Trail.LastIndexOf(new Vector2Int(x, y));
                 if (idx >= 0 && idx < p.Trail.Count - sim.NeckCells - 2) return false;
             }
-            if (prof.calm && sim.Rules.UsesTrails)
+            if (Careful && sim.Rules.UsesTrails)
             {
                 int t = sim.Grid.GetTrail(x, y);
                 if (t != 0 && t != p.Id) return false; // cutting somebody is a risk
