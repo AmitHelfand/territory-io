@@ -74,9 +74,13 @@ namespace TerritoryIO.V2
         public RoundSetup BonusSetup()
         {
             var p = Svc.Config.difficulty.For(Mathf.Max(1, Level - 1), Svc.AbGroup);
+            // the map of the level that was won, with as much land as the round map it had before
+            string map = Svc.Config.difficulty.MapOf(Mathf.Max(1, Level - 1));
+            if (map == "") map = "circle";
+            float side = p.mapSize * 0.8f * Mathf.Sqrt(MapOutlines.Used("circle") / MapOutlines.Used(map));
             var bonus = new DifficultyProfile
             {
-                id = "bonus", botCount = cfg.bonusBots, mapSize = Mathf.RoundToInt(p.mapSize * 0.8f), mapShape = "circle",
+                id = "bonus", botCount = cfg.bonusBots, mapSize = Mathf.RoundToInt(side), mapShape = map,
                 aggression = 0.1f, speedMultiplier = 0.75f, reactionDelay = 1f, visionRadius = 6f, botGreed = 4f,
                 minSpawnDistance = p.minSpawnDistance, roundSeconds = cfg.bonusSeconds, revivesPerGame = cfg.bonusRevives,
             };

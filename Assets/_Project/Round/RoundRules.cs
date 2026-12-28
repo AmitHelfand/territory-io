@@ -110,13 +110,15 @@ namespace TerritoryIO.V2
             int w = size, h = size;
             if (prof.mapShape == "wide") h = Mathf.RoundToInt(size * 0.75f);
             if (prof.mapShape == "tall") w = Mathf.RoundToInt(size * 0.75f);
+            var outline = MapOutlines.Find(prof.mapShape);
+            if (outline != null) MapOutlines.GridSize(outline, size, out w, out h);
             int bots = Mathf.Clamp(prof.botCount, 0, RoundRules.BotNames.Length);
-            sim.MakeGrid(w, h, bots + 1, RoundRules.Mask(prof.mapShape, w, h));
+            sim.MakeGrid(w, h, bots + 1, outline != null ? MapOutlines.Mask(outline, w, h) : RoundRules.Mask(prof.mapShape, w, h));
             var me = sim.AddPlayer(Svc.Save?.Data.playerName ?? "You", Theme.PlayerColor(0), sim.Cfg.crops.playerCrop, true);
             for (int i = 0; i < bots; i++)
                 sim.AddPlayer(RoundRules.BotNames[(i + sim.Setup.Seed) % RoundRules.BotNames.Length], Theme.PlayerColor(i + 1), RoundRules.BotCrop(sim.Cfg, i), false);
             MixCalmBots(sim, prof, bots);
-            sim.Spawn(me, new Vector2(w * 0.5f, h * 0.5f));
+            sim.Spawn(me, outline != null ? MapOutlines.StartPoint(sim.Grid, sim.Units(12f)) : new Vector2(w * 0.5f, h * 0.5f));
             foreach (var p in sim.Players) if (p != me) sim.Spawn(p);
             GiveStartLand(sim, prof.enemyStartLand);
         }

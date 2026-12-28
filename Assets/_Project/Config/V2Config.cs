@@ -346,7 +346,7 @@ namespace TerritoryIO.V2
         public float calmSeconds = 0f;
         /// <summary>Bots check every cell ahead (calm bots, and events without respawn). Not in the Excel.</summary>
         [NonSerialized] public bool careful;
-        /// <summary>Produce per cell on this map compared with a map of the profile's own mapSize. Set by WithMapSize.</summary>
+        /// <summary>Produce per cell on this map compared with a map of the step itself. Set by WithMap.</summary>
         [NonSerialized] public float produceScale = 1f;
 
         /// <summary>This bot keeps away from the player and takes no risks. Set by Calm.</summary>
@@ -367,15 +367,17 @@ namespace TerritoryIO.V2
         public int AggressiveOf(int bots) => Mathf.Clamp(Mathf.RoundToInt(bots * aggressivePercent / 100f), 0, bots);
 
         /// <summary>
-        /// The same step on a map of another size. A whole map still gives the same produce,
-        /// so a bigger map does not make the player richer.
+        /// The same step on another map ("" = the shape stays) and size. A whole map gives as much produce as before.
         /// </summary>
-        public DifficultyProfile WithMapSize(int size)
+        public DifficultyProfile WithMap(string map, int size)
         {
-            if (size <= 0 || size == mapSize) return this;
+            if (string.IsNullOrEmpty(map)) map = mapShape;
+            if (size <= 0) size = mapSize;
+            if (size == mapSize && map == mapShape) return this;
             var p = (DifficultyProfile)MemberwiseClone();
             p.mapSize = size;
-            p.produceScale = produceScale * mapSize * mapSize / (size * (float)size);
+            p.mapShape = map;
+            p.produceScale = produceScale * mapSize * mapSize * MapOutlines.Used(mapShape) / (size * (float)size * MapOutlines.Used(map));
             return p;
         }
 
@@ -391,6 +393,8 @@ namespace TerritoryIO.V2
     [Serializable]
     public class LevelSize
     {
+        [Tooltip("Map outline: California, Texas, Australia, South America, Africa, Europe, North America, Asia, Colorado, Wyoming, Utah or Antarctica. Empty = the mapShape of the difficulty step.")]
+        public string map = "";
         [Tooltip("Longest side of the map in units.")]
         public int mapSize = 70;
         [Tooltip("Enemies on the map. 0 = the botCount of the difficulty step.")]
@@ -401,16 +405,18 @@ namespace TerritoryIO.V2
     public class DifficultyConfig
     {
         public List<DifficultyProfile> profiles = new List<DifficultyProfile>();
-        [Tooltip("Map size and enemies of every main level, in order. After the last one the last 7 repeat.")]
+        [Tooltip("Map, its size and the enemies of every main level, in order. After the last one the last 7 repeat.")]
         public List<LevelSize> levelSizes = new List<LevelSize>();
 
         /// <summary>A stage: every this many levels the enemies get more aggressive (Amit, 2026-12-28).</summary>
         public const int StageLevels = 7;
 
+        /// <summary>The maps of version 1 (Amit, 2026-12-28: back to the countries and states), one after the other.</summary>
+        private static readonly string[] Maps = { "California", "Texas", "Australia", "South America", "Africa", "Europe", "North America", "Asia" };
+
         /// <summary>
-        /// Small, crowded maps (Amit, 2026-12-28: as crowded as paper.io, where his recordings have about 10 living
-        /// enemies on about 4,750 square units). The free area grows from there to 7,300 and the enemies with it, one per 400.
-        /// 11 stages of 7 levels.
+        /// One enemy per 570 square units of land: 70% of the density of paper.io, which felt too full to Amit (2026-12-28).
+        /// The land grows from 5,900 to 9,100 square units and the enemies with it. 11 stages of 7 levels.
         /// </summary>
         public static List<LevelSize> DefaultSizes()
         {
@@ -418,9 +424,9 @@ namespace TerritoryIO.V2
             for (int level = 1; level <= 11 * StageLevels; level++)
             {
                 int stage = (level - 1) / StageLevels, step = (level - 1) % StageLevels;
-                float area = Mathf.Min(7300f, 4750f + 230f * stage + 60f * step);
-                float used = stage == 0 ? 1f : stage == 1 ? 0.785f : stage <= 3 ? 0.70f : 0.525f; // square, circle, cross, wide
-                list.Add(new LevelSize { mapSize = Mathf.RoundToInt(Mathf.Sqrt(area / used)), enemies = Mathf.Min(20, Mathf.RoundToInt(area / 400f)) });
+                float area = Mathf.Min(9100f, 5900f + 290f * stage + 75f * step);
+                string map = Maps[(level - 1) % Maps.Length];
+                list.Add(new LevelSize { map = map, mapSize = Mathf.RoundToInt(Mathf.Sqrt(area / MapOutlines.Used(map))), enemies = Mathf.Min(20, Mathf.RoundToInt(area / 570f)) });
             }
             return list;
         }
@@ -440,13 +446,20 @@ namespace TerritoryIO.V2
             return row == null ? 0 : Mathf.Clamp(row.mapSize, 20, 250);
         }
 
+        /// <summary>Map outline of a main level, or "" for the shape of its difficulty step.</summary>
+        public string MapOf(int level)
+        {
+            string map = RowOf(level)?.map;
+            return MapOutlines.Find(map) != null ? map : "";
+        }
+
         /// <summary>The numbers of a main level: its difficulty step on the level's own map size.</summary>
         public DifficultyProfile ForLevel(int level, string group) => OnLevelMap(For(level, group), level);
 
         /// <summary>This step with the map size and the number of enemies of a level.</summary>
         public DifficultyProfile OnLevelMap(DifficultyProfile step, int level)
         {
-            var p = step.WithMapSize(SizeOf(level));
+            var p = step.WithMap(MapOf(level), SizeOf(level));
             int enemies = RowOf(level)?.enemies ?? 0;
             return enemies > 0 && enemies != p.botCount ? p.WithBots(enemies) : p;
         }
