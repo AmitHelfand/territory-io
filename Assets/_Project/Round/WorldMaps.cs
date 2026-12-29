@@ -6,7 +6,8 @@ namespace TerritoryIO.V2
     /// 67 more maps for version 2: countries, cities and US states (Amit, 2026-12-28: 75 maps, small countries may be as big as
     /// large ones). With the 8 maps of version 1 (Levels.cs) every level from 1 to 75 has its own map.
     /// Real outlines, simplified from the public-domain Natural Earth map data (10 m): the largest piece of land only,
-    /// without spits too thin to drive on. Borders are those of Natural Earth. Rome, Barcelona, Madrid, Istanbul, Athens,
+    /// without spits too thin to drive on. Borders are those of Natural Earth;
+    /// Israel includes Judea and Samaria, Gaza and the Golan Heights (Amit, 2026-12-29). Rome, Barcelona, Madrid, Istanbul, Athens,
     /// Tel Aviv, Haifa and Jerusalem are the province or district of the city; London is Greater London.
     /// The longest side is always 1: the size of a map in the game comes from the Excel sheet "Level sizes", not from the real one.
     /// </summary>
@@ -262,17 +263,14 @@ namespace TerritoryIO.V2
                 0.051f, 0.076f, 0.04f, 0.098f, 0.022f, 0.092f, 0.012f, 0.105f, 0.029f, 0.118f, 0.033f, 0.138f, 0.075f, 0.153f, 0.08f, 0.171f,
                 0.007f, 0.167f),
             Map("Israel", "Country",
-                0f, 0.445f, 0.022f, 0.468f, 0.021f, 0.485f, 0.026f, 0.495f, 0.065f, 0.531f, 0.053f, 0.547f, 0.08f, 0.591f, 0.103f, 0.64f,
-                0.131f, 0.726f, 0.155f, 0.864f, 0.16f, 0.871f, 0.172f, 0.867f, 0.18f, 0.876f, 0.189f, 0.933f, 0.228f, 0.939f, 0.242f, 0.927f,
-                0.269f, 0.935f, 0.278f, 0.951f, 0.285f, 0.983f, 0.298f, 0.977f, 0.318f, 0.996f, 0.335f, 1f, 0.339f, 0.993f, 0.335f, 0.983f,
-                0.347f, 0.961f, 0.343f, 0.944f, 0.35f, 0.938f, 0.359f, 0.898f, 0.352f, 0.885f, 0.348f, 0.868f, 0.333f, 0.847f, 0.29f, 0.819f,
-                0.292f, 0.782f, 0.287f, 0.756f, 0.257f, 0.76f, 0.251f, 0.782f, 0.225f, 0.785f, 0.208f, 0.793f, 0.177f, 0.766f, 0.171f, 0.743f,
-                0.166f, 0.736f, 0.168f, 0.716f, 0.158f, 0.703f, 0.167f, 0.659f, 0.165f, 0.643f, 0.175f, 0.629f, 0.175f, 0.616f, 0.202f, 0.603f,
-                0.216f, 0.612f, 0.222f, 0.611f, 0.224f, 0.587f, 0.218f, 0.578f, 0.195f, 0.583f, 0.16f, 0.556f, 0.152f, 0.543f, 0.15f, 0.521f,
-                0.137f, 0.496f, 0.139f, 0.487f, 0.15f, 0.482f, 0.203f, 0.487f, 0.254f, 0.519f, 0.267f, 0.519f, 0.268f, 0.503f, 0.254f, 0.459f,
-                0.264f, 0.42f, 0.254f, 0.398f, 0.252f, 0.382f, 0.238f, 0.364f, 0.237f, 0.346f, 0.212f, 0.293f, 0.198f, 0.245f, 0.203f, 0.226f,
-                0.194f, 0.195f, 0.199f, 0.164f, 0.186f, 0.14f, 0.177f, 0.091f, 0.155f, 0.014f, 0.145f, 0f, 0.134f, 0.015f, 0.127f, 0.065f,
-                0.077f, 0.222f, 0.06f, 0.239f, 0.062f, 0.257f, 0.056f, 0.27f, 0.05f, 0.302f),
+                0f, 0.471f, 0.06f, 0.543f, 0.112f, 0.64f, 0.14f, 0.726f, 0.165f, 0.865f, 0.169f, 0.871f, 0.182f, 0.867f, 0.19f, 0.876f,
+                0.198f, 0.933f, 0.237f, 0.939f, 0.251f, 0.927f, 0.279f, 0.935f, 0.287f, 0.951f, 0.294f, 0.983f, 0.308f, 0.978f, 0.328f, 0.997f,
+                0.344f, 1f, 0.349f, 0.993f, 0.345f, 0.983f, 0.357f, 0.961f, 0.353f, 0.944f, 0.36f, 0.938f, 0.369f, 0.898f, 0.358f, 0.868f,
+                0.342f, 0.847f, 0.308f, 0.829f, 0.3f, 0.819f, 0.302f, 0.781f, 0.297f, 0.757f, 0.302f, 0.714f, 0.291f, 0.667f, 0.299f, 0.592f,
+                0.282f, 0.559f, 0.276f, 0.497f, 0.264f, 0.459f, 0.273f, 0.42f, 0.263f, 0.398f, 0.261f, 0.382f, 0.248f, 0.364f, 0.246f, 0.346f,
+                0.222f, 0.293f, 0.207f, 0.244f, 0.212f, 0.226f, 0.204f, 0.195f, 0.208f, 0.164f, 0.195f, 0.14f, 0.187f, 0.091f, 0.165f, 0.014f,
+                0.154f, 0f, 0.143f, 0.014f, 0.136f, 0.065f, 0.117f, 0.117f, 0.116f, 0.136f, 0.086f, 0.222f, 0.07f, 0.239f, 0.072f, 0.257f,
+                0.059f, 0.302f),
             Map("Italy", "Country",
                 0f, 0.796f, 0.003f, 0.803f, 0.036f, 0.813f, 0.042f, 0.827f, 0.018f, 0.866f, 0.019f, 0.878f, 0.077f, 0.892f, 0.098f, 0.885f,
                 0.112f, 0.894f, 0.123f, 0.909f, 0.122f, 0.922f, 0.141f, 0.94f, 0.148f, 0.936f, 0.147f, 0.917f, 0.173f, 0.899f, 0.174f, 0.888f,
