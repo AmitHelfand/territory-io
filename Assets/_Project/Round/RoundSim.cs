@@ -744,7 +744,7 @@ namespace TerritoryIO.V2
     {
         public Vector2 A, B;
         public float Radius = 1f;
-        public Color32 Color = new Color32(217, 71, 59, 255);
+        public Color32 Color = Theme.BarnRed;
 
         public bool Hits(Vector2 p, float extra)
         {

@@ -136,6 +136,12 @@ In a live event the pills, the event line and the results ribbon take the event'
 - **Green** is only for the main action of a screen. Things that open a screen, and tabs, are blue. Purple always means an ad.
 - **Floating parts** (pills, toasts) have a drop shadow and a light top edge (`Ui.Float`).
 
+### The sharper, more colourful look (Amit, 2027-01-01)
+- **Lands are plain strong colours.** The crops are only a faint pattern in the land's own colour. Every land has a light top edge, a darker side and a thin dark line around it. Trails have a dark rim, heads have a shadow.
+- **Sharp:** borders are smooth lines without the grid's steps (`Resources/TerritoryLandV2.shader`), 4x anti-aliasing and the phone's own resolution are on (`DisplaySetup.Apply` in `Svc.Init`), icons and farm drawings are made 1.5 times larger than they show.
+- **Gloss:** `Ui.Box`, `Ui.Button` and the icons are lighter at the top and deeper at the bottom (`Gloss` in `UI/Ui.cs`).
+- Values, in the back office (`Territory_V2_BackOffice.xlsx`, sheet Main, section `theme`): `landCropStrength` 0.1 (0 = no crops), `landDepth` 0.28, `landEdge` 0.1, `gloss` 1, and all the colours.
+
 ## 9. Reusable views
 
 | View | File | What it shows |

@@ -44,6 +44,9 @@ namespace TerritoryIO.V2
         {
             if (Ready) return;
             Config = V2Config.Load();
+            // sharp picture: smooth edges (4x anti-aliasing), the phone's own resolution, a little extra detail on a PC
+            TerritoryIO.View.DisplaySetup.Apply(4, 1.5f, 1f, true, 60);
+            Application.quitting += TerritoryIO.View.DisplaySetup.Restore; // Editor: leaves the project's settings as they were
             Time = new TimeService();
             Save = new SaveService();
             AbGroup = (Math.Abs(Save.Data.installId.GetHashCode()) % 2 == 0) ? "A" : "B";

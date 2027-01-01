@@ -8,8 +8,9 @@ using UnityEngine;
 namespace TerritoryIO.V2
 {
     /// <summary>
-    /// Draws a round. The land is drawn by version 1's TerritoryRenderer (Amit, 2026-12-26): every land is a field
-    /// of its crop's pictures with smooth borders, on version 2's pastel grass. The player drives version 1's tractor.
+    /// Draws a round. The land is drawn by version 1's TerritoryRenderer (Amit, 2026-12-26): every land has smooth
+    /// borders. Since 2027-01-01 (Amit) the lands are strong plain colours with a raised edge, and their crops only a faint
+    /// pattern (Theme.LandStyle). The player drives version 1's tractor.
     /// On top: lighter-tint trails, heads, names, the leader's crown, obstacles, the maze exit, the survivor frame
     /// and the race's bottom edge.
     /// </summary>
@@ -26,10 +27,12 @@ namespace TerritoryIO.V2
         private const float TractorSize = 2.24f; // units, as in version 1 (head size 1.4 x 1.6)
         private const int NoPicture = 255;       // TerritoryLand.shader: a land without crop pictures
         private readonly Dictionary<SimPlayer, (SpriteRenderer head, TextMesh name)> heads = new Dictionary<SimPlayer, (SpriteRenderer, TextMesh)>();
-        private readonly List<SpriteRenderer> hazardViews = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> hazardViews = new List<SpriteRenderer>(), hazardRims = new List<SpriteRenderer>();
+        private readonly Dictionary<SimPlayer, SpriteRenderer> shadows = new Dictionary<SimPlayer, SpriteRenderer>();
         private SpriteRenderer crown, bottomEdge, rocket;
         private readonly Dictionary<Prize, Pickup> prizes = new Dictionary<Prize, Pickup>(); // version 1's look: bob, blink, edge arrow
         private float drawnTime;
+        private readonly Dictionary<SimPlayer, LineRenderer> trailEdges = new Dictionary<SimPlayer, LineRenderer>();
         private readonly Dictionary<SimPlayer, LineRenderer> trails = new Dictionary<SimPlayer, LineRenderer>();
         private Vector3[] points = new Vector3[64];
         private Material trailMaterial;
@@ -56,7 +59,7 @@ namespace TerritoryIO.V2
             };
             land = new GameObject("Map").AddComponent<TerritoryRenderer>();
             land.transform.SetParent(transform, false);
-            land.Init(g, id => color[id], true, false, false, sim.Res * 2, 4, true, 3f * sim.Res, id => crop[id]);
+            land.Init(g, id => color[id], true, false, false, sim.Res * 2, 4, true, 3f * sim.Res, id => crop[id], Theme.LandStyle(sim.Res));
 
             if (maze || sim.Rules is SurvivorRules)
             {
@@ -73,7 +76,11 @@ namespace TerritoryIO.V2
             rocket = MakeSprite("NitroRocket", SpriteFactory.Rocket, 19); // behind the tractor
             rocket.transform.localScale = Vector3.one * sim.Units(1.5f);
             rocket.gameObject.SetActive(false);
-            for (int i = 0; i < sim.Hazards.Count; i++) hazardViews.Add(MakeSprite("Obstacle", Icons.White, 15));
+            for (int i = 0; i < sim.Hazards.Count; i++)
+            {
+                hazardRims.Add(MakeSprite("ObstacleRim", Icons.White, 14)); // a dark rim, like the lands have
+                hazardViews.Add(MakeSprite("Obstacle", Icons.White, 15));
+            }
             if (sim.Setup.Mode == RoundMode.Race)
             {
                 bottomEdge = MakeSprite("BottomEdge", Icons.White, 25);
@@ -108,6 +115,9 @@ namespace TerritoryIO.V2
             for (int i = 0; i < 4; i++)
                 NameText(label.transform, p.Name, Theme.Outline, 39).transform.localPosition = new Vector3(i % 2 == 0 ? 1 : -1, i < 2 ? 1 : -1, 0) * sim.Units(0.07f);
             heads[p] = (head, label);
+            var shadow = MakeSprite("HeadShadow", head.sprite, 18); // on the ground, a little below the head
+            shadow.color = new Color(0f, 0f, 0f, 0.28f);
+            shadows[p] = shadow;
             if (p.Team == 0) return;
             var mark = MakeSprite("TeamIcon", Icons.Get(TeamRules.TeamIcon(p.Team), Theme.White), 21); // PRD TB-7
             mark.transform.SetParent(head.transform, false);
@@ -123,15 +133,21 @@ namespace TerritoryIO.V2
             t.font = Ui.Display;
             t.GetComponent<MeshRenderer>().sharedMaterial = Ui.Display.material;
             t.GetComponent<MeshRenderer>().sortingOrder = order;
-            t.fontSize = 48;
-            t.characterSize = sim.Units(0.09f);
+            t.fontSize = 72; // drawn larger than it shows: sharp letters
+            t.characterSize = sim.Units(0.06f);
             t.anchor = TextAnchor.LowerCenter;
             t.color = color;
             return t;
         }
 
-        /// <summary>A trail is one thick rounded line in a lighter tint of the player's colour (style guide 9).</summary>
+        /// <summary>A trail is one thick rounded line in a lighter tint of the player's colour (style guide 9), with a dark rim.</summary>
         private void MakeTrail(SimPlayer p)
+        {
+            trailEdges[p] = TrailLine("TrailEdge_" + p.Name, 0.9f, Theme.LandEdge(p.Color), 9);
+            trails[p] = TrailLine("Trail_" + p.Name, 0.66f, Color.Lerp(p.Color, Color.white, 0.45f), 10);
+        }
+
+        private LineRenderer TrailLine(string name, float width, Color color, int order)
         {
             if (trailMaterial == null)
             {
@@ -139,23 +155,24 @@ namespace TerritoryIO.V2
                 if (shader == null) shader = Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default");
                 trailMaterial = new Material(shader);
             }
-            var line = new GameObject("Trail_" + p.Name).AddComponent<LineRenderer>();
+            var line = new GameObject(name).AddComponent<LineRenderer>();
             line.transform.SetParent(transform, false);
             line.sharedMaterial = trailMaterial;
             line.useWorldSpace = false;
-            line.widthMultiplier = sim.Units(0.9f);
+            line.widthMultiplier = sim.Units(width);
             line.numCapVertices = 6;
             line.numCornerVertices = 4;
-            line.startColor = line.endColor = Color.Lerp(p.Color, Color.white, 0.45f);
-            line.sortingOrder = 10; // over the map, under the heads
+            line.startColor = line.endColor = color;
+            line.sortingOrder = order; // over the map, under the heads
             line.positionCount = 0;
-            trails[p] = line;
+            return line;
         }
 
-        private void DrawTrail(SimPlayer p, LineRenderer line)
+        private void DrawTrail(SimPlayer p)
         {
+            LineRenderer line = trails[p], rim = trailEdges[p];
             int cells = p.Alive ? p.Trail.Count : 0;
-            if (cells == 0) { if (line.positionCount > 0) line.positionCount = 0; return; }
+            if (cells == 0) { if (line.positionCount > 0) line.positionCount = rim.positionCount = 0; return; }
             int step = Mathf.Max(1, sim.Res / 2), n = 0;
             if (points.Length < cells / step + 2) points = new Vector3[(cells / step + 2) * 2];
             for (int i = 0; i < cells; i += step)
@@ -167,7 +184,9 @@ namespace TerritoryIO.V2
                 points[n++] = sum / (to - from + 1);
             }
             points[n++] = new Vector3(p.Pos.x, p.Pos.y, 0);
-            line.positionCount = n;
+            line.positionCount = rim.positionCount = n;
+            rim.enabled = !p.HasGhost; // see-through: the rim would show under the trail
+            rim.SetPositions(points);
             var tint = line.startColor;
             tint.a = p.HasGhost ? 0.45f : 1f; // a ghost's trail is see-through: it can't be cut
             line.startColor = line.endColor = tint;
@@ -311,6 +330,7 @@ namespace TerritoryIO.V2
                 bool show = p.Alive;
                 kv.Value.head.gameObject.SetActive(show);
                 kv.Value.name.gameObject.SetActive(show);
+                shadows[p].gameObject.SetActive(show);
                 if (!show) continue;
                 kv.Value.head.transform.localPosition = new Vector3(p.Pos.x, p.Pos.y, 0);
                 kv.Value.name.transform.localPosition = new Vector3(p.Pos.x, p.Pos.y + sim.Units(p == sim.Me ? 1.3f : 1.1f), 0);
@@ -327,8 +347,13 @@ namespace TerritoryIO.V2
                 bool blink = sim.Time < p.ProtectedUntil && !(p == sim.Me && sim.Prizes.Blasting) && Mathf.Repeat(sim.Time * 6f, 1f) < 0.5f;
                 if (p.HasGhost) blink = Blink(p.GhostLeft, 0.4f, 0.16f);
                 kv.Value.head.color = blink ? new Color(1, 1, 1, 0.4f) : Color.white;
+                // the shadow stays on the ground when the tractor hops
+                shadows[p].enabled = !blink;
+                shadows[p].transform.localPosition = new Vector3(p.Pos.x, p.Pos.y - sim.Units(0.28f), 0);
+                shadows[p].transform.localRotation = kv.Value.head.transform.localRotation;
+                shadows[p].transform.localScale = kv.Value.head.transform.localScale;
             }
-            foreach (var kv in trails) DrawTrail(kv.Key, kv.Value);
+            foreach (var kv in trails) DrawTrail(kv.Key);
             DrawPrizes();
             var lead = sim.Leader;
             bool crownOn = lead != null && lead.Alive && sim.Rules.UsesTrails && sim.Setup.Mode != RoundMode.TeamBattle;
@@ -344,6 +369,12 @@ namespace TerritoryIO.V2
                 v.transform.localPosition = (Vector3)((h.A + h.B) * 0.5f);
                 v.transform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
                 v.transform.localScale = new Vector3(Mathf.Max(h.Radius * 2f, d.magnitude + h.Radius * 2f) / 0.04f, h.Radius * 2f / 0.04f, 1f);
+                var rim = hazardRims[i].transform;
+                float extra = sim.Units(0.3f) / 0.04f;
+                hazardRims[i].color = Theme.LandEdge(h.Color);
+                rim.localPosition = v.transform.localPosition;
+                rim.localRotation = v.transform.localRotation;
+                rim.localScale = v.transform.localScale + new Vector3(extra, extra, 0f);
             }
             if (bottomEdge != null)
             {

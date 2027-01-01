@@ -144,6 +144,9 @@ All are values in the version 2 Excel, so you can change them without code:
 | Colours and fonts of every screen | the style guide's | `theme.*` |
 | Farmyard in the middle of the land | 2 x 2 tiles | `balance.landYardSize` |
 
+### Look (Amit, 2027-01-01)
+Sharper and juicier, with stronger colours everywhere. The crops inside the lands are only a faint pattern, because they have no role in the round. My choices: lighter grass so the lands stand out, no brown or grey lands any more, thinner fog in the lobby. Details and values: `Docs/V2_UNITY_SCREENS.md`, part 8. Pictures: `Docs/v2-sharper-look.png`.
+
 ## Not real yet (needs accounts or decisions)
 
 - **Purchases** are mock: buying gives the items for free after a short wait. Real purchases need

@@ -113,9 +113,10 @@ namespace TerritoryIO.V2
         {
             var o = Image(parent, name, Theme.Outline, small ? Icons.RoundedSmall : Icons.Rounded);
             var rt = Rect(o.gameObject, parent, anchor, pos, size);
-            if (outline <= 0f) { o.color = color; return rt; }
+            if (outline <= 0f) { o.color = color; Gloss.On(o, 0.22f, 0.3f); return rt; }
             var face = Image(rt, "Face", color, small ? Icons.RoundedSmall : Icons.Rounded);
             Stretch(face.rectTransform, outline);
+            Gloss.On(face, 0.22f, 0.3f);
             return rt;
         }
 
@@ -229,7 +230,8 @@ namespace TerritoryIO.V2
             var faceImg = Image(rt, "Face", face, Icons.Rounded);
             Stretch(faceImg.rectTransform, 5f);
             faceImg.rectTransform.offsetMin = new Vector2(5f, 14f);
-            var shine = Image(faceImg.rectTransform, "Shine", new Color(1, 1, 1, 0.25f), Icons.Rounded);
+            Gloss.On(faceImg, 0.3f, 0.5f);
+            var shine = Image(faceImg.rectTransform, "Shine", new Color(1, 1, 1, 0.3f), Icons.Rounded);
             shine.rectTransform.anchorMin = new Vector2(0, 0.62f); shine.rectTransform.anchorMax = new Vector2(1, 1);
             shine.rectTransform.offsetMin = new Vector2(12, 0); shine.rectTransform.offsetMax = new Vector2(-12, -6);
 
@@ -350,6 +352,7 @@ namespace TerritoryIO.V2
         {
             var bg = Image(parent, "Bg", Theme.Sky, Icons.White);
             Stretch(bg.rectTransform);
+            Gloss.On(bg, 0f, 0f, Theme.SkyLight);
             bg.raycastTarget = true;
             return bg;
         }
@@ -537,6 +540,54 @@ namespace TerritoryIO.V2
             rt.anchorMin = new Vector2(sa.xMin / Screen.width, sa.yMin / Screen.height);
             rt.anchorMax = new Vector2(sa.xMax / Screen.width, sa.yMax / Screen.height);
             rt.offsetMin = rt.offsetMax = Vector2.zero;
+        }
+    }
+
+    /// <summary>
+    /// Light from above on a flat picture: brighter towards the top, a deeper shade of its own colour towards the bottom.
+    /// It follows the picture's colour, so changing Image.color still works. Strength: theme.gloss in the back office.
+    /// </summary>
+    public class Gloss : BaseMeshEffect
+    {
+        public float Light, Shade;
+        /// <summary>When set: the picture blends into this colour at the bottom (skies).</summary>
+        public Color? Into;
+
+        public static void On(Graphic g, float light, float shade, Color? into = null)
+        {
+            if (into == null && Theme.Gloss <= 0f) return;
+            var e = g.gameObject.AddComponent<Gloss>();
+            e.Light = light * Theme.Gloss; e.Shade = shade * Theme.Gloss; e.Into = into;
+            g.SetVerticesDirty();
+        }
+
+        /// <summary>The colour at height t (0 = bottom, 1 = top) of a picture in colour c.</summary>
+        public Color At(Color c, float t)
+        {
+            var r = Into != null ? Color.Lerp(Into.Value, c, t)
+                : t >= 0.5f ? Color.Lerp(c, Color.white, Light * (t * 2f - 1f))
+                : Color.Lerp(c, c * c, Shade * (1f - t * 2f));
+            r.a = c.a;
+            return r;
+        }
+
+        public override void ModifyMesh(VertexHelper vh)
+        {
+            if (!IsActive() || vh.currentVertCount == 0) return;
+            var v = new UIVertex();
+            float lo = float.MaxValue, hi = float.MinValue;
+            for (int i = 0; i < vh.currentVertCount; i++)
+            {
+                vh.PopulateUIVertex(ref v, i);
+                lo = Mathf.Min(lo, v.position.y); hi = Mathf.Max(hi, v.position.y);
+            }
+            if (hi <= lo) return;
+            for (int i = 0; i < vh.currentVertCount; i++)
+            {
+                vh.PopulateUIVertex(ref v, i);
+                v.color = At(v.color, (v.position.y - lo) / (hi - lo));
+                vh.SetUIVertex(v, i);
+            }
         }
     }
 

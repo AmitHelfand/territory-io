@@ -6,6 +6,19 @@ using UnityEngine;
 
 namespace TerritoryIO.View
 {
+    /// <summary>How the land looks. Default = version 1 (flat land full of crop pictures); version 2 passes its own.</summary>
+    public class LandStyle
+    {
+        /// <summary>From a player's colour to the colour of their land, of its dark side and of its light top edge.</summary>
+        public Func<Color32, Color32> Land = Palette.Land, Edge = c => c, Lip = c => c;
+        /// <summary>The shader that draws it (a file in Assets/Resources).</summary>
+        public string Shader = "TerritoryLand";
+        /// <summary>How strongly the crop pictures show (0 = not at all, 1 = fully).</summary>
+        public float CropStrength = 0.9f;
+        /// <summary>TerritoryLandV2 only. Height of the land's side, in cells (0 = flat, at most 1), and width of the line around it.</summary>
+        public float Depth, EdgeLine;
+    }
+
     /// <summary>
     /// Draws the whole arena.
     ///
@@ -45,6 +58,7 @@ namespace TerritoryIO.View
         private readonly List<int> dirtyCells = new List<int>(4096);
         private readonly int[] keys = new int[9]; // 3×3 neighbourhood of the cell being drawn
         private Color32[] landColors;
+        private LandStyle style;
         private float cropTileCells = 24f;
         private Func<int, int> cropOf = Crops.ForPlayer;
 
@@ -68,10 +82,12 @@ namespace TerritoryIO.View
         /// <param name="pixelsPerCell">Land sharpness (GameSettings.landDetail). Ignored when smoothEdges is off.</param>
         /// <param name="preferShader">Use the smooth land shader when the device supports it (GameSettings.landShader).</param>
         /// <param name="cropTile">Size (in cells) of one crop picture on the fields.</param>
+        /// <param name="landStyle">Colours and depth of the land (null = version 1's look).</param>
         public void Init(GridMap map, Func<int, Color32> colorForPlayer, bool smoothEdges, bool drawFrame,
             bool drawTrails, int checkerSize, int pixelsPerCell = 1, bool preferShader = true, float cropTile = 24f,
-            Func<int, int> cropForPlayer = null)
+            Func<int, int> cropForPlayer = null, LandStyle landStyle = null)
         {
+            style = landStyle ?? new LandStyle();
             cropOf = cropForPlayer ?? Crops.ForPlayer;
             cropTileCells = Mathf.Max(2f, cropTile);
             drawTrailCells = drawTrails;
@@ -80,7 +96,7 @@ namespace TerritoryIO.View
             playerColor = colorForPlayer;
 
             landColors = new Color32[grid.MaxPlayers + 1];
-            for (int id = 1; id <= grid.MaxPlayers; id++) landColors[id] = Palette.Land(playerColor(id));
+            for (int id = 1; id <= grid.MaxPlayers; id++) landColors[id] = style.Land(playerColor(id));
 
             var sr = gameObject.AddComponent<SpriteRenderer>();
             sr.sortingOrder = 0;
@@ -111,7 +127,7 @@ namespace TerritoryIO.View
         /// <summary>Sets up the smooth land shader. Returns false (and changes nothing) if it can't run here.</summary>
         private bool TryInitShader(SpriteRenderer sr)
         {
-            var shader = Resources.Load<Shader>("TerritoryLand");
+            var shader = Resources.Load<Shader>(style.Shader);
             if (shader == null || !shader.isSupported)
             {
                 Debug.LogWarning("Territory.io: smooth land shader not available, using the texture fallback.");
@@ -136,23 +152,27 @@ namespace TerritoryIO.View
             texWidth = grid.Width;
             cellDirty = new bool[grid.CellCount];
 
-            // Palette: row 0 = land colour per key, row 1 = trail colour per player.
-            paletteTexture = new Texture2D(256, 2, TextureFormat.RGBA32, false)
+            // Palette: row 0 = land colour per key, row 1 = trail colour per player, rows 2 and 3 = the land's dark side and light top edge.
+            paletteTexture = new Texture2D(256, style.Shader == "TerritoryLand" ? 2 : 4, TextureFormat.RGBA32, false)
             {
                 filterMode = FilterMode.Point,
                 wrapMode = TextureWrapMode.Clamp,
                 name = "TerritoryPalette"
             };
-            var pal = new Color32[512];
+            var pal = new Color32[1024]; // version 1 uses only the first two rows
             for (int id = 1; id <= grid.MaxPlayers; id++)
             {
                 pal[id] = landColors[id];
                 pal[id].a = (byte)cropOf(id); // alpha = which crop is drawn on this land (Crops.cs)
                 pal[256 + id] = Palette.TrailColor(playerColor(id));
+                pal[512 + id] = style.Edge(playerColor(id));
+                pal[768 + id] = style.Lip(playerColor(id));
             }
             for (int key = grid.MaxPlayers + 1; key < 256; key++) pal[key].a = 255; // 255 = no crop pictures
             pal[EdgeWallKey] = Palette.Wall;
             pal[OutsideKey] = Palette.Background;
+            pal[512 + EdgeWallKey] = Color32.Lerp(Palette.Wall, new Color32(0, 0, 0, 255), 0.35f); // the side of the whole map
+            if (paletteTexture.height < 4) Array.Resize(ref pal, 512);
             paletteTexture.SetPixels32(pal);
             paletteTexture.Apply(false, true); // no longer needs to be readable
 
@@ -168,6 +188,12 @@ namespace TerritoryIO.View
             material.SetTexture("_Crops", SpriteFactory.CropAtlas);
             material.SetFloat("_CropCount", Crops.Count);
             material.SetFloat("_CropTile", cropTileCells);
+            material.SetFloat("_CropAlpha", Mathf.Clamp01(style.CropStrength));
+            if (style.Shader != "TerritoryLand")
+            {
+                material.SetFloat("_Depth", Mathf.Clamp01(style.Depth));
+                material.SetFloat("_EdgeLine", Mathf.Max(0f, style.EdgeLine));
+            }
 
             // pixelsPerUnit = 1 keeps 1 cell = 1 world unit. FullRect: one plain quad.
             sprite = Sprite.Create(texture, new Rect(0, 0, grid.Width, grid.Height), Vector2.zero, 1f, 0,

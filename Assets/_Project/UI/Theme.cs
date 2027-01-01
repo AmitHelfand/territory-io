@@ -51,6 +51,20 @@ namespace TerritoryIO.V2
         public static string DisplayFont => T.displayFont;
         public static string BodyFont => T.bodyFont;
         public static float Dim => T.dim;
+        public static float Gloss => Mathf.Clamp01(T.gloss);
+
+        // ---- the lands of a round: strong colours, the crops only a faint pattern (Amit, 2027-01-01)
+        /// <summary>A darker, richer shade of a colour (not a greyer one).</summary>
+        public static Color Deep(Color c, float t) { var d = Color.Lerp(c, c * c * 0.75f, t); d.a = c.a; return d; }
+        public static Color32 Land(Color32 player) => Color32.Lerp(player, new Color32(255, 255, 255, 255), 0.1f);
+        public static Color32 LandEdge(Color32 player) => Deep(player, 0.75f);
+        public static Color32 LandLip(Color32 player) => Color32.Lerp(player, new Color32(255, 255, 255, 255), 0.55f);
+        public static TerritoryIO.View.LandStyle LandStyle(int res) => new TerritoryIO.View.LandStyle
+        {
+            Land = Land, Edge = LandEdge, Lip = LandLip,
+            Shader = "TerritoryLandV2", CropStrength = T.landCropStrength,
+            Depth = T.landDepth * res, EdgeLine = T.landEdge * res,
+        };
 
         /// <summary>Land colour number i of a round (0 = the player), going round the list when there are more bots.</summary>
         public static Color32 PlayerColor(int i)
