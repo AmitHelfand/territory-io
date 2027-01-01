@@ -1078,27 +1078,35 @@ namespace TerritoryIO.V2
     [Serializable]
     public class UITheme
     {
-        public string sky = "#5BC8F5", skyLight = "#BDEBFB", grass = "#7ED957", grassDark = "#4CAF3A";
-        public string wheat = "#F7C948", barnRed = "#D9473B", wood = "#C9955A", woodDark = "#8B5A2B";
-        public string outline = "#4A2C12", cream = "#FFF4D6", white = "#FFFFFF", disabled = "#B8B2A7";
-        public string primary = "#5CC93A", primaryEdge = "#3A9A22", secondary = "#4DA6F5", secondaryEdge = "#2F7FCB";
-        public string premium = "#F9D349", premiumEdge = "#E8A317", danger = "#E5483B", dangerEdge = "#B52E24";
-        public string ad = "#B070F0", adEdge = "#8A4CC8";
-        public string coins = "#F7C948", gems = "#E04BA8", fuel = "#F28C28", stars = "#FFD84D", season = "#4DB6A8";
-        public string survivor = "#E5663B", teamBlue = "#3C8DEF", teamRed = "#E5483B", race = "#8A5CF0", maze = "#2FB5A8", tournament = "#F7C948";
+        public string sky = "#27B4FF", skyLight = "#9FE6FF", grass = "#76E03C", grassDark = "#35B52E";
+        public string wheat = "#FFC928", barnRed = "#F23B2F", wood = "#E89C4B", woodDark = "#8F4A18";
+        public string outline = "#46220A", cream = "#FFF7DC", white = "#FFFFFF", disabled = "#B8B2A7";
+        public string primary = "#45D62A", primaryEdge = "#249A12", secondary = "#2296FF", secondaryEdge = "#0F66CC";
+        public string premium = "#FFCE1F", premiumEdge = "#F09A00", danger = "#FF4136", dangerEdge = "#BF1F17";
+        public string ad = "#B455FF", adEdge = "#7C2BD1";
+        public string coins = "#FFC61A", gems = "#FF3DA8", fuel = "#FF8414", stars = "#FFD92E", season = "#12C7B2";
+        public string survivor = "#FF6230", teamBlue = "#2296FF", teamRed = "#FF4136", race = "#8A4DFF", maze = "#12C7B2", tournament = "#FFC61A";
         // light backgrounds of cards and shelves
-        public string paper = "#FFFBEF", paperGreen = "#E3F5D3", paperGreenDeep = "#CFE8B8", paperGold = "#FBE7A1", paperTeal = "#D5EFEB";
-        public string paperPink = "#F4D9F0", paperOrange = "#FBE3C8", paperShade = "#EADFC4";
-        public string goldText = "#C98500", basket = "#DDB06A", basketDark = "#C08F47";
+        public string paper = "#FFFDF4", paperGreen = "#D9F8BE", paperGreenDeep = "#B9EE93", paperGold = "#FFE77A", paperTeal = "#BDF5EC";
+        public string paperPink = "#FFD3F0", paperOrange = "#FFDDB0", paperShade = "#EADFC4";
+        public string goldText = "#C27400", basket = "#EBB052", basketDark = "#C98A2E";
         // the round map
-        public string fieldLight = "#A8DE78", fieldDark = "#9CD46E";
+        public string fieldLight = "#CFF39E", fieldDark = "#C3EB8F";
         [Tooltip("Land colours in a round, the player first, then the bots in turn (comma separated).")]
-        public string playerColors = "#4285F4,#EA4335,#9B59B6,#1ABC9C,#F39C12,#E91E63,#34495E,#009688,#795548,#8BC34A,#FF5722,#F06292,#5E35B1,#FFCA28,#00ACC1,#C62828,#A1887F,#AD1457,#3949AB,#FF8A65,#607D8B";
+        public string playerColors = "#2B8CFF,#FF3B3B,#A24BFF,#00CDB4,#FF9A1F,#FF3D9A,#FFD21F,#5A48F2,#FF7A59,#E04BE0,#12C2D6,#FF8FB8,#8E24C9,#0E9F7E,#D81E5B,#FFB870,#C79BFF,#B5480F,#8CF0DC,#E8A800,#3A5BD9";
         [Tooltip("Font files in Resources/Fonts: titles, buttons and numbers.")]
         public string displayFont = "LilitaOne-Regular";
         [Tooltip("Font file in Resources/Fonts: small texts.")]
         public string bodyFont = "Nunito-Bold";
         [Tooltip("Background dim behind pop-ups (0-1).")]
         public float dim = 0.45f;
+        [Tooltip("How strongly the crop pictures show inside the lands of a round (0 = plain colour, 1 = full).")]
+        public float landCropStrength = 0.1f;
+        [Tooltip("Height of the side under every land, in units (0 = flat).")]
+        public float landDepth = 0.28f;
+        [Tooltip("Width of the dark line around every land, in units (0 = none).")]
+        public float landEdge = 0.1f;
+        [Tooltip("Light and shade on buttons, panels and icons (0 = flat colours, 1 = glossy).")]
+        public float gloss = 1f;
     }
 }

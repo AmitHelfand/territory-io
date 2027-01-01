@@ -51,7 +51,7 @@ namespace TerritoryIO.V2
             Ui.Stretch(map, Border);
 
             land = new Color32[g.MaxPlayers + 1];
-            foreach (var p in sim.Players) land[p.LandId] = Palette.Land(p.Color);
+            foreach (var p in sim.Players) land[p.LandId] = Theme.Land(p.Color);
 
             foreach (var p in sim.Players) if (p != sim.Me) dots[p] = Icon("Dot", SpriteFactory.Dot, p.Color);
             foreach (var d in sim.Cfg.prizes.list) if (!prizes.ContainsKey(d.id)) prizes[d.id] = Icon("Prize_" + d.id, RoundRenderer.PrizePicture(d), Color.white);

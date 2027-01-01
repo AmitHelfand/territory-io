@@ -18,18 +18,18 @@ namespace TerritoryIO.V2
         private static readonly Dictionary<string, Sprite> cache = new Dictionary<string, Sprite>();
 
         // a small fixed palette for the farm drawings (the colours that are game tokens come from Theme)
-        private static readonly Color Ink = new Color(0.29f, 0.17f, 0.07f);
-        private static readonly Color Soil = new Color(0.66f, 0.43f, 0.23f), SoilDark = new Color(0.50f, 0.31f, 0.15f);
+        private static readonly Color Ink = new Color(0.27f, 0.13f, 0.04f);
+        private static readonly Color Soil = new Color(0.78f, 0.46f, 0.20f), SoilDark = new Color(0.58f, 0.31f, 0.11f);
         private static readonly Color Trunk = new Color(0.55f, 0.35f, 0.17f);
-        private static readonly Color Leaf = new Color(0.36f, 0.74f, 0.25f), LeafDark = new Color(0.22f, 0.55f, 0.18f), LeafLight = new Color(0.58f, 0.86f, 0.36f);
-        private static readonly Color Pine = new Color(0.16f, 0.50f, 0.30f), PineLight = new Color(0.27f, 0.62f, 0.36f);
+        private static readonly Color Leaf = new Color(0.27f, 0.80f, 0.20f), LeafDark = new Color(0.10f, 0.60f, 0.18f), LeafLight = new Color(0.62f, 0.95f, 0.28f);
+        private static readonly Color Pine = new Color(0.05f, 0.56f, 0.36f), PineLight = new Color(0.16f, 0.72f, 0.42f);
         private static readonly Color Stone = new Color(0.66f, 0.66f, 0.64f), StoneDark = new Color(0.50f, 0.50f, 0.50f);
-        private static readonly Color Red = new Color(0.85f, 0.28f, 0.23f), RedDark = new Color(0.62f, 0.18f, 0.15f);
+        private static readonly Color Red = new Color(0.97f, 0.24f, 0.18f), RedDark = new Color(0.72f, 0.12f, 0.12f);
         private static readonly Color Trim = new Color(1f, 0.97f, 0.90f);
-        private static readonly Color Wall = new Color(1f, 0.93f, 0.76f), Roof = new Color(0.26f, 0.58f, 0.56f), RoofDark = new Color(0.18f, 0.43f, 0.42f);
-        private static readonly Color Glass = new Color(0.62f, 0.85f, 0.96f), Door = new Color(0.62f, 0.38f, 0.18f);
+        private static readonly Color Wall = new Color(1f, 0.93f, 0.70f), Roof = new Color(0.10f, 0.66f, 0.72f), RoofDark = new Color(0.06f, 0.48f, 0.56f);
+        private static readonly Color Glass = new Color(0.50f, 0.87f, 1f), Door = new Color(0.62f, 0.38f, 0.18f);
         private static readonly Color Metal = new Color(0.84f, 0.85f, 0.86f), MetalDark = new Color(0.62f, 0.64f, 0.66f);
-        private static readonly Color Sand = new Color(0.93f, 0.84f, 0.60f);
+        private static readonly Color Sand = new Color(1f, 0.86f, 0.52f);
 
         /// <summary>One layer: a shape and its colour at each point (u, v from -1 to 1, v up).</summary>
         private struct Layer
@@ -48,13 +48,19 @@ namespace TerritoryIO.V2
             var art = Resources.Load<Sprite>("Farm/" + name);
             if (art != null) return cache[key] = art;
             var px = Pixels(name, tint, out int w, out int h, out Vector2 pivot);
-            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, true) { filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp };
             tex.SetPixels32(px);
-            tex.Apply(false, false); // stays readable: tiles use alpha hit testing so taps follow the diamond
-            s = Sprite.Create(tex, new Rect(0, 0, w, h), pivot, 100f);
+            tex.Apply(true, false); // stays readable: tiles use alpha hit testing so taps follow the diamond
+            s = Sprite.Create(tex, new Rect(0, 0, w, h), pivot, name == "fog" ? 100f : 100f * Detail);
             s.name = name;
             return cache[key] = s;
         }
+
+        /// <summary>Drawings are made this many times larger than they show, so they stay sharp on big phones (the soft fog is not).</summary>
+        private const float Detail = 1.5f;
+
+        /// <summary>The size of a drawing in lobby pixels.</summary>
+        public static Vector2 ShownSize(Sprite s) => new Vector2(s.rect.width, s.rect.height) * (100f / s.pixelsPerUnit);
 
         /// <summary>The pivot of a drawing: ground tiles in the middle, things that stand on the ground at their foot.</summary>
         public static Vector2 Pivot(string name) => IsGround(name) ? new Vector2(0.5f, 0.5f) : new Vector2(0.5f, 0.04f);
@@ -261,7 +267,8 @@ namespace TerritoryIO.V2
                     layers = new[] { new Layer((u, v) => Circle(u, v, 1f, 0.8f), Color.magenta) };
                     break;
             }
-            return Render(layers, w, h, outlinePx);
+            w = Mathf.RoundToInt(w * Detail); h = Mathf.RoundToInt(h * Detail);
+            return Render(layers, w, h, Mathf.CeilToInt(outlinePx * Detail));
         }
 
         // ------------------------------------------------------------------ painting

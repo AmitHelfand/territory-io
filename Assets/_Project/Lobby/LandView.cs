@@ -88,7 +88,7 @@ namespace TerritoryIO.V2
             var rt = img.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.pivot = FarmArt.Pivot(name);
-            rt.sizeDelta = new Vector2(sp.rect.width, sp.rect.height) * scale;
+            rt.sizeDelta = FarmArt.ShownSize(sp) * scale;
             rt.anchoredPosition = pos;
             return img;
         }
@@ -219,13 +219,13 @@ namespace TerritoryIO.V2
                     if (Hash(t.Index, 3) > 0.55f) Sprite(t.Extras, "bush", Offset(t.Index, 4), 0.45f);
                     // a sign on the next field to open, so the player sees where the farm grows next
                     if (IsNextToOpen(t.Index)) Sprite(t.Extras, "sign", new Vector2(W * 0.12f, -H * 0.12f), 0.6f);
-                    Fog(t.Extras, 0.3f, 1.0f);
+                    Fog(t.Extras, 0.2f, 1.0f);
                     break;
                 case Kind.Locked:
                     t.Ground.sprite = FarmArt.Get("wild");
                     Sprite(t.Extras, Hash(t.Index, 5) > 0.45f ? "pine" : "tree", Offset(t.Index, 6), 0.7f);
                     if (Hash(t.Index, 7) > 0.4f) Sprite(t.Extras, Hash(t.Index, 8) > 0.5f ? "tree" : "pine", Offset(t.Index, 9), 0.6f);
-                    Fog(t.Extras, 0.7f, 1.15f);
+                    Fog(t.Extras, 0.36f, 1.15f);
                     break;
             }
             needsSort = true;
@@ -266,7 +266,7 @@ namespace TerritoryIO.V2
                 {
                     var sp = grown ? FarmArt.Get("plant", Theme.Hex(crop.color)) : FarmArt.Get("sprout");
                     p.sprite = sp;
-                    p.rectTransform.sizeDelta = new Vector2(sp.rect.width, sp.rect.height) * (grown ? 0.7f : 0.6f);
+                    p.rectTransform.sizeDelta = FarmArt.ShownSize(sp) * (grown ? 0.7f : 0.6f);
                 }
             }
             float scale = grown ? Mathf.Lerp(0.6f, 1f, Mathf.InverseLerp(0.35f, 1f, g)) : Mathf.Lerp(0.5f, 1f, g / 0.35f);

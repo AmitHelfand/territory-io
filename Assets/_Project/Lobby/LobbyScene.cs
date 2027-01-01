@@ -100,7 +100,8 @@ namespace TerritoryIO.V2
         // ------------------------------------------------------------------ top bar
         private void BuildTopBar()
         {
-            var bar = Ui.Image(safe, "TopBar", new Color(Theme.Outline.r, Theme.Outline.g, Theme.Outline.b, 0.25f), Icons.White).rectTransform;
+            var bar = Ui.Image(safe, "TopBar", Theme.Info, Icons.White).rectTransform;
+            Gloss.On(bar.GetComponent<Image>(), 0.15f, 0.3f);
             bar.anchorMin = new Vector2(0, 1); bar.anchorMax = new Vector2(1, 1); bar.pivot = new Vector2(0.5f, 1);
             bar.sizeDelta = new Vector2(0, 170); bar.anchoredPosition = Vector2.zero;
             var row = Ui.Rect(new GameObject("Row", typeof(RectTransform)), bar, Ui.Center, Vector2.zero, new Vector2(Ui.SafeSize().x / fit, 170));

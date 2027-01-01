@@ -11,7 +11,7 @@ namespace TerritoryIO.V2
     /// </summary>
     public static class Icons
     {
-        private const int Size = 96;
+        private const int Size = 144, Shown = 96; // drawn at 1.5 times the size it has in the game: stays sharp on big phones
         private static readonly Dictionary<string, Sprite> cache = new Dictionary<string, Sprite>();
         private static Sprite rounded, roundedSmall, circle, white;
 
@@ -23,9 +23,10 @@ namespace TerritoryIO.V2
             if (art != null) return cache[key] = art;
             Func<float, float, bool> shape = Shape(name);
             Func<float, float, bool> detail = Detail(name);
-            var tex = new Texture2D(Size, Size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var tex = new Texture2D(Size, Size, TextureFormat.RGBA32, true) { filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp };
             var px = new Color32[Size * Size];
             Color outline = Theme.Outline;
+            float gloss = Theme.Gloss;
             Color hi = Color.Lerp(color, Color.white, 0.45f);
             Color dark = Color.Lerp(color, Theme.Outline, 0.35f);
             for (int y = 0; y < Size; y++)
@@ -42,7 +43,8 @@ namespace TerritoryIO.V2
                     if (shape(u / 0.92f, v / 0.92f)) c = outline;
                     if (shape(u / 0.78f, v / 0.78f))
                     {
-                        c = color;
+                        c = v > 0f ? Color.Lerp(color, Color.white, 0.25f * gloss * v) : Color.Lerp(color, color * color, -0.45f * gloss * v); // light from above
+                        c.a = color.a;
                         if (v > 0.25f && shape(u / 0.62f, (v - 0.12f) / 0.62f) && !shape(u / 0.62f, (v + 0.05f) / 0.62f)) c = hi; // top highlight
                         if (detail != null && detail(u / 0.78f, v / 0.78f)) c = dark;
                     }
@@ -52,7 +54,7 @@ namespace TerritoryIO.V2
             }
             tex.SetPixels32(px);
             tex.Apply();
-            s = Sprite.Create(tex, new Rect(0, 0, Size, Size), new Vector2(0.5f, 0.5f), 100f);
+            s = Sprite.Create(tex, new Rect(0, 0, Size, Size), new Vector2(0.5f, 0.5f), 100f * Size / Shown);
             s.name = name;
             return cache[key] = s;
         }
@@ -206,8 +208,10 @@ namespace TerritoryIO.V2
             }
         }
 
+        private const int Fine = 2; // corners drawn at twice their size: sharp on big phones
         private static Sprite MakeRounded(int size, int radius, bool sliced = true)
         {
+            size *= Fine; radius *= Fine;
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
             var px = new Color32[size * size];
             for (int y = 0; y < size; y++)
@@ -221,7 +225,7 @@ namespace TerritoryIO.V2
             tex.SetPixels32(px);
             tex.Apply();
             var border = sliced ? new Vector4(radius, radius, radius, radius) : Vector4.zero;
-            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, border);
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f * Fine, 0, SpriteMeshType.FullRect, border);
         }
     }
 }
