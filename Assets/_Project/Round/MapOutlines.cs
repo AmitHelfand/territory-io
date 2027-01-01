@@ -5,7 +5,7 @@ using UnityEngine;
 namespace TerritoryIO.V2
 {
     /// <summary>
-    /// The maps of version 1, continents and US states (Levels.cs), for version 2 (Amit, 2026-12-28).
+    /// The maps of version 2 by name: continents and US states of version 1 (Levels.cs), and the countries and cities of WorldMaps.cs.
     /// A map name is used wherever a mapShape is: "Texas" next to "square" or "circle".
     /// </summary>
     public static class MapOutlines
@@ -14,8 +14,13 @@ namespace TerritoryIO.V2
         public static LevelInfo Find(string name)
         {
             if (string.IsNullOrWhiteSpace(name)) return null;
-            foreach (var l in Levels.All) if (string.Equals(l.Name, name.Trim(), StringComparison.OrdinalIgnoreCase)) return l;
-            return null;
+            return In(Levels.All) ?? In(WorldMaps.All);
+
+            LevelInfo In(LevelInfo[] maps)
+            {
+                foreach (var l in maps) if (string.Equals(l.Name, name.Trim(), StringComparison.OrdinalIgnoreCase)) return l;
+                return null;
+            }
         }
 
         /// <summary>How much of a square with the map's longest side is land (0-1).</summary>

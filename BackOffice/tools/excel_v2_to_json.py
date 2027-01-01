@@ -46,9 +46,18 @@ NUMBER_COLS_PER_SHEET = {"Missions": {"reward"}}  # mission reward = season poin
 CURRENCIES = {"coins": "Coins", "gems": "Gems", "fuel": "Fuel", "stars": "Stars", "star": "Stars",
               "seasonpoints": "SeasonPoints", "season points": "SeasonPoints", "points": "SeasonPoints"}
 
-# maps of the main levels: the names in Assets/Scripts/TerritoryIO/Gameplay/Levels.cs
-MAPS = ("California", "Texas", "Australia", "South America", "Africa", "Europe", "North America", "Asia",
-        "Colorado", "Wyoming", "Utah", "Antarctica")
+# maps of the main levels: the names in the game's code (version 1's maps and the 67 of version 2)
+MAP_FILES = {"Assets/Scripts/TerritoryIO/Gameplay/Levels.cs": r'\bName = "([^"]+)"',
+             "Assets/_Project/Round/WorldMaps.cs": r'\bMap\("([^"]+)"'}
+
+def map_names():
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    names = []
+    for path, pattern in MAP_FILES.items():
+        with open(os.path.join(root, path), encoding="utf-8") as f: names += re.findall(pattern, f.read())
+    return [n for n in names if n != "Antarctica"]  # version 1's bonus map, not in Levels.All
+
+MAPS = map_names()
 
 errors = []
 crop_ids = set()
@@ -92,7 +101,7 @@ def reward(v, where):
 def cell(col, v, sheet, where):
     if sheet == "Level sizes" and col == "map":
         name = to_text(v)
-        if name and name not in MAPS: errors.append(f"{where}: '{name}' is not a map. Maps: {', '.join(MAPS)}")
+        if name and name not in MAPS: errors.append(f"{where}: '{name}' is not a map. The names are in sheet Maps")
         return name
     if col in NUMBER_COLS_PER_SHEET.get(sheet, ()): return to_number(v, where, whole=True)
     if col in REWARD_COLS: return reward(v, where)

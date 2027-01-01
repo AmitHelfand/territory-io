@@ -1881,189 +1881,184 @@
     ],
     "levelSizes": [
       {
-        "mapSize": 126,
+        "mapSize": 101,
         "enemies": 10,
-        "map": "California"
+        "map": "France"
       },
       {
-        "mapSize": 116,
+        "mapSize": 126,
         "enemies": 10,
+        "map": "Tel Aviv"
+      },
+      {
+        "mapSize": 95,
+        "enemies": 11,
+        "map": "Poland"
+      },
+      {
+        "mapSize": 117,
+        "enemies": 11,
         "map": "Texas"
       },
       {
         "mapSize": 113,
         "enemies": 11,
+        "map": "London"
+      },
+      {
+        "mapSize": 117,
+        "enemies": 11,
+        "map": "Brazil"
+      },
+      {
+        "mapSize": 96,
+        "enemies": 11,
+        "map": "Egypt"
+      },
+      {
+        "mapSize": 118,
+        "enemies": 11,
+        "map": "Berlin"
+      },
+      {
+        "mapSize": 115,
+        "enemies": 11,
         "map": "Australia"
       },
       {
-        "mapSize": 138,
+        "mapSize": 116,
         "enemies": 11,
-        "map": "South America"
+        "map": "Spain"
       },
       {
-        "mapSize": 114,
+        "mapSize": 127,
         "enemies": 11,
-        "map": "Africa"
+        "map": "Paris"
       },
       {
-        "mapSize": 137,
+        "mapSize": 113,
         "enemies": 11,
-        "map": "Europe"
+        "map": "Kenya"
       },
       {
-        "mapSize": 137,
-        "enemies": 11,
-        "map": "North America"
-      },
-      {
-        "mapSize": 131,
-        "enemies": 11,
-        "map": "Asia"
-      },
-      {
-        "mapSize": 130,
-        "enemies": 11,
+        "mapSize": 133,
+        "enemies": 12,
         "map": "California"
+      },
+      {
+        "mapSize": 115,
+        "enemies": 12,
+        "map": "Germany"
       },
       {
         "mapSize": 119,
         "enemies": 11,
-        "map": "Texas"
+        "map": "Istanbul"
       },
       {
-        "mapSize": 117,
-        "enemies": 11,
-        "map": "Australia"
+        "mapSize": 206,
+        "enemies": 12,
+        "map": "Israel"
       },
       {
-        "mapSize": 142,
-        "enemies": 11,
-        "map": "South America"
-      },
-      {
-        "mapSize": 117,
+        "mapSize": 118,
         "enemies": 12,
         "map": "Africa"
       },
       {
-        "mapSize": 141,
+        "mapSize": 114,
         "enemies": 12,
-        "map": "Europe"
+        "map": "Vienna"
       },
       {
-        "mapSize": 139,
-        "enemies": 11,
-        "map": "North America"
+        "mapSize": 133,
+        "enemies": 12,
+        "map": "USA"
       },
       {
-        "mapSize": 135,
+        "mapSize": 124,
         "enemies": 12,
-        "map": "Asia"
-      },
-      {
-        "mapSize": 134,
-        "enemies": 12,
-        "map": "California"
-      },
-      {
-        "mapSize": 123,
-        "enemies": 12,
-        "map": "Texas"
+        "map": "Romania"
       },
       {
         "mapSize": 120,
         "enemies": 12,
-        "map": "Australia"
+        "map": "Buenos Aires"
       },
       {
-        "mapSize": 146,
+        "mapSize": 118,
         "enemies": 12,
-        "map": "South America"
+        "map": "South Africa"
       },
       {
-        "mapSize": 120,
+        "mapSize": 158,
         "enemies": 12,
-        "map": "Africa"
+        "map": "Florida"
       },
       {
-        "mapSize": 142,
+        "mapSize": 161,
         "enemies": 12,
-        "map": "Europe"
+        "map": "Haifa"
       },
       {
-        "mapSize": 143,
+        "mapSize": 122,
         "enemies": 12,
-        "map": "North America"
+        "map": "Thailand"
       },
       {
-        "mapSize": 138,
+        "mapSize": 156,
         "enemies": 12,
-        "map": "Asia"
-      },
-      {
-        "mapSize": 137,
-        "enemies": 12,
-        "map": "California"
-      },
-      {
-        "mapSize": 126,
-        "enemies": 12,
-        "map": "Texas"
-      },
-      {
-        "mapSize": 123,
-        "enemies": 13,
-        "map": "Australia"
+        "map": "Turkey"
       },
       {
         "mapSize": 149,
-        "enemies": 13,
-        "map": "South America"
-      },
-      {
-        "mapSize": 121,
-        "enemies": 12,
-        "map": "Africa"
-      },
-      {
-        "mapSize": 146,
-        "enemies": 13,
-        "map": "Europe"
-      },
-      {
-        "mapSize": 146,
-        "enemies": 13,
-        "map": "North America"
-      },
-      {
-        "mapSize": 142,
-        "enemies": 13,
-        "map": "Asia"
-      },
-      {
-        "mapSize": 141,
-        "enemies": 13,
-        "map": "California"
-      },
-      {
-        "mapSize": 129,
-        "enemies": 13,
-        "map": "Texas"
-      },
-      {
-        "mapSize": 126,
-        "enemies": 13,
-        "map": "Australia"
-      },
-      {
-        "mapSize": 151,
         "enemies": 13,
         "map": "South America"
       },
       {
         "mapSize": 125,
         "enemies": 13,
-        "map": "Africa"
+        "map": "Seoul"
+      },
+      {
+        "mapSize": 168,
+        "enemies": 12,
+        "map": "Italy"
+      },
+      {
+        "mapSize": 115,
+        "enemies": 13,
+        "map": "Nigeria"
+      },
+      {
+        "mapSize": 134,
+        "enemies": 13,
+        "map": "Madrid"
+      },
+      {
+        "mapSize": 143,
+        "enemies": 13,
+        "map": "Idaho"
+      },
+      {
+        "mapSize": 146,
+        "enemies": 13,
+        "map": "Switzerland"
+      },
+      {
+        "mapSize": 166,
+        "enemies": 13,
+        "map": "Portugal"
+      },
+      {
+        "mapSize": 154,
+        "enemies": 13,
+        "map": "Singapore"
+      },
+      {
+        "mapSize": 130,
+        "enemies": 13,
+        "map": "Saudi Arabia"
       },
       {
         "mapSize": 149,
@@ -2071,129 +2066,119 @@
         "map": "Europe"
       },
       {
-        "mapSize": 150,
+        "mapSize": 128,
         "enemies": 13,
-        "map": "North America"
+        "map": "Prague"
+      },
+      {
+        "mapSize": 178,
+        "enemies": 13,
+        "map": "Great Britain"
+      },
+      {
+        "mapSize": 134,
+        "enemies": 13,
+        "map": "Ethiopia"
+      },
+      {
+        "mapSize": 121,
+        "enemies": 14,
+        "map": "Louisiana"
+      },
+      {
+        "mapSize": 135,
+        "enemies": 14,
+        "map": "Mexico City"
       },
       {
         "mapSize": 145,
         "enemies": 13,
-        "map": "Asia"
+        "map": "Hungary"
       },
       {
-        "mapSize": 144,
+        "mapSize": 183,
         "enemies": 14,
-        "map": "California"
+        "map": "Japan"
       },
       {
-        "mapSize": 132,
+        "mapSize": 125,
         "enemies": 14,
-        "map": "Texas"
-      },
-      {
-        "mapSize": 127,
-        "enemies": 13,
-        "map": "Australia"
-      },
-      {
-        "mapSize": 154,
-        "enemies": 14,
-        "map": "South America"
-      },
-      {
-        "mapSize": 128,
-        "enemies": 14,
-        "map": "Africa"
-      },
-      {
-        "mapSize": 153,
-        "enemies": 14,
-        "map": "Europe"
-      },
-      {
-        "mapSize": 154,
-        "enemies": 14,
-        "map": "North America"
-      },
-      {
-        "mapSize": 149,
-        "enemies": 14,
-        "map": "Asia"
-      },
-      {
-        "mapSize": 148,
-        "enemies": 14,
-        "map": "California"
-      },
-      {
-        "mapSize": 133,
-        "enemies": 14,
-        "map": "Texas"
-      },
-      {
-        "mapSize": 130,
-        "enemies": 14,
-        "map": "Australia"
+        "map": "Barcelona"
       },
       {
         "mapSize": 158,
         "enemies": 14,
-        "map": "South America"
+        "map": "Peru"
       },
       {
-        "mapSize": 130,
+        "mapSize": 154,
         "enemies": 14,
-        "map": "Africa"
-      },
-      {
-        "mapSize": 157,
-        "enemies": 14,
-        "map": "Europe"
-      },
-      {
-        "mapSize": 157,
-        "enemies": 15,
         "map": "North America"
       },
       {
-        "mapSize": 152,
-        "enemies": 15,
-        "map": "Asia"
-      },
-      {
-        "mapSize": 149,
+        "mapSize": 144,
         "enemies": 14,
-        "map": "California"
+        "map": "Netherlands"
       },
       {
-        "mapSize": 136,
-        "enemies": 15,
-        "map": "Texas"
+        "mapSize": 151,
+        "enemies": 14,
+        "map": "Washington DC"
       },
       {
-        "mapSize": 133,
-        "enemies": 15,
-        "map": "Australia"
+        "mapSize": 203,
+        "enemies": 14,
+        "map": "Sweden"
       },
       {
-        "mapSize": 162,
-        "enemies": 15,
-        "map": "South America"
+        "mapSize": 151,
+        "enemies": 14,
+        "map": "Sri Lanka"
       },
       {
-        "mapSize": 133,
-        "enemies": 15,
-        "map": "Africa"
+        "mapSize": 125,
+        "enemies": 14,
+        "map": "Hamburg"
       },
       {
-        "mapSize": 160,
-        "enemies": 15,
-        "map": "Europe"
+        "mapSize": 155,
+        "enemies": 14,
+        "map": "Canada"
       },
       {
-        "mapSize": 161,
+        "mapSize": 177,
+        "enemies": 14,
+        "map": "Madagascar"
+      },
+      {
+        "mapSize": 128,
         "enemies": 15,
-        "map": "North America"
+        "map": "Beijing"
+      },
+      {
+        "mapSize": 165,
+        "enemies": 15,
+        "map": "Oklahoma"
+      },
+      {
+        "mapSize": 163,
+        "enemies": 14,
+        "map": "Greece"
+      },
+      {
+        "mapSize": 140,
+        "enemies": 15,
+        "map": "Belgium"
+      },
+      {
+        "mapSize": 118,
+        "enemies": 15,
+        "map": "Budapest"
+      },
+      {
+        "mapSize": 186,
+        "enemies": 15,
+        "map": "Argentina"
       },
       {
         "mapSize": 153,
@@ -2201,69 +2186,74 @@
         "map": "Asia"
       },
       {
-        "mapSize": 152,
+        "mapSize": 169,
         "enemies": 15,
-        "map": "California"
+        "map": "Nairobi"
       },
       {
-        "mapSize": 139,
+        "mapSize": 147,
         "enemies": 15,
-        "map": "Texas"
+        "map": "Iceland"
       },
       {
-        "mapSize": 136,
+        "mapSize": 158,
         "enemies": 15,
-        "map": "Australia"
-      },
-      {
-        "mapSize": 165,
-        "enemies": 15,
-        "map": "South America"
-      },
-      {
-        "mapSize": 136,
-        "enemies": 16,
-        "map": "Africa"
-      },
-      {
-        "mapSize": 163,
-        "enemies": 16,
-        "map": "Europe"
+        "map": "Colombia"
       },
       {
         "mapSize": 162,
         "enemies": 15,
-        "map": "North America"
+        "map": "Rome"
       },
       {
-        "mapSize": 157,
-        "enemies": 16,
-        "map": "Asia"
+        "mapSize": 163,
+        "enemies": 15,
+        "map": "New Zealand"
       },
       {
-        "mapSize": 155,
-        "enemies": 16,
-        "map": "California"
+        "mapSize": 165,
+        "enemies": 15,
+        "map": "Alaska"
       },
       {
-        "mapSize": 142,
-        "enemies": 16,
-        "map": "Texas"
+        "mapSize": 153,
+        "enemies": 15,
+        "map": "Athens"
       },
       {
-        "mapSize": 139,
+        "mapSize": 184,
         "enemies": 16,
-        "map": "Australia"
+        "map": "Finland"
       },
       {
-        "mapSize": 168,
+        "mapSize": 154,
         "enemies": 16,
-        "map": "South America"
+        "map": "Bangkok"
       },
       {
-        "mapSize": 138,
+        "mapSize": 184,
+        "enemies": 15,
+        "map": "Austria"
+      },
+      {
+        "mapSize": 153,
         "enemies": 16,
-        "map": "Africa"
+        "map": "Jerusalem"
+      },
+      {
+        "mapSize": 154,
+        "enemies": 16,
+        "map": "Ireland"
+      },
+      {
+        "mapSize": 203,
+        "enemies": 16,
+        "map": "Mexico"
+      },
+      {
+        "mapSize": 195,
+        "enemies": 16,
+        "map": "Tokyo"
       }
     ]
   },
